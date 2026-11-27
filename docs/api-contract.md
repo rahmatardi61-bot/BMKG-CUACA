@@ -87,6 +87,7 @@ jangan dipakai untuk klaim resmi.
 | `GET /api/geo/region` | `lat`, `lon` | `{ region }` |
 | `GET /api/geo/district-weather` | `lat?`, `lon?`, `kind?` | `{ file, stations[] }` atau `{ file, station }` |
 | `GET /api/news` | — | `{ videos[], posts[], warnings[] }` |
+| `GET /api/sky/sun-times` | `lat`, `lon` | **alias lama** `weather/sun-times` — dipertahankan supaya pemanggil tidak putus |
 | `GET /api` | — | katalog endpoint (tanpa auth) |
 
 ### `region`
@@ -142,9 +143,20 @@ Di sini sudah diratakan jadi `hours[]` dan diurutkan naik menurut `date`+`time`.
 | `weather/forecast-official` | `api.bmkg.go.id/publik/prakiraan-cuaca?adm4=` |
 | `news` | `…/blog/wp-json/wp/v2/posts` + `…/api/public/weather/video-latest` |
 
-Header yang tidak bisa dilakukan browser (`Referer`, `Origin`, `X-API-KEY`,
-`x-public-token`) disuntik di `lib/upstream.js` — satu tempat, dipakai juga
-oleh proxy mentah `/api/bmkg`.
+Header yang tidak bisa dilakukan browser disuntik di `lib/upstream.js` — satu
+tempat, dipakai juga oleh proxy mentah `/api/bmkg`. Aturannya per jenis path,
+bukan per endpoint:
+
+| Path upstream | Host | Header yang disuntik |
+|---|---|---|
+| `alerts/…` (RSS) | `www.bmkg.go.id` | `User-Agent`, `Accept: application/xml` |
+| `event/…` (DWT) | `publik.bmkg.go.id` | `User-Agent`, `Accept: application/json` |
+| `api/v1/…` | `cuaca.bmkg.go.id` | `Referer`, `Origin`, `User-Agent` + **`X-API-KEY`** (kunci publik yang tertanam di JS BMKG) |
+| `api/public/…`, `v1/public/…`, `v1/user/…` | `cuaca.bmkg.go.id` | sama + **`x-public-token`** hasil ekstrak HTML beranda, cache 25 menit |
+| selain itu (`df/`, `presentwx/`) | `cuaca.bmkg.go.id` | `Referer`, `Origin`, `User-Agent` |
+
+Kalau BMKG merotasi kunci itu, jawabannya jadi `502` yang jelas — bukan angka
+karangan. Satu tempat untuk memperbaikinya: `lib/upstream.js`.
 
 ---
 
@@ -250,6 +262,7 @@ diubah memakai `normalize*`.
 |---|---|
 | 25 Nov 2026 | 13 endpoint pertama. `visibility` → `null` (dulu `0` saat upstream kosong). `feelLike`/`uvIndex` dipindah ke `derived`. |
 | 25 Nov 2026 | `weather/amendment` + `weather/forecast-official`; `geo/district-weather` menerima `kind=kereta`. Dashboard & widget pindah memakai endpoint ini. |
+| 25 Nov 2026 | `regions/highlights` + `venues/nearby` (dari layanan BE, bukan BMKG) — sumber kartu Kota-Kota Besar dan tempat sekitar. `weather/sun-times` pindah dari `/api/sky/sun-times`; URL lama tetap hidup sebagai alias. |
 
 Kalau arti sebuah field berubah, **wajib** menambah baris di sini — tidak ada
 nomor versi di URL yang bisa menyelamatkan pemanggil lama.

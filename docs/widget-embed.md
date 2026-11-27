@@ -307,6 +307,37 @@ Kartu-kartu ini didesain untuk kolom sidebar dashboard (~380 px), jadi di embed
 lebarnya dibatasi `max-w-[400px]` dan ditengahkan. Kalau dibiarkan selebar
 iframe, ilustrasi latarnya menumpuk teks dan terlihat terpotong.
 
+### Event dari widget ke halaman pemasang
+
+Selain mengatur widget, iframe bisa memberi tahu pemasang apa yang diklik
+pengguna. Semua lewat `window.addEventListener('message', …)`:
+
+| Tipe pesan | Kapan | Isi |
+|---|---|---|
+| `bmkg-embed-ready` | iframe siap, minta token | `{type}` |
+| `bmkg-widget-height` | tinggi isi berubah | `{type, height}` |
+| `bmkg-widget-place` | pengguna memilih kota | `{type, label, lat, lon}` |
+| `bmkg-widget-select` | pengguna memilih **tempat** (`nearby-places`, `around`) | `{type, widget, payload}` |
+
+`payload` pada `bmkg-widget-select`:
+
+```json
+{
+  "id": "01a0f69b-…",
+  "name": "Plaza Ambarrukmo",
+  "address": "Yogyakarta, Kota Yogyakarta, DIY",
+  "lat": -7.7828, "lng": 110.4014,
+  "activities": ["BERKUDA", "PANAHAN"],
+  "image": "https://…/venues/…/images/….jpeg",
+  "distance": "Radius • 3.8 km",
+  "city": "Yogyakarta"
+}
+```
+
+Semua nilai primitif (string/number) supaya aman di-`postMessage`. Ini yang
+memungkinkan dashboard partner membuka **halaman peta penuh** saat sebuah tempat
+diklik — tanpa event ini pilihan tempat hanya terlihat di dalam iframe.
+
 Widget `major-cities` mengirim dua aksi yang di dashboard ada:
 
 - **pilih kota** → kota aktif berganti, dan lewat `bmkg-widget-place` **semua

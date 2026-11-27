@@ -87,6 +87,10 @@ function resolvePlace(search: URLSearchParams): { label: string; coords?: { lat:
     return { label: label || `${lat.toFixed(3)}, ${lon.toFixed(3)}`, coords: { lat, lon } };
   }
   const asked = (search.get('city') || 'DKI Jakarta').trim();
+  // Halaman detail lokasi: kota boleh di luar daftar tertutup (mis. Yogyakarta),
+  // karena yang dipakai koordinat tempat, bukan pusat kota.
+  const isDetail = search.get('widget') === 'around' && (search.get('name') || '').trim().length > 0;
+  if (isDetail) return { label: asked, coords: undefined };
   const name = ALIAS[asked.toLowerCase()]
     ?? CITIES.find(c => c.toLowerCase() === asked.toLowerCase())
     ?? 'DKI Jakarta';
@@ -307,6 +311,46 @@ const aroundPicked = ref<Record<string, unknown> | null>(null);
 const nearbyPicked = ref<Record<string, any> | null>(null);
 
 /**
+ * Beri tahu halaman pemasang bahwa pengguna memilih sebuah tempat.
+ * Dipakai dashboard partner untuk membuka halaman peta penuh — tanpa event ini
+ * pilihan tempat hanya terlihat di dalam iframe.
+ */
+function emitSelect(course: Record<string, any>, source: 'nearby-places' | 'around') {
+  // Hanya nilai primitif yang dikirim: objek Vue reaktif (Proxy) & ikon
+  // komponen tidak bisa di-clone lewat postMessage (DataCloneError).
+  const arr = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x)) : []);
+  const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const payload = {
+    id: course.id != null ? String(course.id) : null,
+    name: String(course.name ?? ''),
+    address: String(course.location ?? ''),
+    lat: num(course.lat),
+    lng: num(course.lng),
+    activities: arr(course.venueActivities ?? course.tags),
+    image: course.imageUrl ? String(course.imageUrl) : null,
+    distance: String(course.distance ?? ''),
+    city: String(city.value ?? ''),
+  };
+  try {
+    window.parent.postMessage({ type: 'bmkg-widget-select', widget: source, payload }, '*');
+  } catch (e) {
+    // jangan diam: kalau gagal, pemasang perlu tahu sebabnya
+    console.error('[bmkg-widget] gagal mengirim bmkg-widget-select', e, payload);
+  }
+}
+
+/** Pilih tempat: tampilkan drawer di dalam widget DAN teruskan ke pemasang. */
+function pickNearby(course: Record<string, any>) {
+  nearbyPicked.value = course;
+  emitSelect(course, 'nearby-places');
+}
+
+function pickAround(course: Record<string, any>) {
+  aroundPicked.value = course;
+  emitSelect(course, 'around');
+}
+
+/**
  * Pilih kota dari carousel "Kondisi Terkini". Dashboard mengganti kota seluruh
  * halaman; di embed caranya sama lewat `bmkg-widget-place`, sehingga SEMUA widget
  * di halaman pemasang ikut pindah (loader meneruskannya ke iframe lain).
@@ -342,9 +386,40 @@ const landDestination = computed(() => {
   return { name: 'Taman Kota', lat, lng, location: city.value };
 });
 
+// Widget `around` dipakai sebagai halaman "detail lokasi". Pemasang bisa
+// mengoper tempat yang dipilih lewat URL, sehingga yang tampil adalah tempat
+// nyata (bukan contoh): ?widget=around&name=&lat=&lon=&address=&img=&act=a|b
+const AROUND_FROM_URL = {
+  name: (params.get('name') ?? '').trim(),
+  address: (params.get('address') ?? '').trim(),
+  lat: Number(params.get('lat')),
+  lng: Number(params.get('lng')),
+  image: (params.get('img') ?? '').trim(),
+  activities: (params.get('act') ?? '').split('|').map((x) => x.trim()).filter(Boolean),
+};
+
 const aroundActivity = computed(() => {
   const c = placeCoords.value ?? CITY_COORDS[city.value] ?? CITY_COORDS['DKI Jakarta'];
-  return { ...AROUND_ACTIVITY, location: city.value, lat: c.lat + 0.01, lng: c.lon + 0.01 };
+  const hasPlace = AROUND_FROM_URL.name.length > 0;
+  const lat = Number.isFinite(AROUND_FROM_URL.lat) && AROUND_FROM_URL.lat !== 0 ? AROUND_FROM_URL.lat : c.lat + 0.01;
+  const lng = Number.isFinite(AROUND_FROM_URL.lng) && AROUND_FROM_URL.lng !== 0 ? AROUND_FROM_URL.lng : c.lon + 0.01;
+  return {
+    ...AROUND_ACTIVITY,
+    // tempat nyata mengalahkan contoh bawaan
+    ...(hasPlace
+      ? {
+          name: AROUND_FROM_URL.name,
+          location: AROUND_FROM_URL.address || city.value,
+          // tempat nyata dari BE bukan 'taman kota'
+          category: 'commercial' as const,
+          ...(AROUND_FROM_URL.image ? { imageUrl: AROUND_FROM_URL.image } : {}),
+          ...(AROUND_FROM_URL.activities.length ? { venueActivities: AROUND_FROM_URL.activities } : {}),
+        }
+      : {}),
+    location: hasPlace ? (AROUND_FROM_URL.address || city.value) : city.value,
+    lat,
+    lng,
+  };
 });
 
 onMounted(loadData); // city statis per page-load — tidak perlu watch
@@ -588,8 +663,10 @@ window.addEventListener('message', (ev: MessageEvent) => {
           <template v-else>
             <AroundActivityPanel
               :selected-city="city"
+              :lat="placeCoords?.lat"
+              :lon="placeCoords?.lon"
               :weather-data="weather ?? undefined"
-              @select-course="nearbyPicked = $event"
+              @select-course="pickNearby"
             />
             <template v-if="nearbyPicked">
               <div class="mt-3 flex items-center justify-between gap-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-3 py-2">
@@ -628,10 +705,12 @@ window.addEventListener('message', (ev: MessageEvent) => {
              bawah kartu ini hilang tanpa alasan yang terlihat. -->
         <MajorCitiesCarousel
           :selected-city="city"
+          :region-lat="placeCoords?.lat"
+          :region-lon="placeCoords?.lon"
           :show-activities="true"
           :weather-data="weather ?? undefined"
           @select-city="pickCity"
-          @select-course="aroundPicked = $event"
+          @select-course="pickAround"
         />
         <!-- Detail tempat: di dashboard ini drawer terpisah, di embed kita
              tampilkan di dalam widget yang sama supaya klik ada hasilnya.

@@ -156,6 +156,7 @@ import type {
   ApiNews,
   ApiNowcast,
   ApiRegionHighlights,
+  ApiVenuesNearby,
   ApiSunTimes,
   ApiWeeklyTemp,
 } from '../../types/api';
@@ -198,6 +199,8 @@ export const api = {
   marineNearest: (lat: number, lon: number) => apiGet<ApiMarineNearest>('/api/marine/nearest', { lat, lon }),
   news: () => apiGet<ApiNews>('/api/news'),
   regionHighlights: () => apiGet<ApiRegionHighlights>('/api/regions/highlights'),
+  venuesNearby: (lat: number, lon: number, radius = 5000, limit = 10) =>
+    apiGet<ApiVenuesNearby>('/api/venues/nearby', { lat, lon, radius, limit }),
   forecastOfficial: (adm4: string) => apiGet<ApiForecast>('/api/weather/forecast-official', { adm4 }),
   districtWeather: (kind: 'darat' | 'kereta' = 'darat') =>
     apiGet<{

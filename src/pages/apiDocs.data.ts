@@ -228,6 +228,34 @@ export const ENDPOINTS: EndpointDoc[] = [
     warn: 'Endpoint cadangan. Gunakan /api/weather/forecast terlebih dahulu; pemanggilan keduanya secara bersamaan tidak dianjurkan karena menambah beban dan berpotensi menghasilkan angka berbeda.',
   },
   {
+    path: '/api/venues/nearby',
+    group: 'geo',
+    title: 'Tempat/venue sekitar',
+    desc: 'Daftar tempat dari layanan BE pada radius tertentu. Cuaca per tempat tetap dari endpoint weather.',
+    query: ['lat', 'lon', 'radius?', 'limit?'],
+    auth: true,
+    sample: 'curl -H "Authorization: Bearer $TOKEN" \\\n  "https://DOMAIN/api/venues/nearby?lat=-7.7956&lon=110.3695&radius=5000&limit=10"',
+    sampleRes: `{
+  "venues": [
+    { "id": "01a0f69b-...", "name": "Yogyakarta",
+      "address": "Yogyakarta, Kota Yogyakarta",
+      "lat": -7.801367, "lng": 110.364757,
+      "activities": ["YOGA", "FOTOGRAFI ALAM"],
+      "images": ["http://<host>/bmkg/venues/.../x.jpg"],
+      "distanceKm": 0.8 }
+  ],
+  "count": 1
+}`,
+    fields: [
+      { name: 'venues[]', type: 'object[]', note: 'kosong bila tidak ada tempat di radius itu' },
+      { name: 'lat / lng', type: 'number', note: 'BE mengirim [lon, lat]; sudah dibalik di sini' },
+      { name: 'distanceKm', type: 'number', note: 'dihitung dari titik pencarian' },
+      { name: 'activities[]', type: 'string[]', note: 'nama aktivitas dari BE' },
+      { name: 'images[]', type: 'string[]', note: 'URL penuh; base internal sementara' },
+    ],
+    warn: 'Field `region` dari BE tidak dipakai karena bisa tidak cocok dengan koordinat (contoh: venue Yogyakarta tercatat Magelang). Kalau butuh wilayah, ambil dari /api/geo/region memakai lat/lng tempat itu.',
+  },
+  {
     path: '/api/regions/highlights',
     group: 'geo',
     title: 'Kota besar (10)',

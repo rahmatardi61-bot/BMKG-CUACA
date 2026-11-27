@@ -8,6 +8,7 @@ import {
 import { cityAnalysisMap } from '../data/mockData';
 import { buildCityAnalysis } from '../services/analysisNarrative';
 import { api } from '../services/bmkg/api';
+import { CITY_COORDS } from '../../lib/cities.js';
 import { forecastToHourly } from '../services/bmkg/adapters';
 import type { WeatherData } from '../types/weather';
 
@@ -32,7 +33,11 @@ interface HourlyForecast {
 }
 
 interface GolfCourse {
-  id: number;
+  id: string | number;
+  /** URL foto dari BE (kalau ada); kosong = pakai aset lokal */
+  imageUrl?: string;
+  /** nama aktivitas dari BE, mis. "YOGA", "PANAHAN" */
+  venueActivities?: string[];
   name: string;
   distance: string;
   location: string;
@@ -224,7 +229,48 @@ const getCategoryIcon = (category: GolfCourse['category']) => {
 // ─── Golf courses computed ────────────────────────────────────────────────────
 // Daftar POI = konten kurasi (tetap), tapi NILAI CUACANYA live dari
 // df/forecast/coord per titik (lihat loadLivePoiWeather di bawah).
+// ── Tempat dari BE (menggantikan daftar statis) ───────────────────────────
+// Cuaca per tempat tetap dari /api/weather/forecast (live). Kalau BE gagal atau
+// tidak ada tempat di radius kota ini, daftar statis di bawah dipakai apa adanya.
+const venuePois = ref<GolfCourse[] | null>(null);
+
+const colorKeys = ['amber', 'blue', 'purple', 'emerald', 'orange', 'cyan', 'rose', 'teal'];
+
+async function loadVenues(city: string) {
+  venuePois.value = null;
+  const coords = CITY_COORDS[city];
+  if (!coords) return; // kota tanpa koordinat: biarkan daftar statis
+  try {
+    const { venues } = await api.venuesNearby(coords.lat, coords.lon, 5000, 10);
+    if (!venues?.length) return;
+    venuePois.value = venues.map((v, i) => ({
+      id: v.id,
+      name: v.name,
+      distance: `Radius • ${v.distanceKm ?? '-'} km`,
+      location: v.address,
+      lat: v.lat,
+      lng: v.lng,
+      comfortIndex: 'Cukup' as const,
+      comfortEmoji: '😐',
+      rainWarning: '',
+      uvWarning: '',
+      hourly: [],
+      advisorType: 'land' as const,
+      colorKey: colorKeys[i % colorKeys.length],
+      category: 'commercial' as const,
+      tags: v.activities,
+      venueActivities: v.activities,
+      imageUrl: v.images?.[0],
+    }));
+  } catch {
+    /* fallback: daftar statis */
+  }
+}
+
+watch(() => props.selectedCity, (city) => { void loadVenues(city); }, { immediate: true });
+
 const staticPois = computed<GolfCourse[]>(() => {
+  if (venuePois.value) return venuePois.value;
   if (!props.selectedCity) return [];
   const cityLower = props.selectedCity.toLowerCase();
   let raw: GolfCourse[] = [];
@@ -308,11 +354,11 @@ const staticPois = computed<GolfCourse[]>(() => {
 // ─── Cuaca LIVE per titik POI (df/forecast/coord) ────────────────────────────
 // Menimpa comfort/rain/uv/harian hasil hardcode; nilai statis tetap dipakai
 // sebagai fallback selama request berjalan atau kalau request gagal.
-const liveByPoi = ref<Record<number, Partial<GolfCourse>>>({});
+const liveByPoi = ref<Record<string | number, Partial<GolfCourse>>>({});
 
 const loadLivePoiWeather = async (pois: GolfCourse[]) => {
   const targets = pois.filter(p => p.lat !== 0 || p.lng !== 0);
-  const out: Record<number, Partial<GolfCourse>> = {};
+  const out: Record<string | number, Partial<GolfCourse>> = {};
   await Promise.all(targets.map(async (p) => {
     try {
       const res = await api.forecast(p.lat, p.lng);
@@ -370,7 +416,8 @@ const transitionName = computed(() =>
 );
 
 const getCourseImage = (course: GolfCourse) => {
-  const images: Record<number, string> = {
+  if (course.imageUrl) return course.imageUrl;
+  const images: Record<string | number, string> = {
     // Jakarta
     101: '/monas.webp', // Monas
     102: '/royale_golf.webp', // Royale Golf

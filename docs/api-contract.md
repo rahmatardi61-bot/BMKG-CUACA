@@ -79,6 +79,7 @@ jangan dipakai untuk klaim resmi.
 | `GET /api/weather/amendment` | `lat`, `lon` | `{ region, count, items[] }` — `items` **belum pernah teramati terisi** |
 | `GET /api/weather/forecast-official` | `adm4` | `{ region, hours[] }` (jalur cadangan) |
 | `GET /api/regions/highlights` | - | `{ regions[] }` |
+| `GET /api/venues/nearby` | `lat`, `lon`, `radius?`, `limit?` | `{ venues[] }` |
 | `GET /api/weather/sun-times` | `lat`, `lon` | `{ sunrise, sunset, moonPhase, … }` |
 | `GET /api/marine/nearest` | `lat`, `lon` | `{ marine }` |
 | `GET /api/marine/ports` | `lat?`, `lon?` | `{ ports[] }` atau `{ port, distanceKm }` |

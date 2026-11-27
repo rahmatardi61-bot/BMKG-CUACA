@@ -207,6 +207,19 @@ onUnmounted(() => {
                 </span>
               </div>
 
+              <!-- Foto tempat dari BE (kalau ada) -->
+              <div v-if="activity.imageUrl" class="rounded-[4px] overflow-hidden border border-slate-200/60 dark:border-slate-800/40">
+                <img :src="activity.imageUrl" :alt="activity.name" class="w-full h-40 object-cover" loading="lazy" />
+              </div>
+
+              <!-- Aktivitas yang tersedia di tempat ini (dari BE) -->
+              <div v-if="activity.venueActivities?.length" class="flex flex-wrap gap-1.5">
+                <span v-for="a in activity.venueActivities" :key="a"
+                  class="px-2 py-1 rounded-md text-[9.5px] font-black uppercase tracking-wide bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-500/20">
+                  {{ a }}
+                </span>
+              </div>
+
               <!-- Primary Name -->
               <div class="space-y-1">
                 <h2 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight tracking-tight">

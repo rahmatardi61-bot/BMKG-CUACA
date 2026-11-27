@@ -45,6 +45,7 @@ const activeTab = ref('Beranda');
 const cities = ref(['Mencari lokasi...', ...citiesList.slice(1)]);
 // ── API BMKG live (fallback: mock di bawah) ───────────────────────────────────
 import { useBmkgWeather, CITY_COORDS } from './composables/useBmkgWeather';
+import { api } from './services/bmkg/api';
 import { initDwtWindStations } from './utils/gfsWindGrid';
 import {
   dwtWeatherAt, dwtKeretaAt, getPerairanByCode, currentSlot,
@@ -423,9 +424,10 @@ const detectRealtimeLocation = () => {
       // Pilihan 1: resolve alamat via API BMKG (adm/coord, lewat proxy)
       const bmkgAddress = await bmkgWeather.resolveAddress(lat, lon).catch(() => null);
       if (bmkgAddress) {
-        generateMockWeatherForCity(bmkgAddress); // layer fallback tetap terisi
-        cities.value[0] = bmkgAddress;
-        selectedCity.value = bmkgAddress;
+        const resolved = defaultToJakarta(bmkgAddress);
+        generateMockWeatherForCity(resolved); // layer fallback tetap terisi
+        cities.value[0] = resolved;
+        selectedCity.value = resolved;
         isGeolocated.value = true;
         isLocating.value = false;
         return;
@@ -487,19 +489,21 @@ const detectRealtimeLocation = () => {
           const formattedAddress = addressParts.filter(Boolean).join(', ');
           
           if (formattedAddress) {
-            generateMockWeatherForCity(formattedAddress);
-            cities.value[0] = formattedAddress;
-            selectedCity.value = formattedAddress;
-            isGeolocated.value = true;
+            const resolved = defaultToJakarta(formattedAddress);
+            generateMockWeatherForCity(resolved);
+            cities.value[0] = resolved;
+            selectedCity.value = resolved;
+            isGeolocated.value = resolved !== formattedAddress ? false : true;
           }
         }
       } catch (error) {
         console.error("Geocoding failed, falling back to coords:", error);
         const coordsName = `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
-        generateMockWeatherForCity(coordsName);
-        cities.value[0] = coordsName;
-        selectedCity.value = coordsName;
-        isGeolocated.value = true;
+        const resolved = defaultToJakarta(coordsName);
+        generateMockWeatherForCity(resolved);
+        cities.value[0] = resolved;
+        selectedCity.value = resolved;
+        isGeolocated.value = resolved === coordsName;
       } finally {
         isLocating.value = false;
       }
@@ -531,6 +535,28 @@ const detectRealtimeLocation = () => {
   );
 };
 
+// ═══ Kota yang diizinkan ═══════════════════════════════════════════════════
+// Widget "Kondisi Terkini" hanya mengenal kota dari /api/regions/highlights.
+// Kalau lokasi GPS atau pencarian manual menghasilkan kota di luar daftar itu,
+// langsung pakai DKI Jakarta tanpa narasi — supaya kartu tidak kosong.
+const allowedCities = ref<string[]>([]);
+void api
+  .regionHighlights()
+  .then((r) => { allowedCities.value = r.regions.map((x) => x.name); })
+  .catch(() => { /* daftar gagal: biarkan perilaku lama */ });
+
+const isAllowedCity = (city: string): boolean => {
+  if (!allowedCities.value.length) return true; // belum termuat: jangan paksa apa pun
+  const probe = city.toLowerCase();
+  return allowedCities.value.some((n) => {
+    const name = n.toLowerCase();
+    return probe.includes(name) || name.includes(probe);
+  });
+};
+
+/** Kota di luar daftar -> DKI Jakarta (diam-diam, tanpa toast). */
+const defaultToJakarta = (city: string): string => (isAllowedCity(city) ? city : 'DKI Jakarta');
+
 // Listen to city changes
 const selectCity = (city: string) => {
   const matched = citiesList.find(c => c.toLowerCase().includes(city.toLowerCase()) || city.toLowerCase().includes(c.toLowerCase()));
@@ -542,7 +568,7 @@ const selectCity = (city: string) => {
   if (!cities.value.includes(targetCity)) {
     cities.value.push(targetCity);
   }
-  selectedCity.value = targetCity;
+  selectedCity.value = defaultToJakarta(targetCity);
 };
 
 // Handle deleting a city

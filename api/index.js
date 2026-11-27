@@ -24,6 +24,7 @@ const ENDPOINTS = [
   { path: '/api/geo/region', query: ['lat', 'lon'], returns: '{ region }', live: true },
   { path: '/api/geo/district-weather', query: ['lat?', 'lon?'], returns: '{ file, stations[] } atau { file, station }', live: false, note: 'manifest DWT sedang 404' },
   { path: '/api/regions/highlights', query: [], returns: '{ regions[] }', live: true, note: '10 kota besar dari BE backoffice; sumber kartu Kota-Kota Besar' },
+  { path: '/api/venues/nearby', query: ['lat', 'lon', 'radius?', 'limit?'], returns: '{ venues[] }', live: true, note: 'tempat dari layanan BE; foto pakai base internal' },
   { path: '/api/news', query: [], returns: '{ videos[], posts[], warnings[] }', live: true, note: 'WP sering 502 → bagian posts kosong + warnings' },
 ];
 

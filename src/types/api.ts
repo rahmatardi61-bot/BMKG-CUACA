@@ -87,6 +87,23 @@ export interface ApiRegionHighlights {
   }>;
 }
 
+export interface ApiVenue {
+  id: string;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  activities: string[];
+  images: string[];
+  distanceKm: number | null;
+}
+
+export interface ApiVenuesNearby {
+  venues: ApiVenue[];
+  count?: number;
+  cached?: boolean;
+}
+
 export interface ApiMarineNearest {
   marine: { code: string; name: string; wilayah: string; geometry: unknown };
 }

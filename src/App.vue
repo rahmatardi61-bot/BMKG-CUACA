@@ -512,10 +512,15 @@ const detectRealtimeLocation = () => {
       console.error("Geolocation failed:", error);
       isLocating.value = false;
       isGeolocated.value = false;
-      
-      // If permission is denied, show non-intrusive warning toast
+
+      // Pesan sesuai penyebab: izin ditolak, tidak ada sinyal, atau timeout.
+      // Timeout paling sering terjadi di desktop (GPS lambat), bukan izin ditolak.
       if (error.code === error.PERMISSION_DENIED) {
         showToast("Akses lokasi diblokir browser. Cuaca ditampilkan untuk DKI Jakarta (default). Anda dapat mengaktifkan izin lokasi di setelan browser.", "warning");
+      } else if (error.code === error.TIMEOUT) {
+        showToast("Lokasi tidak didapat dalam 8 detik. Cuaca ditampilkan untuk DKI Jakarta (default). Coba klik 'Lokasi Saya' lagi.", "warning");
+      } else if (error.code === error.POSITION_UNAVAILABLE) {
+        showToast("Sinyal lokasi tidak tersedia di perangkat ini. Cuaca ditampilkan untuk DKI Jakarta (default).", "warning");
       }
       
       // Fallback to DKI Jakarta
@@ -528,9 +533,11 @@ const detectRealtimeLocation = () => {
       selectedCity.value = 'DKI Jakarta';
     },
     {
+      // 20 dtk: GPS desktop/laptop sering butuh >8 dtk (sebelumnya sering timeout
+      // dan terlihat seperti "gagal", padahal izin sudah diberikan).
       enableHighAccuracy: true,
-      timeout: 8000,
-      maximumAge: 0
+      timeout: 20000,
+      maximumAge: 60000
     }
   );
 };

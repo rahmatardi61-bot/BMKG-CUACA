@@ -197,6 +197,13 @@ Semua data statis ada di `src/data/`:
 
 ## 6. Konfigurasi penting
 
+- **`.env`** — disalin dari **`.env.example`** (15 kunci, nilai kosong). Tanpa itu
+  endpoint `/api/*` menjawab `401` dan tidak ada petunjuk kenapa. Grupnya: `PORT`;
+  Keycloak (`KEYCLOAK_*`, grant `client_credentials` — token diambil **server**);
+  `EMBED_ALLOWED_ORIGINS`; layanan BE (`BACKOFFICE_*`); observability (`ZIPKIN_*`,
+  `LOKI_*`, `OBS_*`, kosong = tidak mengirim apa pun); build-time (`VITE_*`).
+- **`VITE_BMKG_PROXY`** — memaksa jalur data mentah, kosong = otomatis (dev proxy Vite,
+  prod fungsi `/api/bmkg`). Bisa juga per-sesi tanpa restart: `?direct=1` / `?proxy=1`.
 - **`tailwind.config.js`**: dark mode via class `dark`; palet khusus `brand.navy`/`brand.cyan`/`brand.sky`; font `Plus Jakarta Sans`.
 - **`vite.config.ts`**: manual chunking — `node_modules` → `vendor`, data mock → `mock-data` (memanfaatkan caching).
 - **`types/weather.ts`**: antarmuka `WeatherData`, `HourlyForecast`, `TransportStatus`, `WarningAlert`, `NewsArticle`, `CityAnalysis`.
@@ -205,7 +212,23 @@ Semua data statis ada di `src/data/`:
 
 ## 7. Konvensi tim
 
-- **Branch**: `master` dari `tomianggriawan` **tidak boleh disentuh / di-merge**. Main branch kita = **`rahmat-branch`** (guard di `.githooks/pre-push` memblok push ke `master`).
+- **Branch**: `master` **dibekukan** — jangan push/merge, dijaga `.githooks/pre-push`.
+  Kerja di branch fitur (`api-box-marker` saat dokumen ini ditulis). **Jangan push tanpa
+  diminta.**
 - **`.agents/rules/`** milik pemilik repo — **diabaikan**, bukan konfigurasi kita.
 - Gunakan TypeScript strict (`vue-tsc`) — pastikan `npm run build` lolos.
 ```
+
+---
+
+## 8. Alat dev
+
+| Alat | Cara pakai |
+|---|---|
+| Panel API BOX MARKER | tambahkan `?apimarker=1` di URL. Hanya mode dev (no-op di build produksi); tidak dipasang di `/widgets`, `/api-docs`, `/compare`, `/embed`. |
+| Bandingkan jalur data | `?direct=1` (mentah ke BMKG, lihat mana yang kena CORS) vs `?proxy=1`, dua tab berdampingan. |
+| Katalog endpoint | `GET /api` — dibaca dari daftar di `api/index.js`, jadi tidak bisa basi. |
+| Uji normalizer | `node lib/normalize.check.js` — hasil `lib/normalize.js` harus identik dengan `src/services/bmkg/adapters.ts` pada `lib/fixtures/`. Penjaga saat sumber data dipindah. |
+| Uji OpenAPI | `curl -s localhost:5173/v3/api-docs > /tmp/o.json && npx @redocly/cli lint /tmp/o.json` |
+| Regenerate dokumen AI | `node docs/artifacts/scripts/build_ai_docs.mjs` → `public/ai/*.json`, `public/ai-docs.md`, `docs/ai-consume.md` |
+| Token untuk coba endpoint | `curl -s localhost:5173/api/embed-token` (POC; produksi: mint di backend partner) |

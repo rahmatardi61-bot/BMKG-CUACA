@@ -539,23 +539,26 @@ const detectRealtimeLocation = () => {
 // Daftar ini HANYA dipakai widget "Kondisi Terkini" (kartu butuh data wilayah
 // BE). Kota pilihan pengguna tetap apa adanya: GPS dan pencarian manual tidak
 // diubah. Widget lain (kondisi saat ini, peta, aktivitas) ikut lokasi asli.
-const allowedCities = ref<string[]>([]);
+type Region = { name: string; latitude: number; longitude: number };
+const allowedRegions = ref<Region[]>([]);
 void api
   .regionHighlights()
-  .then((r) => { allowedCities.value = r.regions.map((x) => x.name); })
-  .catch(() => { /* daftar gagal: biarkan perilaku lama */ });
+  .then((r) => { allowedRegions.value = r.regions; })
+  .catch(() => { /* daftar gagal: perilaku lama (tanpa fallback) */ });
 
-const isAllowedCity = (city: string): boolean => {
-  if (!allowedCities.value.length) return true; // belum termuat: jangan paksa apa pun
-  const probe = city.toLowerCase();
-  return allowedCities.value.some((n) => {
-    const name = n.toLowerCase();
-    return probe.includes(name) || name.includes(probe);
-  });
+const words = (t: string) => ` ${t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+
+/** Wilayah BE yang cocok dengan kota ini (per kata), atau null.
+ *  Per kata, bukan substring: 'Kota Yogyakarta' tidak boleh dianggap 'Jakarta'. */
+const matchRegion = (city: string): Region | null => {
+  const probe = words(city);
+  return allowedRegions.value.find((r) => probe.includes(words(r.name))) ?? null;
 };
 
-/** Wilayah untuk widget Kondisi Terkini: di luar daftar -> DKI Jakarta (diam-diam). */
-const displayRegion = (city: string): string => (isAllowedCity(city) ? city : 'DKI Jakarta');
+/** Wilayah untuk widget Kondisi Terkini (data BE, fallback DKI Jakarta). */
+const JAKARTA_REGION: Region = { name: 'Jakarta', latitude: -6.2, longitude: 106.816666 };
+const displayRegion = (city: string): Region =>
+  matchRegion(city) ?? allowedRegions.value.find((r) => /jakarta/i.test(r.name)) ?? JAKARTA_REGION;
 
 /** Wilayah yang dipakai widget Kondisi Terkini (fallback Jakarta bila di luar daftar BE). */
 const currentRegion = computed(() => displayRegion(selectedCity.value));
@@ -761,7 +764,9 @@ onMounted(() => {
         :articles="activeArticles"
         :cities="cities"
         :selected-city="selectedCity"
-        :region="currentRegion"
+        :region="currentRegion.name"
+        :region-lat="currentRegion.latitude"
+        :region-lon="currentRegion.longitude"
         :is-locating="isLocating"
         :is-geolocated="isGeolocated"
         :user-lat="userLat"

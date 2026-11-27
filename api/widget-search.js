@@ -38,9 +38,10 @@ const UA =
 const BMKG_PAGE = 'https://www.bmkg.go.id/cuaca/prakiraan-cuaca'; // /cuaca/ → 301 ke sini
 const BMKG_SEARCH = 'https://www.bmkg.go.id/api/cuaca/search';
 
-/** Cache kecil di memori instance: query sama tidak menembak BMKG dua kali. */
-const cache = new Map();
-const TTL_MS = 10 * 60 * 1000;
+// Tanpa cache respons: hasil pencarian BMKG selalu diambil baru. Cache 10 menit
+// per query pernah membuat hasil lama tampak seperti hasil baru saat upstream
+// diubah. Yang tetap disimpan hanya kunci x-api-key di bawah — itu kredensial,
+// bukan data (dan dibuang begitu ditolak).
 
 // Token x-api-key situs BMKG. Skemanya tidak didokumentasikan, jadi kita
 // perlakukan sebagai barang rapuh: simpan singkat + buang saat ditolak.
@@ -111,15 +112,12 @@ async function handle(req) {
   if (q.length < 2) return json({ items: [], reason: 'query minimal 2 karakter' });
 
   const local = fromLocal(q);
-  const hit = cache.get(q);
-  if (hit && Date.now() - hit.at < TTL_MS) return json({ items: [...local, ...hit.items] });
 
   try {
     const online = await fromBmkg(q);
     // buang duplikat nama yang sudah ada di daftar lokal
     const seen = new Set(local.map((i) => i.name.toLowerCase()));
     const items = online.filter((i) => i.name && !seen.has(i.name.toLowerCase()));
-    cache.set(q, { at: Date.now(), items });
     return json({ items: [...local, ...items] });
   } catch (e) {
     // Jangan gagal total: daftar kota kita tetap berguna walau BMKG menolak.

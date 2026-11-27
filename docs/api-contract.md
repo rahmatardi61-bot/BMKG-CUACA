@@ -92,15 +92,28 @@ jangan dipakai untuk klaim resmi.
 
 ### Cache
 
-`regions/highlights` dan `venues/nearby` **selalu** meneruskan permintaan ke layanan
-BE — tidak ada cache respons, supaya perubahan di BE langsung terlihat. Satu-satunya
-cache respons yang tersisa ada di `search` (`widget-search.js`): 10 menit per query,
-plus kunci `x-api-key` BMKG 3 menit.
+**Tidak ada endpoint yang menyimpan respons.** `regions/highlights`,
+`venues/nearby`, dan `search` selalu meneruskan permintaan ke BE/BMKG, supaya
+perubahan di sumbernya langsung terlihat. Alasan historisnya nyata: cache 5–30
+menit pernah membuat perubahan di BE tidak muncul di network tab, dan yang
+disalahkan lebih dulu adalah BE.
 
-Sisanya cache non-data: JWKS Keycloak 10 menit (`lib/jwt.js`), `x-public-token`
-BMKG 25 menit (`lib/upstream.js`), token Keycloak sampai kedaluwarsa
-(`api/embed-token.ts`). Tidak ada cache di disk — semuanya di memori instance,
-jadi restart proses mengosongkannya.
+Yang masih disimpan hanya **kredensial, bukan data**:
+
+| Yang di-cache | TTL | File |
+|---|---|---|
+| JWKS Keycloak (kunci verifikasi token) | 10 menit | `lib/jwt.js` |
+| `x-public-token` BMKG (hasil ekstrak HTML beranda) | 25 menit | `lib/upstream.js` |
+| `x-api-key` pencarian BMKG | 3 menit (dibuang saat 401/403) | `api/widget-search.js` |
+| Token Keycloak service | sampai `exp` | `api/embed-token.ts` |
+
+Tidak ada cache di disk — semuanya di memori instance, jadi restart proses
+mengosongkannya. Di sisi browser juga tidak ada cache HTTP: semua respons `json()`
+memakai `Cache-Control: no-store`.
+
+Pengecualian di luar gateway: `src/services/bmkg/openData.ts` (maritim) masih
+menyimpan hasil 30 menit di memori **browser** untuk data yang diambil langsung
+dari `maritim.bmkg.go.id`. Itu hilang saat halaman dimuat ulang.
 
 ### `region`
 

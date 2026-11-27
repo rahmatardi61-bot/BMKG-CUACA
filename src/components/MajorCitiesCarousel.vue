@@ -14,6 +14,8 @@ const props = defineProps<{
   selectedCity: string;
   /** wilayah untuk widget ini saja: dari BE, fallback DKI Jakarta */
   region?: string;
+  regionLat?: number;
+  regionLon?: number;
   showActivities: boolean;
   weatherData?: import('../types/weather').WeatherData;
 }>();
@@ -62,14 +64,14 @@ const localActiveCity = ref(props.region || 'DKI Jakarta');
 // Determine the active city in the 10 major cities carousel
 const activeCarouselCity = computed(() => localActiveCity.value);
 
-/** Koordinat wilayah aktif: kota lokal dulu, lalu koordinat dari BE. */
+/** Koordinat wilayah aktif: dari BE kalau ada, lalu daftar kota lokal. */
 const activeRegionCoords = computed(() => {
   const active = localActiveCity.value;
   const hit = cities.value.find((c) => c.fullName === active || c.name === active) as
     | { lat?: number; lon?: number }
     | undefined;
-  const lat = hit?.lat ?? CITY_COORDS[active]?.lat;
-  const lon = hit?.lon ?? CITY_COORDS[active]?.lon;
+  const lat = props.regionLat ?? hit?.lat ?? CITY_COORDS[active]?.lat;
+  const lon = props.regionLon ?? hit?.lon ?? CITY_COORDS[active]?.lon;
   return lat != null && lon != null ? { lat, lon } : null;
 });
 
@@ -80,13 +82,16 @@ const selectCityManually = (city: string) => {
   emit('select-city', city);
 };
 
-// Kota aktif = kota pilihan pengguna bila termasuk daftar BE, kalau tidak
-// tetap wilayah dari BE (default Jakarta). Tidak mengubah selectedCity.
+// Kota aktif = wilayah dari BE (fallback Jakarta), diresolusi ke landmark lokal
+// supaya kartu bisa ditandai aktif. Tidak mengubah selectedCity.
+const landmarkOf = (name: string) =>
+  ALL_LANDMARKS.find((c) => c.name === name || c.fullName === name);
+
 watch(
   () => [props.region, props.selectedCity] as const,
   ([region, city]) => {
-    if (region) localActiveCity.value = region;
-    else if (ALL_LANDMARKS.some(l => l.fullName === city)) localActiveCity.value = city;
+    const target = region || city;
+    localActiveCity.value = landmarkOf(target)?.fullName ?? target;
   },
   { immediate: true }
 );
@@ -411,8 +416,8 @@ onUnmounted(() => {
       </div>
 
       <!-- Around Activity -->
+      <!-- Panel selalu ada; selama BE belum menjawab yang tampil state kosong -->
       <AroundActivityPanel 
-        v-if="showActivities || !ALL_LANDMARKS.some(l => l.fullName === activeCarouselCity)" 
         :selected-city="activeCarouselCity"
         :lat="activeRegionCoords?.lat"
         :lon="activeRegionCoords?.lon"

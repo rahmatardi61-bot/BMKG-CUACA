@@ -67,6 +67,8 @@ const props = defineProps<{
   selectedCity: string;
   /** wilayah untuk widget Kondisi Terkini (fallback DKI Jakarta) */
   region?: string;
+  regionLat?: number;
+  regionLon?: number;
   isLocating: boolean;
   isGeolocated?: boolean;
   userLat?: number | null;
@@ -450,6 +452,8 @@ onUnmounted(() => {
           :weather-data="weatherData"
           :selected-city="selectedCity"
           :region="region"
+          :region-lat="regionLat"
+          :region-lon="regionLon"
           :show-activities="!isLocating && !(isGeolocated && selectedCity === cities[0])"
           @select-city="$emit('select-city', $event)"
           @select-course="handleSelectCourse($event)"

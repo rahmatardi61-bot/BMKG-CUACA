@@ -31,7 +31,7 @@ const json = (body, status = 200) =>
 // halaman pemasang. `needsCity` = menerima ?city= atau ?lat=&lon=.
 const WIDGETS = [
 { id: 'search', name: 'Pencarian Lokasi', needsCity: false, live: true, mock: null },
-{ id: 'major-cities', name: 'Kota-Kota Besar', needsCity: false, live: false, mock: 'landmark statis, tanpa data' },
+{ id: 'major-cities', name: 'Kota-Kota Besar', needsCity: false, live: false, mock: 'landmark statis, tanpa data suhu' },
 { id: 'nearby-places', name: 'Aktivitas Sekitar (Tempat & Peta)', needsCity: true, live: false, mock: 'daftar tempat kurasi statis' },
 { id: 'alerts', name: 'Peringatan Dini Cuaca', needsCity: true, live: true, mock: null },
 { id: 'current', name: 'Kondisi Cuaca Saat Ini', needsCity: true, live: true, mock: null },

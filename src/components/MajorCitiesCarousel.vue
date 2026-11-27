@@ -7,6 +7,7 @@ import {
 } from 'lucide-vue-next';
 
 import AroundActivityPanel from './AroundActivityPanel.vue';
+import { api } from '../services/bmkg/api';
 
 const props = defineProps<{
   selectedCity: string;
@@ -20,6 +21,30 @@ const emit = defineEmits<{
 }>();
 
 import { cityLandmarks } from '../data/cityLandmarks';
+
+// Daftar kota diambil dari /api/regions/highlights (layanan wilayah BE).
+// Visual (SVG landmark, warna) tetap aset lokal; API hanya menentukan kota mana
+// yang tampil dan urutannya. Kalau API gagal, pakai daftar lokal apa adanya —
+// kartu tidak boleh kosong hanya karena satu request gagal.
+const cities = ref(cityLandmarks);
+const citiesFromApi = ref(false);
+
+async function loadCities() {
+  try {
+    const { regions } = await api.regionHighlights();
+    if (!Array.isArray(regions) || regions.length === 0) return;
+    // kota yang tidak punya aset lokal dibuang (kartu butuh SVG landmark)
+    const merged = regions.flatMap((r) => {
+      const local = cityLandmarks.find((c) => c.name === r.name);
+      return local ? [{ ...local, lat: r.latitude, lon: r.longitude }] : [];
+    });
+    if (merged.length === 0) return;
+    cities.value = merged;
+    citiesFromApi.value = true;
+  } catch {
+    /* biarkan daftar lokal: kartu tetap tampil */
+  }
+}
 
 const carouselContainer = ref<HTMLElement | null>(null);
 
@@ -97,6 +122,7 @@ watch(activeCarouselCity, () => {
 });
 
 onMounted(() => {
+  void loadCities();
   // Scroll to active card on initial load
   setTimeout(() => {
     scrollToActiveCard();
@@ -243,7 +269,7 @@ onUnmounted(() => {
           class="flex items-center gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-0.5"
         >
           <button
-            v-for="landmark in cityLandmarks"
+            v-for="landmark in cities"
             :key="landmark.name"
             v-memo="[activeCarouselCity === landmark.fullName]"
             :id="'landmark-card-' + landmark.name.toLowerCase()"
@@ -354,7 +380,7 @@ onUnmounted(() => {
       <!-- Dot Navigation -->
       <div class="flex items-center justify-center gap-1.5 mt-3 mb-1">
         <button
-          v-for="landmark in cityLandmarks"
+          v-for="landmark in cities"
           :key="'dot-' + landmark.name"
           @click="selectCityManually(landmark.fullName)"
           class="h-1.5 rounded-full transition-all duration-300 cursor-pointer"

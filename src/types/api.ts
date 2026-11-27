@@ -77,6 +77,16 @@ export interface ApiSunTimes {
   moonIllumination: string | null;
 }
 
+export interface ApiRegionHighlights {
+  regions: Array<{
+    name: string;
+    provinceCode: string;
+    regencyCode: string;
+    latitude: number;
+    longitude: number;
+  }>;
+}
+
 export interface ApiMarineNearest {
   marine: { code: string; name: string; wilayah: string; geometry: unknown };
 }

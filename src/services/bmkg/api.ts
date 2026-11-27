@@ -146,8 +146,17 @@ export function bmkgNowcastRss(): Promise<string> {
 // kontrak berubah, produk kita ikut berubah — itu yang membuat kontrak teruji
 // oleh pemakaian sendiri, bukan cuma janji di dokumen.
 import type {
-  ApiAlerts, ApiAmendment, ApiCurrent, ApiCyclones, ApiForecast, ApiMarineNearest,
-  ApiNews, ApiNowcast, ApiSunTimes, ApiWeeklyTemp,
+  ApiAlerts,
+  ApiAmendment,
+  ApiCurrent,
+  ApiCyclones,
+  ApiForecast,
+  ApiMarineNearest,
+  ApiNews,
+  ApiNowcast,
+  ApiRegionHighlights,
+  ApiSunTimes,
+  ApiWeeklyTemp,
 } from '../../types/api';
 
 /** GET ke endpoint /api/* dengan token (gerbangnya sama dengan proxy lama). */
@@ -180,6 +189,7 @@ export const api = {
   sunTimes: (lat: number, lon: number) => apiGet<ApiSunTimes>('/api/weather/sun-times', { lat, lon }),
   marineNearest: (lat: number, lon: number) => apiGet<ApiMarineNearest>('/api/marine/nearest', { lat, lon }),
   news: () => apiGet<ApiNews>('/api/news'),
+  regionHighlights: () => apiGet<ApiRegionHighlights>('/api/regions/highlights'),
   forecastOfficial: (adm4: string) => apiGet<ApiForecast>('/api/weather/forecast-official', { adm4 }),
   districtWeather: (kind: 'darat' | 'kereta' = 'darat') =>
     apiGet<{

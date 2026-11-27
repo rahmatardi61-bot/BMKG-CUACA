@@ -46,7 +46,11 @@ export default defineEndpoint({
 
     const token = await getServiceToken();
     const url = `${BACKOFFICE}/api/venues/nearby?latitude=${lat}&longitude=${lon}&radius=${radius}&limit=${limit}&offset=0`;
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+    const call = () => fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+    // BE kadang membalas 5xx sesaat; satu percobaan ulang menghindarkan kartu
+    // kosong yang tidak perlu (terbukti muncul sekali di trace staging).
+    let res = await call();
+    if (res.status >= 500) res = await call();
     if (!res.ok) throw upstreamFail('Layanan tempat menolak permintaan', `HTTP ${res.status}`);
     const body = await res.json();
     // BE menghilangkan field `data` bila tidak ada tempat di radius itu

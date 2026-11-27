@@ -233,15 +233,19 @@ const getCategoryIcon = (category: GolfCourse['category']) => {
 // Cuaca per tempat tetap dari /api/weather/forecast (live). Kalau BE gagal atau
 // tidak ada tempat di radius kota ini, daftar statis di bawah dipakai apa adanya.
 const venuePois = ref<GolfCourse[] | null>(null);
+/** true = API BE sudah dijawab (walau kosong) -> jangan pakai daftar statis */
+const venuesChecked = ref(false);
 
 const colorKeys = ['amber', 'blue', 'purple', 'emerald', 'orange', 'cyan', 'rose', 'teal'];
 
 async function loadVenues(city: string) {
   venuePois.value = null;
+  venuesChecked.value = false;
   const coords = CITY_COORDS[city];
   if (!coords) return; // kota tanpa koordinat: biarkan daftar statis
   try {
     const { venues } = await api.venuesNearby(coords.lat, coords.lon, 5000, 10);
+    venuesChecked.value = true; // BE sudah menjawab: kosong berarti memang kosong
     if (!venues?.length) return;
     venuePois.value = venues.map((v, i) => ({
       id: v.id,
@@ -270,6 +274,10 @@ async function loadVenues(city: string) {
 watch(() => props.selectedCity, (city) => { void loadVenues(city); }, { immediate: true });
 
 const staticPois = computed<GolfCourse[]>(() => {
+  // Tempat selalu dari BE. Daftar statis hanya dipakai bila API belum pernah
+  // menjawab (mis. kota tanpa koordinat / request gagal) — bukan sebagai isi
+  // pengganti saat BE menjawab kosong.
+  if (venuesChecked.value) return venuePois.value ?? [];
   if (venuePois.value) return venuePois.value;
   if (!props.selectedCity) return [];
   const cityLower = props.selectedCity.toLowerCase();
@@ -681,9 +689,19 @@ const openRoute = (course: GolfCourse) => {
       </div>
  
     </div>
- 
+
+    <!-- Tidak ada tempat di radius ini: tampilkan apa adanya, tanpa kartu contoh -->
+    <div v-if="venuesChecked && golfCourses.length === 0" class="px-3.5 py-6 rounded-[4px] border border-dashed border-slate-300 dark:border-slate-700 text-center">
+      <p class="text-[12px] font-bold text-slate-600 dark:text-slate-300">
+        Belum ada tempat terdaftar di sekitar kota ini
+      </p>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+        Data tempat berasal dari layanan kami. Coba pilih kota lain atau perluas radius.
+      </p>
+    </div>
+
     <!-- ─── DESKTOP VIEW: Multi-Card Flex Row (MD and up) ──────────────────── -->
-    <div class="hidden md:block relative w-full">
+    <div v-if="!venuesChecked || golfCourses.length > 0" class="hidden md:block relative w-full">
       <!-- Scrollable row -->
       <div
         ref="desktopScroll"

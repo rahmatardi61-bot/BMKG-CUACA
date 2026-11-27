@@ -1,9 +1,17 @@
-# Staging: app + Loki di satu host.
-#   cp .env.example .env   (lalu isi; LOKI_URL=http://loki:3100)
-#   docker compose up -d --build
+# Staging: app (image dari registry) + Loki, satu host, satu directory.
+#
+#   .env              <- isi manual di server, jangan di-commit
+#   loki-config.yaml  <- ikut disalin
+#   docker-compose.yml
+#
+# Jalankan DARI directory ini (path ./loki-config.yaml relatif ke file ini):
+#   docker compose pull && docker compose up -d
+#
+# Build dari source (lokal / debugging) tetap bisa:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 services:
   app:
-    build: .
+    image: registry-dev.rumahaplikasi.com:5000/bmkg/fe-public:latest
     container_name: bmkg-cuaca
     env_file: [.env]
     environment:
@@ -20,8 +28,8 @@ services:
     volumes:
       - ./loki-config.yaml:/etc/loki/config.yaml:ro
       - loki-data:/loki
-    # Grafana (host lain) perlu membaca log ke sini. App tetap pakai http://loki:3100.
-    # Batasi di firewall ke IP Grafana saja; hapus baris ini kalau tidak perlu akses luar.
+    # Grafana (host lain) membaca log ke sini. App tetap pakai http://loki:3100.
+    # Batasi di firewall ke IP Grafana; hapus baris ini kalau tidak perlu akses luar.
     ports: ["3100:3100"]
     restart: unless-stopped
 

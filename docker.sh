@@ -6,7 +6,8 @@
 set -e
 
 REGISTRY=${1:-"registry-dev.rumahaplikasi.com:5000/bmkg"}
-APP_NAME="fe-public"
+# ganti APP_NAME per repo: bmkg_cuaca -> fe-public, service-isdp -> be-service-isdp
+APP_NAME=${APP_NAME:-"fe-public"}
 
 echo " Building ${APP_NAME}..."
 

@@ -1,0 +1,7 @@
+# Override KHUSUS build dari source. Tidak dimuat otomatis oleh docker compose,
+# jadi di server tetap memakai image dari registry.
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  app:
+    build: .
+    image: bmkg-cuaca:local

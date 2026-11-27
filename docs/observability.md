@@ -13,7 +13,7 @@ ZIPKIN_PASS=
 LOKI_URL=              # endpoint Loki (compose memaksa http://loki:3100)
 LOKI_USER=
 LOKI_PASS=
-OBS_SERVICE=bmkg-cuaca # nama di Zipkin & label Loki
+OBS_SERVICE=service-isdp # nama di Zipkin & label Loki
 OBS_ENV=staging
 ```
 
@@ -68,13 +68,13 @@ curl -u <user>:<pass> -X DELETE <GRAFANA_URL>/api/datasources/uid/<uid>
 ## Query LogQL yang berguna
 
 ```
-{app="bmkg-cuaca"}                                    # semua log
-{app="bmkg-cuaca", env="staging"}                     # hanya staging
-{app="bmkg-cuaca"} | json | path="/api/embed-token"   # satu endpoint
-{app="bmkg-cuaca"} | json | status >= 400             # yang gagal
-{app="bmkg-cuaca"} | json | ms > 100                  # yang lambat
-{app="bmkg-cuaca"} | json | traceId="<id>"            # satu request
-sum(count_over_time({app="bmkg-cuaca"}[1m]))          # request per menit
+{app="service-isdp"}                                    # semua log
+{app="service-isdp", env="staging"}                     # hanya staging
+{app="service-isdp"} | json | path="/api/embed-token"   # satu endpoint
+{app="service-isdp"} | json | status >= 400             # yang gagal
+{app="service-isdp"} | json | ms > 100                  # yang lambat
+{app="service-isdp"} | json | traceId="<id>"            # satu request
+sum(count_over_time({app="service-isdp"}[1m]))          # request per menit
 ```
 
 ## Dari log ke trace

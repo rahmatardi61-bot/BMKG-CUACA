@@ -12,7 +12,7 @@
 services:
   app:
     image: registry-dev.rumahaplikasi.com:5000/bmkg/fe-public:latest
-    container_name: bmkg-cuaca
+    container_name: service-isdp
     env_file: [.env]
     environment:
       # dipaksa di sini supaya `.env` lokal yang berisi 127.0.0.1 tidak ikut terpakai

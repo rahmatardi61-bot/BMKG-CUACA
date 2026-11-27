@@ -252,8 +252,8 @@ daftar hasil (maks 256 px, bisa di-scroll) langsung terlihat. Urutan yang sama d
 | ID | Nama | Query | Sumber data | Fallback MOCK |
 |---|---|---|---|---|
 | `search` | Pencarian Lokasi | — | `EmbedSearch` + `/api/widget-search` → **API BMKG** | ❌ |
-| `major-cities` | Kondisi Terkini | — | `MajorCitiesCarousel` + `AroundActivityPanel` (carousel tempat) | ➖ daftar kota live (`GET /api/regions/highlights`), visual/tempat masih contoh |
-| `nearby-places` | Aktivitas Sekitar (Tempat & Peta) | `&city=` | `AroundActivityPanel` + `AroundActivityDrawer` (inline) | ➖ daftar tempat kurasi statis |
+| `major-cities` | Kondisi Terkini | — | `MajorCitiesCarousel` + `AroundActivityPanel` (carousel tempat) | ✅ daftar kota & koordinat live (`GET /api/regions/highlights`, MOCOMM); ikon landmark aset lokal |
+| `nearby-places` | Aktivitas Sekitar (Tempat & Peta) | `&city=` | `AroundActivityPanel` + `AroundActivityDrawer` (inline) | ✅ tempat & foto live (`GET /api/venues/nearby`, MOCOMM) + cuaca per titik (BMKG); kosong = state kosong |
 | `alerts` | Peringatan Dini Cuaca | `&city=` | `loadCity()` → `AlertsPanel :alerts` | ❌ (kosong → "tidak ada peringatan") |
 | `current` | Kondisi Cuaca Saat Ini | `&city=` | `loadCity()` → `HeroWeatherCard` | ❌ |
 | `current-detail` | Rincian Kondisi Cuaca | `&city=` | `loadCity()` → `CurrentWeather` | ❌ |

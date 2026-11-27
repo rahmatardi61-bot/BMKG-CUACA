@@ -32,7 +32,7 @@ export default {
   fetch(req) {
     if (req.method === 'OPTIONS') return preflight();
     const body = {
-      name: 'BMKG Cuaca — API gateway',
+      name: 'Service ISDP — API gateway',
       note: 'Semua endpoint wajib Authorization: Bearer <jwt>. Tidak ada data contoh: bila BMKG gagal, jawabannya error.',
       errors: { UNAUTHORIZED: 401, BAD_REQUEST: 400, UPSTREAM_ERROR: 502, NOT_FOUND: 404 },
       endpoints: ENDPOINTS,

@@ -1,5 +1,5 @@
 {
-  "name": "bmkg_web",
+  "name": "service-isdp",
   "private": true,
   "version": "0.0.0",
   "type": "module",

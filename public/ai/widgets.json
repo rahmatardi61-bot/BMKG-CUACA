@@ -35,10 +35,10 @@
     {
       "id": "major-cities",
       "title": "Kota-Kota Besar",
-      "sumber": "BMKG",
-      "status": "mock",
+      "sumber": "MOCOMM",
+      "status": "mixed",
       "needsCity": false,
-      "mockPart": "landmark statis, tanpa data",
+      "mockPart": "ikon & warna aset lokal, tanpa suhu per kota",
       "region": "main",
       "embed": {
         "script": "<script src=\"https://<host>/embed.js\" defer></script>",
@@ -65,10 +65,10 @@
     {
       "id": "nearby-places",
       "title": "Aktivitas Sekitar (Tempat & Peta)",
-      "sumber": "MOCOMM",
-      "status": "mock",
+      "sumber": "MOCOMM + BMKG",
+      "status": "live",
       "needsCity": true,
-      "mockPart": "daftar tempat kurasi statis",
+      "mockPart": null,
       "region": "extra",
       "placement": "menempel di kartu \"Kondisi Cuaca Saat Ini\"",
       "embed": {
@@ -730,10 +730,10 @@
     {
       "id": "around",
       "title": "Detail Aktivitas Sekitar",
-      "sumber": "MOCOMM",
-      "status": "mock",
+      "sumber": "MOCOMM + BMKG",
+      "status": "mixed",
       "needsCity": true,
-      "mockPart": "satu aktivitas contoh",
+      "mockPart": "fasilitas & analisis kunjungan belum ada endpoint",
       "region": "overlay",
       "embed": {
         "script": "<script src=\"https://<host>/embed.js\" defer></script>",

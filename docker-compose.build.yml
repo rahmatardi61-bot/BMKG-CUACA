@@ -4,4 +4,4 @@
 services:
   app:
     build: .
-    image: bmkg-cuaca:local
+    image: service-isdp:local

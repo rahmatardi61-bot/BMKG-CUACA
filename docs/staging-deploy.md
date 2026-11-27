@@ -7,10 +7,10 @@ Semua alamat dan kredensial di bawah ditulis sebagai `<...>`. Nilai aslinya
 diminta ke team lead atau dibaca dari `.env` di server. **Jangan** menyalin IP
 atau password ke dokumen, tiket, atau chat.
 
-## Berkas di server (satu directory, mis. `/opt/bmkg-cuaca`)
+## Berkas di server (satu directory, mis. `/opt/service-isdp`)
 
 ```
-/opt/bmkg-cuaca/
+/opt/service-isdp/
   docker-compose.yml     <- dari repo, tidak perlu diubah
   loki-config.yaml       <- dari repo
   .env                   <- dibuat manual, JANGAN commit
@@ -35,7 +35,7 @@ Yang wajib disesuaikan (nilai dari team lead):
 
 ```
 OBS_ENV=staging
-OBS_SERVICE=bmkg-cuaca
+OBS_SERVICE=service-isdp
 ZIPKIN_URL=
 KEYCLOAK_REALM_URL=
 KEYCLOAK_CLIENT_ID=
@@ -62,12 +62,12 @@ Loki butuh 30-45 detik sampai `/ready` menjadi `200`; `503` di awal itu normal.
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:4021/v3/api-docs
 curl -sD - -o /dev/null http://localhost:4021/v3/api-docs | grep -i x-trace-id
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3100/ready
-curl -sG --data-urlencode 'query={app="bmkg-cuaca"}' \
+curl -sG --data-urlencode 'query={app="service-isdp"}' \
   http://localhost:3100/loki/api/v1/query_range | head -c 200
 curl -s -u <user>:<pass> <ZIPKIN_URL>/api/v2/services
 ```
 
-Harapan: `200`, ada `X-Trace-Id`, `200`, ada baris log JSON, dan `bmkg-cuaca`
+Harapan: `200`, ada `X-Trace-Id`, `200`, ada baris log JSON, dan `service-isdp`
 muncul di daftar service Zipkin.
 
 ## 5. Grafana
@@ -88,8 +88,8 @@ terpotong oleh baris baru membuat Grafana membalas `bad request data`.
 Query di Explore:
 
 ```
-{app="bmkg-cuaca", env="staging"}
-{app="bmkg-cuaca"} |= "error"
+{app="service-isdp", env="staging"}
+{app="service-isdp"} |= "error"
 ```
 
 ## 6. Update versi

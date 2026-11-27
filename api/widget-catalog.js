@@ -31,8 +31,8 @@ const json = (body, status = 200) =>
 // halaman pemasang. `needsCity` = menerima ?city= atau ?lat=&lon=.
 const WIDGETS = [
 { id: 'search', name: 'Pencarian Lokasi', needsCity: false, live: true, mock: null },
-{ id: 'major-cities', name: 'Kota-Kota Besar', needsCity: false, live: false, mock: 'landmark statis, tanpa data suhu' },
-{ id: 'nearby-places', name: 'Aktivitas Sekitar (Tempat & Peta)', needsCity: true, live: true, mock: 'foto & kategori venue dari BE, cuaca live' },
+{ id: 'major-cities', name: 'Kota-Kota Besar', needsCity: false, live: true, mock: 'ikon & warna aset lokal, tanpa suhu per kota' },
+{ id: 'nearby-places', name: 'Aktivitas Sekitar (Tempat & Peta)', needsCity: true, live: true, mock: null },
 { id: 'alerts', name: 'Peringatan Dini Cuaca', needsCity: true, live: true, mock: null },
 { id: 'current', name: 'Kondisi Cuaca Saat Ini', needsCity: true, live: true, mock: null },
 { id: 'current-detail', name: 'Rincian Kondisi Cuaca', needsCity: true, live: true, mock: null },
@@ -53,7 +53,7 @@ const WIDGETS = [
 { id: 'maritime-advisor', name: 'Saran Maritim', needsCity: true, live: true, mock: 'sektor default shipping, tidak bisa dipilih pemasang' },
 { id: 'aviation-advisor', name: 'Saran Penerbangan', needsCity: true, live: true, mock: 'sektor default commercial, tidak bisa dipilih pemasang' },
 { id: 'land-activity', name: 'Aktivitas Darat & Rute', needsCity: true, live: false, mock: 'tujuan perjalanan masih contoh' },
-{ id: 'around', name: 'Detail Aktivitas Sekitar', needsCity: true, live: false, mock: 'satu aktivitas contoh' },
+{ id: 'around', name: 'Detail Aktivitas Sekitar', needsCity: true, live: true, mock: 'fasilitas & analisis kunjungan belum ada endpoint' },
 { id: 'report', name: 'Lapor Cuaca', needsCity: true, live: false, mock: 'laporan tidak dikirim ke server' }
 ];
 

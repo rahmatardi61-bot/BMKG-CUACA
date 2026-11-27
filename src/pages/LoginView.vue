@@ -177,7 +177,7 @@ const handleLogin = () => {
         <!-- Headline -->
         <div class="mb-8">
           <h2 class="text-xl font-black text-slate-800 dark:text-white tracking-tight">Selamat Datang di BMKG-Cuaca</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">Akses untuk development PT Lentera Sinyal Nusantara BMKG Cuaca</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">Akses untuk development PT Lentera Sinyal Nusantara — Service ISDP</p>
         </div>
 
         <!-- Mobile Disclaimer (Only visible on mobile screens) -->

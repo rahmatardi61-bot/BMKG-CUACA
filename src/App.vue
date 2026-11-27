@@ -440,7 +440,7 @@ const detectRealtimeLocation = () => {
           {
             headers: {
               'Accept-Language': 'id',
-              'User-Agent': 'BMKGCuacaApp/1.0 (https://bmkg-cuaca-rho.vercel.app)'
+              'User-Agent': 'ServiceISDP/1.0'
             }
           }
         );

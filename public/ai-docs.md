@@ -44,8 +44,8 @@ Pakai ukuran ini apa adanya; jangan memakai tinggi default halaman `/widgets`.
 | id | judul | region | desktop (wxh) | mobile (wxh) | status | sumber |
 |---|---|---|---|---|---|---|
 | `search` | Pencarian Lokasi | extra | 384x105 | 358x120 | live | BMKG |
-| `major-cities` | Kota-Kota Besar | main | 800x479 | 358x482 | mock | BMKG |
-| `nearby-places` | Aktivitas Sekitar (Tempat & Peta) | extra | 800x294 | 358x280 | mock | MOCOMM |
+| `major-cities` | Kota-Kota Besar | main | 800x479 | 358x482 | mixed | MOCOMM |
+| `nearby-places` | Aktivitas Sekitar (Tempat & Peta) | extra | 800x294 | 358x280 | live | MOCOMM + BMKG |
 | `alerts` | Peringatan Dini Cuaca | top | 1216x173 | 358x173 | live | BMKG |
 | `current` | Kondisi Cuaca Saat Ini | main | 800x558 | 358x1023 | live | BMKG |
 | `current-detail` | Rincian Kondisi Cuaca | extra | 800x575 | 358x700 | live | BMKG |
@@ -66,7 +66,7 @@ Pakai ukuran ini apa adanya; jangan memakai tinggi default halaman `/widgets`.
 | `maritime-advisor` | Saran Maritim | overlay | 900x997 | 390x1056 | mock | BMKG |
 | `aviation-advisor` | Saran Penerbangan | overlay | 900x1029 | 390x1083 | mock | BMKG |
 | `land-activity` | Aktivitas Darat & Rute | overlay | 900x674 | 390x674 | mixed | BMKG |
-| `around` | Detail Aktivitas Sekitar | overlay | 900x674 | 390x674 | mock | MOCOMM |
+| `around` | Detail Aktivitas Sekitar | overlay | 900x674 | 390x674 | mixed | MOCOMM + BMKG |
 | `report` | Lapor Cuaca | overlay | 900x1234 | 390x1267 | mock | BMKG |
 
 `region: extra` = bukan kartu dashboard; dipakai di dalam bagian lain

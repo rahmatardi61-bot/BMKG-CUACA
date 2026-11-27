@@ -44,7 +44,7 @@ async function submit(): Promise<void> {
           <div class="w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/20">
             <CloudSun class="w-7 h-7 text-white" />
           </div>
-          <h1 class="mt-4 text-xl font-black tracking-tight">BMKG Cuaca <span class="text-cyan-400">Redesign</span></h1>
+          <h1 class="mt-4 text-xl font-black tracking-tight">Service ISDP <span class="text-cyan-400">Redesign</span></h1>
           <p class="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Akses terbatas · Tim &amp; Partner</p>
         </div>
 

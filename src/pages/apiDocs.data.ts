@@ -228,6 +228,28 @@ export const ENDPOINTS: EndpointDoc[] = [
     warn: 'Endpoint cadangan. Gunakan /api/weather/forecast terlebih dahulu; pemanggilan keduanya secara bersamaan tidak dianjurkan karena menambah beban dan berpotensi menghasilkan angka berbeda.',
   },
   {
+    path: '/api/regions/highlights',
+    group: 'geo',
+    title: 'Kota besar (10)',
+    desc: 'Daftar tetap 10 kota besar beserta koordinat. Sumbernya layanan wilayah BE, bukan API cuaca BMKG.',
+    query: [],
+    auth: true,
+    sample: 'curl -H "Authorization: Bearer $TOKEN" \\\n  "https://DOMAIN/api/regions/highlights"',
+    sampleRes: `{
+  "regions": [
+    { "name": "Jakarta", "provinceCode": "31", "regencyCode": "31.71",
+      "latitude": -6.177978, "longitude": 106.837805 }
+  ]
+}`,
+    fields: [
+      { name: 'regions[]', type: 'object[]', note: 'selalu 10 kota' },
+      { name: 'name', type: 'string', note: 'nama kota tampil di kartu' },
+      { name: 'provinceCode / regencyCode', type: 'string', note: 'kode BPS' },
+      { name: 'latitude / longitude', type: 'number', note: 'WGS84' },
+    ],
+    warn: 'Bukan data cuaca: endpoint ini hanya menyediakan daftar kota dan koordinatnya. Nilai suhu/prakiraan tetap diambil dari endpoint weather.',
+  },
+  {
     path: '/api/weather/sun-times',
     group: 'weather',
     title: 'Terbit/terbenam & bulan',

@@ -50,6 +50,14 @@ async function fetchToken(): Promise<string> {
   return state.token;
 }
 
+/**
+ * Token grant client_credentials untuk pemanggilan server-ke-server (bukan untuk
+ * dikirim ke browser). Dipakai gateway yang memanggil layanan internal BE.
+ */
+export async function getServiceToken(): Promise<string> {
+  return getToken();
+}
+
 async function getToken(): Promise<string> {
   if (state.token && Date.now() < state.exp) return state.token;
   // satukan permintaan bersamaan supaya tidak menembak Keycloak berkali-kali

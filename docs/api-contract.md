@@ -78,7 +78,7 @@ jangan dipakai untuk klaim resmi.
 | `GET /api/weather/cyclones` | — | `{ cyclones[] }` |
 | `GET /api/weather/amendment` | `lat`, `lon` | `{ region, count, items[] }` — `items` **belum pernah teramati terisi** |
 | `GET /api/weather/forecast-official` | `adm4` | `{ region, hours[] }` (jalur cadangan) |
-| `GET /api/sky/sun-times` | `lat`, `lon` | `{ sunrise, sunset, moonPhase, … }` |
+| `GET /api/weather/sun-times` | `lat`, `lon` | `{ sunrise, sunset, moonPhase, … }` |
 | `GET /api/marine/nearest` | `lat`, `lon` | `{ marine }` |
 | `GET /api/marine/ports` | `lat?`, `lon?` | `{ ports[] }` atau `{ port, distanceKm }` |
 | `GET /api/marine/waves` | — | `{ zones[] }` |
@@ -130,7 +130,7 @@ Di sini sudah diratakan jadi `hours[]` dan diurutkan naik menurut `date`+`time`.
 | `weather/nowcast` | `www.bmkg.go.id/alerts/nowcast/id` (RSS) |
 | `weather/weekly-temperature` | `cuaca.bmkg.go.id/api/public/weather/weekly-temperature` |
 | `weather/cyclones` | `cuaca.bmkg.go.id/api/v1/tcwc/cyclone/all` |
-| `sky/sun-times` | `cuaca.bmkg.go.id/api/v1/sunset/json` |
+| `weather/sun-times` | `cuaca.bmkg.go.id/api/v1/sunset/json` |
 | `marine/nearest` | `cuaca.bmkg.go.id/api/v1/public/maritim/nearest-location` |
 | `marine/ports` | `maritim.bmkg.go.id/public_api/pelabuhan_list` |
 | `marine/waves` | `maritim.bmkg.go.id/public_api/overview/gelombang.json` |

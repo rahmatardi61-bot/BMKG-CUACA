@@ -100,7 +100,7 @@ export function nowcastToAlerts(
   }));
 }
 
-/** GET /api/sky/sun-times + arah angin → AdditionalWeatherInfo (HeroWeatherCard) */
+/** GET /api/weather/sun-times + arah angin → AdditionalWeatherInfo (HeroWeatherCard) */
 export function sunTimesToAdditional(
   res: ApiSunTimes | null,
   wind: { wd: string; wd_deg: number } | null,

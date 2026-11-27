@@ -41,7 +41,7 @@ const API_DEFS: (ApiDef & { match: RegExp })[] = [
   { id: 'df-adm', short: 'df/adm', name: 'DF Adm: resolve wilayah admin', urlHint: '…/api/df/v1/adm/coord?lat&lon', match: /api\/df\/v1\/adm\/coord|\/api\/geo\/region/ },
   { id: 'df-amandemen', short: 'amandemen', name: 'DF Amandemen: update peringatan', urlHint: '…/api/df/v1/amandemen/coord', match: /amandemen\/coord|\/api\/weather\/amendment/ },
   { id: 'presentwx', short: 'present', name: 'Present Weather: cuaca saat ini', urlHint: '…/api/presentwx/coord?lat&lon', match: /api\/presentwx\/coord|\/api\/weather\/current/ },
-  { id: 'sunset', short: 'sunset', name: 'API v1: waktu matahari terbit/terbenam', urlHint: '…/api/v1/sunset/json', match: /api\/v1\/sunset\/json|\/api\/sky\/sun-times/ },
+  { id: 'sunset', short: 'sunset', name: 'API v1: waktu matahari terbit/terbenam', urlHint: '…/api/v1/sunset/json', match: /api\/v1\/sunset\/json|\/api\/(sky|weather)\/sun-times/ },
   { id: 'maritim-nearest', short: 'maritim-ish', name: 'ISDP v1: wilayah laut terdekat', urlHint: '…/api/v1/public/maritim/nearest-location', match: /api\/v1\/public\/maritim\/nearest-location|\/api\/marine\/nearest/ },
   { id: 'tcwc-cyclone', short: 'tcwc', name: 'TCWC: siklon tropis', urlHint: '…/api/v1/tcwc/cyclone/all', match: /tcwc\/cyclone|\/api\/weather\/cyclones/ },
   { id: 'tews', short: 'tews', name: 'Open Data: gempa (TEWS)', urlHint: 'data.bmkg.go.id/DataMKG/TEWS/…', match: /DataMKG\/TEWS/ },

@@ -18,7 +18,7 @@ export type Field = {
 
 export type EndpointDoc = {
   path: string;
-  group: 'weather' | 'sky' | 'marine' | 'geo' | 'news';
+  group: 'weather' | 'marine' | 'geo' | 'news';
   title: string;
   desc: string;
   query: string[];
@@ -32,7 +32,6 @@ export type EndpointDoc = {
 
 export const GROUPS: Array<{ id: EndpointDoc['group']; label: string; desc: string }> = [
   { id: 'weather', label: 'weather', desc: 'Cuaca darat: kondisi, prakiraan, peringatan, siklon, amandemen' },
-  { id: 'sky', label: 'sky', desc: 'Matahari & bulan' },
   { id: 'marine', label: 'marine', desc: 'Laut: wilayah perairan, pelabuhan, gelombang' },
   { id: 'geo', label: 'geo', desc: 'Wilayah & stasiun pengamatan' },
   { id: 'news', label: 'news', desc: 'Berita & video BMKG' },
@@ -229,13 +228,13 @@ export const ENDPOINTS: EndpointDoc[] = [
     warn: 'Endpoint cadangan. Gunakan /api/weather/forecast terlebih dahulu; pemanggilan keduanya secara bersamaan tidak dianjurkan karena menambah beban dan berpotensi menghasilkan angka berbeda.',
   },
   {
-    path: '/api/sky/sun-times',
-    group: 'sky',
+    path: '/api/weather/sun-times',
+    group: 'weather',
     title: 'Terbit/terbenam & bulan',
     desc: 'Waktu matahari dan bulan, sudah dalam format 24 jam.',
     query: ['lat', 'lon'],
     auth: true,
-    sample: 'curl -H "Authorization: Bearer $TOKEN" \\\n  "https://DOMAIN/api/sky/sun-times?lat=-6.2&lon=106.8"',
+    sample: 'curl -H "Authorization: Bearer $TOKEN" \\\n  "https://DOMAIN/api/weather/sun-times?lat=-6.2&lon=106.8"',
     sampleRes: `{
   "date": "2026-11-25", "timezone": "Asia/Jakarta",
   "sunrise": "05:26:06", "sunset": "17:53:20",

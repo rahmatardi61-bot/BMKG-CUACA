@@ -27,7 +27,8 @@ const PROXY_BASE = PROXY_MODE === 'dev' || PROXY_MODE === 'direct' ? ''
 export const BMKG_BASE = 'https://cuaca.bmkg.go.id';
 
 /** Static client key (dari __NUXT_DATA__ baseline — publik milik situs BMKG) */
-import { getToken } from '../embedToken';
+import { getToken } from '../embedToken'
+import { traceId } from '../trace';
 
 export const BMKG_API_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjFjNWFkZWUxYzY5MzM0NjY2N2EzZWM0MWRlMjBmZWZhNDcxOTNjYzcyZDgwMGRiN2ZmZmFlMWVhYjcxZGYyYjQiLCJpYXQiOjE3MDE1ODMzNzl9.D1VNpMoTUVFOUuQW0y2vSjttZwj0sKBX33KyrkaRMcQ';
@@ -169,7 +170,14 @@ async function apiGet<T>(path: string, params: Record<string, string | number | 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(url, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, signal: ctrl.signal });
+    const res = await fetch(url, {
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+        'X-B3-TraceId': traceId(), // satu trace per page load, bukan per request
+      },
+      signal: ctrl.signal,
+    });
     if (!res.ok) throw new Error(`API ${res.status} ${path}`);
     return (await res.json()) as T;
   } finally {

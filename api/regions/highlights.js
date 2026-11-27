@@ -6,7 +6,8 @@
 //
 // Kenapa lewat server: base URL BE dan token Keycloak tidak boleh ada di browser.
 // Token diambil dengan client_credentials kita sendiri (bukan token user).
-// upgrade: kalau daftar kota ikut berubah per partner, cache per-token.
+// Tanpa cache: BE masih sering diubah, dan cache 30 menit membuat perubahan
+// tidak terlihat di network tab (pernah mengecoh saat mengecek respons BE).
 import { defineEndpoint } from '../../lib/endpoint.js';
 import { upstreamFail } from '../../lib/http.js';
 import { getServiceToken } from '../embed-token.ts';
@@ -15,11 +16,7 @@ export const config = { runtime: 'nodejs' };
 
 const BACKOFFICE = process.env.BACKOFFICE_URL ?? 'https://backoffice-dev-bmkg.vedata.online';
 
-// daftar kota jarang berubah: cache 30 menit
-const state = { data: null, exp: 0 };
-
 async function load() {
-  if (state.data && Date.now() < state.exp) return state.data;
   const token = await getServiceToken();
   const res = await fetch(`${BACKOFFICE}/api/regions/highlights`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
@@ -34,7 +31,6 @@ async function load() {
     latitude: r.latitude,
     longitude: r.longitude,
   }));
-  Object.assign(state, { data: regions, exp: Date.now() + 30 * 60 * 1000 });
   return regions;
 }
 

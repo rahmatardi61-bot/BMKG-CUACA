@@ -424,7 +424,7 @@ const detectRealtimeLocation = () => {
       // Pilihan 1: resolve alamat via API BMKG (adm/coord, lewat proxy)
       const bmkgAddress = await bmkgWeather.resolveAddress(lat, lon).catch(() => null);
       if (bmkgAddress) {
-        const resolved = defaultToJakarta(bmkgAddress);
+        const resolved = bmkgAddress;
         generateMockWeatherForCity(resolved); // layer fallback tetap terisi
         cities.value[0] = resolved;
         selectedCity.value = resolved;
@@ -489,21 +489,21 @@ const detectRealtimeLocation = () => {
           const formattedAddress = addressParts.filter(Boolean).join(', ');
           
           if (formattedAddress) {
-            const resolved = defaultToJakarta(formattedAddress);
+            const resolved = formattedAddress;
             generateMockWeatherForCity(resolved);
             cities.value[0] = resolved;
             selectedCity.value = resolved;
-            isGeolocated.value = resolved !== formattedAddress ? false : true;
+            isGeolocated.value = true;
           }
         }
       } catch (error) {
         console.error("Geocoding failed, falling back to coords:", error);
         const coordsName = `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
-        const resolved = defaultToJakarta(coordsName);
+        const resolved = coordsName;
         generateMockWeatherForCity(resolved);
         cities.value[0] = resolved;
         selectedCity.value = resolved;
-        isGeolocated.value = resolved === coordsName;
+        isGeolocated.value = true;
       } finally {
         isLocating.value = false;
       }
@@ -535,10 +535,10 @@ const detectRealtimeLocation = () => {
   );
 };
 
-// ═══ Kota yang diizinkan ═══════════════════════════════════════════════════
-// Widget "Kondisi Terkini" hanya mengenal kota dari /api/regions/highlights.
-// Kalau lokasi GPS atau pencarian manual menghasilkan kota di luar daftar itu,
-// langsung pakai DKI Jakarta tanpa narasi — supaya kartu tidak kosong.
+// ═══ Wilayah yang dikenali BE ══════════════════════════════════════════════
+// Daftar ini HANYA dipakai widget "Kondisi Terkini" (kartu butuh data wilayah
+// BE). Kota pilihan pengguna tetap apa adanya: GPS dan pencarian manual tidak
+// diubah. Widget lain (kondisi saat ini, peta, aktivitas) ikut lokasi asli.
 const allowedCities = ref<string[]>([]);
 void api
   .regionHighlights()
@@ -554,8 +554,11 @@ const isAllowedCity = (city: string): boolean => {
   });
 };
 
-/** Kota di luar daftar -> DKI Jakarta (diam-diam, tanpa toast). */
-const defaultToJakarta = (city: string): string => (isAllowedCity(city) ? city : 'DKI Jakarta');
+/** Wilayah untuk widget Kondisi Terkini: di luar daftar -> DKI Jakarta (diam-diam). */
+const displayRegion = (city: string): string => (isAllowedCity(city) ? city : 'DKI Jakarta');
+
+/** Wilayah yang dipakai widget Kondisi Terkini (fallback Jakarta bila di luar daftar BE). */
+const currentRegion = computed(() => displayRegion(selectedCity.value));
 
 // Listen to city changes
 const selectCity = (city: string) => {
@@ -568,7 +571,7 @@ const selectCity = (city: string) => {
   if (!cities.value.includes(targetCity)) {
     cities.value.push(targetCity);
   }
-  selectedCity.value = defaultToJakarta(targetCity);
+  selectedCity.value = targetCity;
 };
 
 // Handle deleting a city
@@ -758,6 +761,7 @@ onMounted(() => {
         :articles="activeArticles"
         :cities="cities"
         :selected-city="selectedCity"
+        :region="currentRegion"
         :is-locating="isLocating"
         :is-geolocated="isGeolocated"
         :user-lat="userLat"

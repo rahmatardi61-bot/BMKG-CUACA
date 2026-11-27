@@ -90,6 +90,18 @@ jangan dipakai untuk klaim resmi.
 | `GET /api/sky/sun-times` | `lat`, `lon` | **alias lama** `weather/sun-times` — dipertahankan supaya pemanggil tidak putus |
 | `GET /api` | — | katalog endpoint (tanpa auth) |
 
+### Cache
+
+`regions/highlights` dan `venues/nearby` **selalu** meneruskan permintaan ke layanan
+BE — tidak ada cache respons, supaya perubahan di BE langsung terlihat. Satu-satunya
+cache respons yang tersisa ada di `search` (`widget-search.js`): 10 menit per query,
+plus kunci `x-api-key` BMKG 3 menit.
+
+Sisanya cache non-data: JWKS Keycloak 10 menit (`lib/jwt.js`), `x-public-token`
+BMKG 25 menit (`lib/upstream.js`), token Keycloak sampai kedaluwarsa
+(`api/embed-token.ts`). Tidak ada cache di disk — semuanya di memori instance,
+jadi restart proses mengosongkannya.
+
 ### `region`
 
 ```json

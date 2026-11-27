@@ -101,7 +101,6 @@ export interface ApiVenue {
 export interface ApiVenuesNearby {
   venues: ApiVenue[];
   count?: number;
-  cached?: boolean;
 }
 
 export interface ApiMarineNearest {

@@ -21,8 +21,9 @@ const BACKOFFICE = process.env.BACKOFFICE_URL ?? 'https://backoffice-dev-bmkg.ve
 // tidak ada host di kode yang perlu diganti saat subdomain publik siap.
 const IMAGE_BASE = (process.env.BACKOFFICE_IMAGE_BASE ?? '').replace(/\/+$/, '');
 
-const cache = new Map(); // key: lat,lon,radius,limit -> { data, exp }
-const TTL = 5 * 60 * 1000;
+// Tanpa cache: BE masih sering diubah. Dulu ada Map per koordinat dengan TTL 5
+// menit, tapi entri kedaluwarsa tidak pernah dihapus → tumbuh terus selama proses
+// hidup. Sekarang tiap permintaan ke BE; biaya satu round-trip, tanpa tebak-tebakan.
 
 const toRad = (d) => (d * Math.PI) / 180;
 function distanceKm(aLat, aLon, bLat, bLon) {
@@ -39,10 +40,6 @@ export default defineEndpoint({
     const radius = Math.min(50000, Math.max(500, Number(query.get('radius')) || 5000));
     const limit = Math.min(30, Math.max(1, Number(query.get('limit')) || 10));
     if (lat == null || lon == null) throw upstreamFail('Butuh lat & lon', 'parameter koordinat tidak lengkap');
-
-    const key = `${lat},${lon},${radius},${limit}`;
-    const hit = cache.get(key);
-    if (hit && Date.now() < hit.exp) return { venues: hit.data, cached: true };
 
     const token = await getServiceToken();
     const url = `${BACKOFFICE}/api/venues/nearby?latitude=${lat}&longitude=${lon}&radius=${radius}&limit=${limit}&offset=0`;
@@ -74,7 +71,6 @@ export default defineEndpoint({
       };
     });
 
-    cache.set(key, { data: venues, exp: Date.now() + TTL });
     return { venues, count: venues.length };
   },
 });

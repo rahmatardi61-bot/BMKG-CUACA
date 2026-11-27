@@ -65,6 +65,8 @@ const props = defineProps<{
   articles: NewsArticle[];
   cities: string[];
   selectedCity: string;
+  /** wilayah untuk widget Kondisi Terkini (fallback DKI Jakarta) */
+  region?: string;
   isLocating: boolean;
   isGeolocated?: boolean;
   userLat?: number | null;
@@ -447,6 +449,7 @@ onUnmounted(() => {
         <MajorCitiesCarousel
           :weather-data="weatherData"
           :selected-city="selectedCity"
+          :region="region"
           :show-activities="!isLocating && !(isGeolocated && selectedCity === cities[0])"
           @select-city="$emit('select-city', $event)"
           @select-course="handleSelectCourse($event)"

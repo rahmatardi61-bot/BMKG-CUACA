@@ -10,7 +10,10 @@ import AroundActivityPanel from './AroundActivityPanel.vue';
 import { api } from '../services/bmkg/api';
 
 const props = defineProps<{
+  /** lokasi pilihan pengguna apa adanya (GPS / pencarian manual) */
   selectedCity: string;
+  /** wilayah untuk widget ini saja: dari BE, fallback DKI Jakarta */
+  region?: string;
   showActivities: boolean;
   weatherData?: import('../types/weather').WeatherData;
 }>();
@@ -22,6 +25,7 @@ const emit = defineEmits<{
 
 import { cityLandmarks } from '../data/cityLandmarks';
 import { extraCityLandmarks } from '../data/extraCityLandmarks';
+import { CITY_COORDS } from '../composables/useBmkgWeather';
 
 // Gabungan: 10 kota utama (ikon khas) + 89 kota lain dari BE (ikon generik).
 // Dipakai kalau BE mengirim kota di luar 10 besar, supaya kartu tidak kosong.
@@ -53,10 +57,21 @@ async function loadCities() {
 
 const carouselContainer = ref<HTMLElement | null>(null);
 
-const localActiveCity = ref('DKI Jakarta');
+const localActiveCity = ref(props.region || 'DKI Jakarta');
 
 // Determine the active city in the 10 major cities carousel
 const activeCarouselCity = computed(() => localActiveCity.value);
+
+/** Koordinat wilayah aktif: kota lokal dulu, lalu koordinat dari BE. */
+const activeRegionCoords = computed(() => {
+  const active = localActiveCity.value;
+  const hit = cities.value.find((c) => c.fullName === active || c.name === active) as
+    | { lat?: number; lon?: number }
+    | undefined;
+  const lat = hit?.lat ?? CITY_COORDS[active]?.lat;
+  const lon = hit?.lon ?? CITY_COORDS[active]?.lon;
+  return lat != null && lon != null ? { lat, lon } : null;
+});
 
 // ponytail: auto-geser (10 dtk) + fetch cuaca per kota SENGAJA dimatikan dulu.
 // Kartu kini statis (landmark + nama kota). Kalau nanti mau suhu live 10 kota,
@@ -65,14 +80,13 @@ const selectCityManually = (city: string) => {
   emit('select-city', city);
 };
 
-// Sync localActiveCity with selectedCity when selectedCity is one of the 10 major cities
+// Kota aktif = kota pilihan pengguna bila termasuk daftar BE, kalau tidak
+// tetap wilayah dari BE (default Jakarta). Tidak mengubah selectedCity.
 watch(
-  () => props.selectedCity,
-  (newCity) => {
-    const isMajor = cityLandmarks.some(l => l.fullName === newCity);
-    if (isMajor) {
-      localActiveCity.value = newCity;
-    }
+  () => [props.region, props.selectedCity] as const,
+  ([region, city]) => {
+    if (region) localActiveCity.value = region;
+    else if (ALL_LANDMARKS.some(l => l.fullName === city)) localActiveCity.value = city;
   },
   { immediate: true }
 );
@@ -398,8 +412,10 @@ onUnmounted(() => {
 
       <!-- Around Activity -->
       <AroundActivityPanel 
-        v-if="showActivities || !cityLandmarks.some(l => l.fullName === selectedCity)" 
+        v-if="showActivities || !ALL_LANDMARKS.some(l => l.fullName === activeCarouselCity)" 
         :selected-city="activeCarouselCity"
+        :lat="activeRegionCoords?.lat"
+        :lon="activeRegionCoords?.lon"
         :weather-data="weatherData"
         @select-course="emit('select-course', $event)"
         class="pt-4"

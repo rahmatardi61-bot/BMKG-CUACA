@@ -2,7 +2,12 @@
 
 Redesign website BMKG sebagai **Single Page Application (SPA)**. Stack: **Vue 3 (`<script setup>`) + TypeScript + Vite + Tailwind CSS + lucide-vue-next + Leaflet**.
 
-> ⚠️ **Semua data saat ini masih MOCK** (statis di `src/data/` + generator acak). Belum ada integrasi API BMKG yang sebenarnya.
+> **Status data (per 25 Nov 2026)**: dashboard dan 25 widget **memakai API BMKG
+> sungguhan** lewat gateway sendiri (`/api/*`, lihat `api-contract.md`). Yang masih
+> mock hanya bagian yang BMKG tidak punya sumbernya — kualitas udara/ISPU, sebagian
+> `comfortIndex`, daftar POI kurasi, Layer angin peta maritim, Aviation advisor.
+> Rincian per kartu: sheet `Audit Content Card` di `bmkg-api-mapping.xlsx`.
+> Catatan lama di bawah ("semua data MOCK") sudah **tidak berlaku**.
 
 ---
 

@@ -1,12 +1,88 @@
-# Vue 3 + TypeScript + Vite
+# BMKG Cuaca — halaman publik, dashboard demo, dan API gateway
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Redesign web BMKG: halaman publik bervue, dashboard demo, **API gateway `/api/*`** yang
+membungkus API BMKG jadi satu kontrak, dan **25 widget** yang bisa disematkan di web mitra.
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+Stack: **Vue 3 (`<script setup>`) + TypeScript + Vite + Tailwind + Leaflet**.
+Lapisan `api/` memakai gaya Vercel (`export default { fetch }`, `runtime: 'nodejs'`),
+di produksi dijalankan `server.mjs` (sajikan `dist/` + `api/`).
 
-## Branch rule
+> Riwayat & alasan keputusan ada di **[`docs/README.md`](docs/README.md)** (index dokumentasi).
+> Jangan mulai dari kode tanpa membaca `docs/api-contract.md` dan `docs/widget-embed.md`.
 
-- `master` is frozen — never push/merge to it (blocked by `.githooks/pre-push`).
-- `rahmat-branch` is the main branch. Work here.
+## Menjalankan
 
-Clone: `git config core.hooksPath .githooks` to activate the guard.
+```bash
+npm install
+npm run dev      # http://localhost:5173 — API ikut jalan lewat plugin Vite
+npm run build    # vue-tsc + tsc + vite build (wajib lolos sebelum commit)
+```
+
+`npm run dev` menyalakan frontend **dan** `api/` sekaligus, jadi tidak perlu dua terminal.
+
+Semua halaman **di-gate login** kecuali `/embed.html` (kalau di-gate, iframe di web mitra
+akan menampilkan halaman login). Routing ditulis di `src/main.ts` — tanpa vue-router.
+
+## Halaman
+
+| Route | Isi | Auth |
+|---|---|---|
+| `/` | dashboard demo — semua kartu, sumber data live | **login** |
+| `/widgets` | dokumentasi widget + kode sematkan + preview | **login** |
+| `/api-docs` | dokumentasi API gateway (17 endpoint) | **login** |
+| `/v3/api-docs` | OpenAPI 3.0.3 (JSON) untuk Swagger/Postman/generator | publik |
+| `/ai/`, `/ai-docs.md` | manifest widget + dokumen untuk konsumen AI | publik |
+| `/embed.html` | halaman embed (`?widget=&city=&theme=&token=`) — **satu-satunya yang tanpa login** | publik (butuh token) |
+| `/compare` | perbandingan desain lama vs baru | login |
+
+## API
+
+Satu gerbang token (Keycloak realm `bmkg-partner`, model **A**) untuk dashboard, widget,
+dan mitra. **Tanpa versi di URL** — karena itu nama/arti field tidak boleh berubah, hanya
+boleh ditambah, dan setiap perubahan dicatat di `docs/api-contract.md` bagian *Riwayat*.
+
+```bash
+# katalog endpoint (tanpa auth)
+curl -s localhost:5173/api | jq '.endpoints[].path'
+
+# satu endpoint
+TOKEN=$(curl -s localhost:5173/api/embed-token | jq -r .token)
+curl -H "Authorization: Bearer $TOKEN" "localhost:5173/api/weather/forecast?lat=-6.2&lon=106.8"
+```
+
+Aturan yang mengikat (detail: `docs/api-contract.md`):
+
+- tidak ada data contoh di lapisan ini — BMKG gagal ⇒ `502 UPSTREAM_ERROR`, bukan angka karangan
+- error selalu `{ error, code, reason }`; pakai `code`
+- `precipitation` = **intensitas** hujan 0–100, **bukan** peluang
+- `feelLike` & `uvIndex` ada di dalam objek `derived` — **bukan** data BMKG
+
+## Struktur
+
+```
+api/          satu file per endpoint (defineEndpoint di lib/endpoint.js)
+  weather/ geo/ marine/ regions/ venues/  …  + index.js (katalog) + v3/api-docs.js
+lib/          normalize.js (bentuk respons) · http.js (gerbang & error) ·
+              upstream.js (header BMKG) · jwt.js · openapi.js · observability.js
+src/          Vue: pages/ components/ embed/ services/bmkg/ (client gateway)
+  embed/      EmbedApp.vue — 25 widget, dipilih lewat ?widget=
+public/       embed.js, bmkg-embed.js (loader), ai/ (manifest), ai-docs.md
+docs/         knowledge base — mulai dari docs/README.md
+```
+
+## Cabang
+
+- **`master` dibekukan** — dilarang push/merge, dijaga `.githooks/pre-push`.
+  Aktifkan hook: `git config core.hooksPath .githooks`.
+- Kerja di branch fitur. Jangan push tanpa diminta.
+
+## Repo serumpun
+
+| Repo | Peran |
+|---|---|
+| `bmkg_cuaca` (ini) | halaman publik + dashboard + gateway `/api/*` |
+| `bmkg-service-isdp` | **unit deploy** Service ISDP; menerima salinan `api/`, `lib/`, widget, `docs/` |
+| `bmkg-backoffice` | backoffice BE (sumber `/api/regions/highlights`, `/api/venues/nearby`) |
+| `bmkg-embed-examples` | 4 repo contoh embed mandiri (vanilla/Vue/React/Angular) |
+
+Deploy: `docs/staging-deploy.md` · log & trace: `docs/observability.md`.

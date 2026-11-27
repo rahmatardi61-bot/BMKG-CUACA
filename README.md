@@ -19,6 +19,7 @@ npm run build    # vue-tsc + tsc + vite build (wajib lolos sebelum commit)
 ```
 
 `npm run dev` menyalakan frontend **dan** `api/` sekaligus, jadi tidak perlu dua terminal.
+Env: `cp .env.example .env` lalu isi — tanpa itu endpoint `/api/*` menjawab 401.
 
 Semua halaman **di-gate login** kecuali `/embed.html` (kalau di-gate, iframe di web mitra
 akan menampilkan halaman login). Routing ditulis di `src/main.ts` — tanpa vue-router.

@@ -21,6 +21,11 @@ const emit = defineEmits<{
 }>();
 
 import { cityLandmarks } from '../data/cityLandmarks';
+import { extraCityLandmarks } from '../data/extraCityLandmarks';
+
+// Gabungan: 10 kota utama (ikon khas) + 89 kota lain dari BE (ikon generik).
+// Dipakai kalau BE mengirim kota di luar 10 besar, supaya kartu tidak kosong.
+const ALL_LANDMARKS = [...cityLandmarks, ...extraCityLandmarks];
 
 // Daftar kota diambil dari /api/regions/highlights (layanan wilayah BE).
 // Visual (SVG landmark, warna) tetap aset lokal; API hanya menentukan kota mana
@@ -35,7 +40,7 @@ async function loadCities() {
     if (!Array.isArray(regions) || regions.length === 0) return;
     // kota yang tidak punya aset lokal dibuang (kartu butuh SVG landmark)
     const merged = regions.flatMap((r) => {
-      const local = cityLandmarks.find((c) => c.name === r.name);
+      const local = ALL_LANDMARKS.find((c) => c.name === r.name);
       return local ? [{ ...local, lat: r.latitude, lon: r.longitude }] : [];
     });
     if (merged.length === 0) return;

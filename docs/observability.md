@@ -1,63 +1,95 @@
 # Observability: Zipkin (trace) + Loki/Grafana (log)
 
-Kode: `lib/observability.js` (tanpa dependensi). Env:
+Kode: `lib/observability.js` (tanpa dependensi). Semua nilai rahasia dan alamat
+infrastruktur ada di `.env` / `.env.example` (dengan nilai kosong), **tidak** di
+dokumen ini.
+
+## Env
 
 ```
-ZIPKIN_URL=http://172.11.12.124:9411   # kirim span (ingest Zipkin terbuka)
-ZIPKIN_USER=                           # hanya perlu kalau ingest dikunci
+ZIPKIN_URL=            # endpoint span (diisi di .env, sesuai environment)
+ZIPKIN_USER=
 ZIPKIN_PASS=
-LOKI_URL=http://127.0.0.1:3100         # Loki yang kita kelola sendiri
+LOKI_URL=              # endpoint Loki (compose memaksa http://loki:3100)
 LOKI_USER=
 LOKI_PASS=
-OBS_SERVICE=bmkg-cuaca                 # nama di Zipkin & label Loki
-OBS_ENV=dev
+OBS_SERVICE=bmkg-cuaca # nama di Zipkin & label Loki
+OBS_ENV=staging
 ```
 
-## Kenapa Loki sendiri
+Cara mendapatkan nilai-nilai itu: minta ke team lead / lihat `.env` server.
+Jangan pernah menaruhnya di dokumen, tiket, chat, atau commit.
 
-Loki milik tim lain hanya ada sebagai `http://loki:3100` di jaringan docker mereka, tidak
-terbuka ke host, dan Grafana menolak POST lewat datasource proxy
-(`non allow-listed POSTs not allowed`). Jadi kita jalankan Loki sendiri.
+## Yang dikirim aplikasi
+
+| Ke | Apa | Kapan |
+|---|---|---|
+| Zipkin | span `SERVER` per request API + span `CLIENT` `upstream.bmkg` | setiap request, dikirim per batch 1 detik |
+| Loki | satu baris JSON per request: `ts, level, msg, app, env, traceId, path, status, ms` | setiap request, batch 2 detik |
+| stdout | baris JSON yang sama | selalu (untuk `docker logs` / Promtail) |
+
+Respons API membawa header `X-Trace-Id`; nilainya sama dengan `traceId` di log dan
+di Zipkin. Ini yang menghubungkan log <-> trace.
 
 ## Menjalankan Loki
 
 ```
-docker run -d --name loki-isdp -p 3100:3100 grafana/loki:3.1.0 \
+docker run -d --name loki -p 3100:3100 grafana/loki:3.1.0 \
   -config.file=/etc/loki/local-config.yaml
 ```
 
-Kalau service ikut docker compose, taruh Loki di network yang sama dan pakai
-`LOKI_URL=http://loki:3100` (nama service), bukan `127.0.0.1`.
+Atau lewat compose (lihat `docker-compose.yml`, service `loki`). App memakai
+`LOKI_URL=http://loki:3100` bila satu network dengan Loki.
 
 ## Menyambungkan Grafana ke Loki kita
 
-Butuh sekaligus: zipkin sudah terisi; datasource ditambah di Grafana yang ada.
+Butuh kredensial admin Grafana (dari team lead, jangan ditulis di repo).
 
 ```
-curl -u admin:*** -H 'Content-Type: application/json' -X POST \
-  --data '{"name":"Loki ISDP","type":"loki","access":"proxy","url":"http://<IP-KITA>:3100"}' \
-  http://172.11.12.124:3000/api/datasources
+# daftarkan datasource (ganti <GRAFANA_URL> dan <LOKI_URL>)
+curl -u <user>:<pass> -H 'Content-Type: application/json' -X POST \
+  --data '{"name":"Loki ISDP staging","type":"loki","access":"proxy","url":"<LOKI_URL>","jsonData":{}}' \
+  <GRAFANA_URL>/api/datasources
 
-# cek dari sisi Grafana (bukan dari mesin kita)
-curl -u admin:*** http://172.11.12.124:3000/api/datasources/uid/<uid>/health
+# uji dari sisi Grafana (bukan dari host aplikasi)
+curl -u <user>:<pass> <GRAFANA_URL>/api/datasources/uid/<uid>/health
 ```
 
-Hapus lagi kalau tidak dipakai: `curl -u admin:*** -X DELETE .../api/datasources/uid/<uid>`
+Balasan `{"message":"Data source successfully connected.","status":"OK"}` berarti
+Grafana bisa membaca Loki. Kalau gagal, hampir selalu masalah firewall/routing:
+port Loki tidak terbuka untuk IP Grafana.
 
-## Query yang berguna
+Hapus datasource yang tidak dipakai:
 
 ```
-{app="bmkg-cuaca"} |= "error"
-{app="bmkg-cuaca"} | json | status >= 500
-{app="bmkg-cuaca"} | json | traceId="196e779603437c79"
+curl -u <user>:<pass> -X DELETE <GRAFANA_URL>/api/datasources/uid/<uid>
 ```
 
-Di Grafana, tambahkan *derived field* pada datasource Loki:
-`traceId` -> `http://172.11.12.124:9411/zipkin/traces/${__value.raw}` supaya satu klik
-dari log langsung membuka trace-nya.
+## Query LogQL yang berguna
+
+```
+{app="bmkg-cuaca"}                                    # semua log
+{app="bmkg-cuaca", env="staging"}                     # hanya staging
+{app="bmkg-cuaca"} | json | path="/api/embed-token"   # satu endpoint
+{app="bmkg-cuaca"} | json | status >= 400             # yang gagal
+{app="bmkg-cuaca"} | json | ms > 100                  # yang lambat
+{app="bmkg-cuaca"} | json | traceId="<id>"            # satu request
+sum(count_over_time({app="bmkg-cuaca"}[1m]))          # request per menit
+```
+
+## Dari log ke trace
+
+1. Ambil `traceId` dari satu baris log.
+2. Buka `<ZIPKIN_URL>/zipkin/traces/<traceId>`.
+3. Span `SERVER` = request masuk; span `CLIENT upstream.bmkg` = panggilan ke BMKG.
+   Selisih durasinya menunjukkan di mana waktu habis.
+
+Bisa juga dibuat bisa diklik: tambahkan *derived field* pada datasource Loki di
+Grafana, `traceId` -> `<ZIPKIN_URL>/zipkin/traces/${__value.raw}`.
 
 ## Catatan keamanan
 
-Loki tanpa auth: siapa pun yang bisa menjangkau port 3100 dapat menulis dan membaca log.
-Batasi ke jaringan internal, atau tambahkan auth sebelum dipakai di produksi. Kredensial
-hanya di `.env` (gitignored) atau `--env-file` saat deploy; jangan di Dockerfile.
+- Loki tanpa auth: siapa pun yang bisa menjangkau port 3100 dapat menulis dan
+  membaca log. Batasi ke jaringan internal atau tambahkan auth.
+- Kredensial hanya di `.env` (gitignored) atau `--env-file` saat deploy.
+  Jangan di `Dockerfile`, jangan di dokumen.

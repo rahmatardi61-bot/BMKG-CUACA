@@ -1,7 +1,11 @@
 # Staging: app dari registry + Loki (tanpa clone repo)
 
 Tujuan: server staging **tidak** menyimpan kode. Image diambil dari registry,
-config hanya 2 file kecil.
+config hanya beberapa file kecil.
+
+Semua alamat dan kredensial di bawah ditulis sebagai `<...>`. Nilai aslinya
+diminta ke team lead atau dibaca dari `.env` di server. **Jangan** menyalin IP
+atau password ke dokumen, tiket, atau chat.
 
 ## Berkas di server (satu directory, mis. `/opt/bmkg-cuaca`)
 
@@ -19,26 +23,28 @@ Semua perintah dijalankan **dari directory itu**, karena path
 
 ```
 docker compose version
-docker login registry-dev.rumahaplikasi.com:5000        # kalau registry private
-curl -s -o /dev/null -w '%{http_code}\n' http://172.11.12.124:9411/api/v2/services
+docker login <REGISTRY_HOST>                     # kalau registry private
+curl -s -o /dev/null -w '%{http_code}\n' <ZIPKIN_URL>/api/v2/services
 ```
 
 `docker login` hanya perlu sekali per server.
 
-## 2. Database .env
+## 2. Isi .env
 
-Minimal berisi kunci yang dipakai runtime. Yang wajib disesuaikan:
+Yang wajib disesuaikan (nilai dari team lead):
 
 ```
 OBS_ENV=staging
 OBS_SERVICE=bmkg-cuaca
-KEYCLOAK_REALM_URL=...
-KEYCLOAK_CLIENT_ID=...
-KEYCLOAK_CLIENT_SECRET=...
+ZIPKIN_URL=
+KEYCLOAK_REALM_URL=
+KEYCLOAK_CLIENT_ID=
+KEYCLOAK_CLIENT_SECRET=
 ```
 
-`LOKI_URL` **tidak perlu** diisi - `docker-compose.yml` memaksa `http://loki:3100`.
-Kalau `.env` disalin dari lokal, pastikan tidak ada spasi di sekitar `=`.
+`LOKI_URL` **tidak perlu** diisi: `docker-compose.yml` memaksa
+`http://loki:3100` untuk service `app`. Ini disengaja supaya `.env` yang tersalin
+dari mesin lain (mis. berisi `127.0.0.1`) tidak membuat log hilang tanpa error.
 
 ## 3. Jalankan
 
@@ -58,7 +64,7 @@ curl -sD - -o /dev/null http://localhost:4021/v3/api-docs | grep -i x-trace-id
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3100/ready
 curl -sG --data-urlencode 'query={app="bmkg-cuaca"}' \
   http://localhost:3100/loki/api/v1/query_range | head -c 200
-curl -s -u admin:*** http://172.11.12.124:9411/api/v2/services
+curl -s -u <user>:<pass> <ZIPKIN_URL>/api/v2/services
 ```
 
 Harapan: `200`, ada `X-Trace-Id`, `200`, ada baris log JSON, dan `bmkg-cuaca`
@@ -66,15 +72,18 @@ muncul di daftar service Zipkin.
 
 ## 5. Grafana
 
-Datasource baru khusus staging (jangan menimpa yang lain):
+Datasource baru khusus staging (jangan menimpa milik tim lain):
 
 ```
-curl -u admin:*** -H 'Content-Type: application/json' -X POST \
-  --data '{"name":"Loki ISDP staging","type":"loki","access":"proxy","url":"http://<IP-STAGING>:3100"}' \
-  http://172.11.12.124:3000/api/datasources
+curl -u <user>:<pass> -H 'Content-Type: application/json' -X POST \
+  --data '{"name":"Loki ISDP staging","type":"loki","access":"proxy","url":"http://<IP-SERVER>:3100","jsonData":{}}' \
+  <GRAFANA_URL>/api/datasources
 
-curl -u admin:*** http://172.11.12.124:3000/api/datasources/uid/<uid>/health
+curl -u <user>:<pass> <GRAFANA_URL>/api/datasources/uid/<uid>/health
 ```
+
+`jsonData: {}` harus ada, dan pastikan JSON-nya satu baris utuh - nama yang
+terpotong oleh baris baru membuat Grafana membalas `bad request data`.
 
 Query di Explore:
 
@@ -88,11 +97,13 @@ Query di Explore:
 ```
 # di lokal
 ./docker.sh
+
 # di server
 docker compose pull && docker compose up -d
 ```
 
-Tidak ada `git pull`.
+Tidak ada `git pull`. Kalau server punya satu script deploy (mis.
+`~/deploy/fe-public.sh`), script itu bisa dibuat memanggil dua perintah di atas.
 
 ## 7. Build dari source (opsional, untuk debugging)
 
@@ -104,11 +115,12 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 
 | Gejala | Cek |
 |---|---|
-| `pull` denied | `docker login` ke registry |
+| `pull` denied | `docker login <REGISTRY_HOST>` |
+| port 4021 sudah dipakai | `ss -lptn 'sport = :4021'` - hentikan container/proses lama |
 | `/ready` 503 > 2 menit | `docker compose logs loki` |
 | app hidup, Loki kosong | `docker compose exec app env \| grep LOKI` harus `http://loki:3100` |
-| Grafana health gagal | port 3100 tidak terbuka ke IP Grafana |
-| Zipkin kosong | server tidak bisa keluar ke 9411 atau `ZIPKIN_URL` salah |
+| Grafana health gagal | port 3100 tidak terbuka untuk IP Grafana |
+| Zipkin kosong | host tidak bisa keluar ke `<ZIPKIN_URL>` |
 
 ## 9. Membongkar
 

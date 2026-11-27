@@ -40,7 +40,16 @@ ZIPKIN_URL=
 KEYCLOAK_REALM_URL=
 KEYCLOAK_CLIENT_ID=
 KEYCLOAK_CLIENT_SECRET=
+
+# Layanan BE (MOCOMM): tempat + foto venue.
+# BACKOFFICE_IMAGE_BASE kosong = tanpa foto dari BE (kartu pakai aset lokal).
+BACKOFFICE_URL=
+BACKOFFICE_IMAGE_BASE=
 ```
+
+`BACKOFFICE_IMAGE_BASE` di staging memakai host internal yang melayani
+`/bmkg/venues/...` (nginx → volume gambar BE). Saat subdomain publik tersedia,
+cukup ganti satu baris ini lalu `docker compose up -d` — tanpa build ulang.
 
 `LOKI_URL` **tidak perlu** diisi: `docker-compose.yml` memaksa
 `http://loki:3100` untuk service `app`. Ini disengaja supaya `.env` yang tersalin
@@ -50,7 +59,7 @@ dari mesin lain (mis. berisi `127.0.0.1`) tidak membuat log hilang tanpa error.
 
 ```
 docker compose pull          # ambil image terbaru dari registry
-docker compose up -d         # app + loki
+docker compose up -d         # app + loki (container_name: service-isdp)
 docker compose ps            # dua-duanya harus running
 ```
 

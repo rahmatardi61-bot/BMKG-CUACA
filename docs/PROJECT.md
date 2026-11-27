@@ -27,6 +27,19 @@ npm run preview    # preview build
 
 ## 2. Struktur direktori
 
+Di atas `src/` ada empat direktori yang menentukan bentuk aplikasi:
+
+```
+api/     satu file = satu endpoint (weather/ geo/ marine/ regions/ venues/)
+         index.js = katalog GET /api · v3/api-docs.js = OpenAPI · bmkg.ts = proxy mentah
+         widget-*.js = katalog & pencarian widget · embed-*.ts = token & loader
+lib/     normalize.js (bentuk respons) · http.js (gerbang, error) · endpoint.js (pembungkus)
+         upstream.js (host + header BMKG) · jwt.js · openapi.js · observability.js
+         cities.js (satu daftar kota) · embedSource.js · fixtures/ + normalize.check.js
+public/  embed.js · bmkg-embed.js (loader) · ai/ (manifest) · ai-docs.md
+server.mjs  produksi: sajikan dist/ + api/ di PORT (default 8080)
+```
+
 ```
 src/
 ├── main.ts                       # entry Vue (App.vue)
@@ -34,7 +47,10 @@ src/
 ├── style.css                     # global CSS (+ theme vars)
 ├── pages/
 │   ├── MainDashboard.vue         # layout dashboard 3 kolom (tab Beranda)
-│   ├── LoginView.vue             # halaman login (di-skip default)
+│   ├── WidgetsPage.vue           # /widgets — dokumen + kode sematkan + preview (login)
+│   ├── ApiDocsPage.vue           # /api-docs — dokumentasi gateway (login)
+│   ├── ComparePage.vue           # /compare — desain lama vs baru (login)
+│   ├── LoginPage.vue / LoginView.vue
 │   └── UnderMaintenance.vue      # fallback untuk tab yg belum dibangun
 ├── components/
 │   ├── Header.vue                # navbar: tab, tema, pilih kota, login
@@ -55,7 +71,7 @@ src/
 │   └── skeletons/                # placeholder saat komponen lazy-load
 ├── composables/
 │   └── useWeatherReport.ts       # logika modal "Lapor Cuaca"
-├── data/                         # ⚠️ SEMUA DATA MOCK DI SINI
+├── data/                         # ⚠️ data cadangan/mock (bukan sumber utama lagi — §4)
 ├── types/weather.ts              # definisi tipe data inti
 └── assets/                       # gambar landmark (webp), logo, svg
 ```
@@ -65,6 +81,41 @@ src/
 ## 3. Arsitektur & alur data
 
 `App.vue` adalah **single source of truth** untuk state global, lalu melempar **props** ke `MainDashboard`.
+
+### 3.0 Alur data (keadaan sekarang)
+
+```
+browser (Vue)
+  ├─ src/services/bmkg/api.ts        klien: apiGet('/api/weather/forecast', {lat, lon})
+  │    + Authorization: Bearer  (token server-side, src/services/embedToken.ts)
+  │    + X-B3-TraceId           (satu per page load, src/services/trace.ts)
+  ↓
+server: api/<grup>/<endpoint>.js   = defineEndpoint({ coords, run })      lib/endpoint.js
+  │    gerbang token → validasi lat/lon → bentuk error seragam           lib/http.js
+  ↓
+lib/upstream.js                    host BMKG yang benar + header yang tak bisa
+  │                                dilakukan browser (Referer, X-API-KEY,
+  │                                x-public-token dari HTML beranda, cache 25 mnt)
+  ↓
+lib/normalize.js                   bentuk respons kita (temp, precipitation, hours[])
+  ↓
+cuaca/www/publik/api/maritim.bmkg.go.id
+```
+
+Aturannya: **dashboard dan widget memakai jalur ini**, bukan BMKG langsung. Kalau kontrak
+berubah, produk kita sendiri rusak lebih dulu — itu disengaja supaya kontrak tidak basi.
+Rincian bentuk & jebakan: `api-contract.md`.
+
+Dua pengecualian yang memang tidak lewat gateway (alasannya di `api-contract.md`):
+
+| Pemanggil | Langsung ke | Alasan |
+|---|---|---|
+| `openData.ts` (maritim) | `maritim.bmkg.go.id/public_api/*` | detail perairan + polygon belum diekspos |
+| `SatelliteMap`, peta | `satellite.bmkg.go.id`, `inderaja.bmkg.go.id` | gambar publik, tanpa token, tanpa CORS |
+
+Dev vs produksi: `npm run dev` melayani `api/` lewat plugin di `vite.config.ts`;
+produksi `server.mjs` menyajikan `dist/` + `api/` di `PORT` (default 8080), dengan
+`runtime: 'nodejs'` (bukan edge — edge tidak bisa resolve modul lokal).
 
 ### 3.1 State global (di `App.vue`)
 
@@ -99,11 +150,22 @@ Tema juga memutar `meta theme-color` (status bar mobile) dan disimpan di `localS
 
 ### 3.4 Geolokasi
 
-`detectRealtimeLocation()` memanggil API **Nominatim** (reverse geocoding). Berhasil → kota/full-address dimasukkan ke `cities[0]` lalu data di-generate; gagal/ditolak → fallback DKI Jakarta + toast peringatan.
+`detectRealtimeLocation()` menyelesaikan alamat dua tingkat:
+
+1. **`bmkgWeather.resolveAddress(lat, lon)`** → `/api/geo/region` (data BMKG)
+2. gagal → **Nominatim** OSM sebagai cadangan (satu-satunya pemakaian Nominatim
+   yang tersisa; pencarian lokasi sudah pindah ke API BMKG lewat `/api/widget-search`)
+
+Berhasil → kota dimasukkan ke `cities[0]`; ditolak/tidak ada → fallback **DKI Jakarta**
++ toast peringatan.
 
 ---
 
-## 4. Data mock (penting untuk pengembangan)
+## 4. Data mock (yang tersisa)
+
+Sejak gateway dipakai, `src/data/` **bukan** lagi sumber utama dashboard: ia jadi
+lapisan cadangan (kalau `/api/*` gagal) dan sumber bagian yang BMKG tidak punya
+datanya (kualitas udara/ISPU, sebagian `comfortIndex`, POI kurasi, Aviation advisor).
 
 Semua data statis ada di `src/data/`:
 

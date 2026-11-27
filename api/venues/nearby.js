@@ -17,7 +17,9 @@ export const config = { runtime: 'nodejs' };
 
 const BACKOFFICE = process.env.BACKOFFICE_URL ?? 'https://backoffice-dev-bmkg.vedata.online';
 // base gambar: sementara lewat host staging (jaringan internal), belum ada CDN
-const IMAGE_BASE = process.env.BACKOFFICE_IMAGE_BASE ?? 'http://172.11.12.61/bmkg';
+// Wajib dari env. Kosong = tanpa foto dari BE (kartu pakai aset lokal), jadi
+// tidak ada host di kode yang perlu diganti saat subdomain publik siap.
+const IMAGE_BASE = (process.env.BACKOFFICE_IMAGE_BASE ?? '').replace(/\/+$/, '');
 
 const cache = new Map(); // key: lat,lon,radius,limit -> { data, exp }
 const TTL = 5 * 60 * 1000;
@@ -63,7 +65,7 @@ export default defineEndpoint({
         lat: vLat,
         lng: vLon,
         activities: (v.activities ?? []).map((a) => a.name).filter(Boolean),
-        images: (v.images ?? []).map((im) => `${IMAGE_BASE}${im.path}`),
+        images: IMAGE_BASE ? (v.images ?? []).map((im) => `${IMAGE_BASE}${im.path}`) : [],
         distanceKm: lat != null && vLat != null ? distanceKm(lat, lon, vLat, vLon) : null,
       };
     });

@@ -1,7 +1,9 @@
 // GET /api/aviation/metar?icao=WIHH   atau   ?lat=-6.2&lon=106.8
-// → { station, observedAt, metar }  (laporan METAR terakhir, sudah jadi angka)
+// → { station, observedAt, metar, speci }  (laporan terakhir, sudah jadi angka)
 //
-// Sumber: web-aviation.bmkg.go.id/api/v1/metar/{icao}
+// Sumber: web-aviation.bmkg.go.id/api/v1/metar-speci/{icao}
+// Endpoint itu mengembalikan METAR (type_code SA) DAN SPECI (SP) sekaligus,
+// jadi laporan khusus tidak butuh permintaan tambahan (kuota sama: 1).
 // Semua nilai berasal dari teks METAR itu sendiri (lihat lib/metar.js).
 // Waktu memakai field `observed_time` milik record — teks METAR hanya memuat
 // tanggal & jam UTC, tanpa bulan/tahun.
@@ -12,7 +14,7 @@
 import { defineEndpoint } from '../../lib/endpoint.js';
 import { badRequest, upstreamFail } from '../../lib/http.js';
 import { nearestStation, stationByIcao } from '../../lib/aviation-stations.js';
-import { parseMetar } from '../../lib/metar.js';
+import { parseMetar, splitReports } from '../../lib/metar.js';
 import { aviationFetch } from '../../lib/upstream.js';
 
 export const config = { runtime: 'nodejs' };
@@ -42,8 +44,8 @@ export default defineEndpoint({
       throw badRequest('Parameter tidak lengkap', 'kirim ?icao=WIHH atau ?lat=-6.2&lon=106.8');
     }
 
-    // ── Ambil laporan terakhir ───────────────────────────────────────────────
-    const up = await aviationFetch(`metar/${station.icao}`);
+    // ── Ambil laporan terakhir (METAR + SPECI dalam satu permintaan) ─────────
+    const up = await aviationFetch(`metar-speci/${station.icao}`);
     if (!up.ok) {
       throw upstreamFail('Web Aviation BMKG menolak permintaan', `HTTP ${up.status} ${String(up.body).slice(0, 120)}`);
     }
@@ -64,17 +66,21 @@ export default defineEndpoint({
         observedAt: null,
         metar: null,
         note: 'Stasiun ini belum mengirim laporan METAR. Bukan error — datanya memang tidak ada.',
+        speci: null,
         source: 'web-aviation.bmkg.go.id',
       };
     }
 
-    // Urutan dari upstream tidak kronologis; ambil yang paling baru.
-    const latest = records.reduce((a, b) => (String(b.observed_time) > String(a.observed_time) ? b : a));
+    // SA = METAR rutin, SP = SPECI (laporan khusus saat kondisi berubah).
+    const { metar: metarRec, speci: speciRec } = splitReports(records);
 
     return {
       station: { ...station, distanceKm },
-      observedAt: latest.observed_time ?? null,
-      metar: parseMetar(latest.data_text),
+      observedAt: metarRec.observed_time ?? null,
+      metar: parseMetar(metarRec.data_text),
+      speci: speciRec
+        ? { observedAt: speciRec.observed_time ?? null, metar: parseMetar(speciRec.data_text) }
+        : null,
       source: 'web-aviation.bmkg.go.id',
     };
   },

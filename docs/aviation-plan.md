@@ -186,7 +186,22 @@ dipecah: `scanGroup()` sekarang dipakai METAR & TAF (72 uji METAR tetap lolos).
   (mis. "TEMPO 3010/3014: 3000 m TSRA FEW018CB" → "Potensi thunderstorm 17:00–21:00 WIB").
 - Ini yang menggantikan kalimat karangan "TEMPO TS 1300-1700Z" di data statis.
 
-### Tahap 5 — kartu `activity-aviation`
+### Tahap 5 — kartu `activity-aviation` ✅ (30 Nov 2026)
+
+Selesai, termasuk SPECI:
+
+- Kartu ringkas `activity-aviation` (dashboard & widget) mengambil METAR bandara
+  terdekat. Isinya: `METAR WAHS · 16:30 WIB` + chip kategori (VFR/MVFR/IFR/LIFR) +
+  visibilitas · angin · ceiling. Kalimatnya juga dari METAR, bukan narasi cuaca kota —
+  dua sumber bisa bertentangan (kota "hujan", landasan 8 km).
+- Chip visibilitas kota disembunyikan bila METAR ada, supaya tidak ada dua angka berbeda.
+- **SPECI** dipakai: upstream `/metar-speci/{icao}` mengembalikan METAR (SA) **dan** SPECI
+  (SP) sekaligus, jadi tidak menambah permintaan. Drawer menampilkan SPECI sebagai baris
+  bahaya bila umurnya ≤ 120 menit. SPECI memang jarang (6 di seluruh Indonesia hari itu),
+  jadi ini benar-benar penanda "kondisi berubah".
+- Angin `00000KT` dibaca "Tenang (0 kt)", bukan "0° · 0 kt".
+
+### Tahap 5 (catatan awal)
 
 - Visibilitas di kartu diambil dari METAR (bukan `weather/current` yang biasa), tambah
   kategori VFR/MVFR. Kecil, tapi membuat kartu ringkas itu jujur.

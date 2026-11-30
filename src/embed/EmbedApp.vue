@@ -598,6 +598,8 @@ window.addEventListener('message', (ev: MessageEvent) => {
              terlihat terpotong. Jadi lebarnya dibatasi seperti aslinya. -->
         <div v-else class="max-w-[400px] mx-auto pb-2">
         <WeatherActivity
+          :aviation-lat="(placeCoords ?? CITY_COORDS[city])?.lat"
+          :aviation-lon="(placeCoords ?? CITY_COORDS[city])?.lon"
           :weather-data="weather"
           :current-analysis="activityAnalysis"
           :additional-info="activityAdditional"

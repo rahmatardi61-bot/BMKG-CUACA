@@ -154,6 +154,8 @@ export interface ApiAviationMetar {
   station: { icao: string; name: string; city: string; lat: number; lon: number; distanceKm: number | null };
   observedAt: string | null;
   metar: ApiMetar | null;
+  /** SPECI terakhir (laporan khusus saat kondisi berubah). null = tidak ada. */
+  speci: { observedAt: string | null; metar: ApiMetar | null } | null;
   note?: string;
   source: string;
 }

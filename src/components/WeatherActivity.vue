@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import type { WeatherData, CityAnalysis } from '../types/weather';
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { getComfortIndex } from '../data/weatherHelpers';
+import { api } from '../services/bmkg/api';
+import type { ApiAviationMetar } from '../types/api';
+import { ageMinutes, deriveAviation, timeWib } from '../../lib/aviation-derive.js';
 import { 
   Compass, 
   Waves, 
@@ -34,6 +37,10 @@ const props = defineProps<{
    * Tanpa prop ini, semua kartu tampil seperti di dashboard.
    */
   section?: 'comfort' | 'air' | 'land' | 'coastal' | 'shipping' | 'aviation';
+  /** Koordinat untuk METAR penerbangan (bandara terdekat). Tanpa ini kartu
+   *  penerbangan hanya menampilkan analisis dari cuaca kota. */
+  aviationLat?: number | null;
+  aviationLon?: number | null;
 }>();
 
 const emit = defineEmits<{
@@ -54,6 +61,30 @@ function unlockHeight(el: Element) {
 }
 
 const comfortIndex = computed(() => getComfortIndex(props.weatherData.temp));
+
+// ── METAR penerbangan (bandara terdekat) ───────────────────────────────────
+// Kartu ringkas ini memakai angka bandara yang sebenarnya, bukan visibilitas
+// cuaca kota: 8 km di kota ≠ 8 km di landasan.
+const aviation = ref<ApiAviationMetar | null>(null);
+const aviationError = ref('');
+const aviationDerived = computed(() => deriveAviation((aviation.value?.metar ?? null) as never));
+
+const aviationSpeciRecent = computed(() => {
+  const s = aviation.value?.speci;
+  if (!s?.observedAt) return null;
+  const umur = ageMinutes(s.observedAt);
+  return umur != null && umur <= 120 ? { ...s, umur } : null;
+});
+
+onMounted(async () => {
+  if (props.section && props.section !== 'aviation') return;
+  if (props.aviationLat == null || props.aviationLon == null) return;
+  try {
+    aviation.value = await api.aviationMetar({ lat: props.aviationLat, lon: props.aviationLon });
+  } catch (e) {
+    aviationError.value = e instanceof Error ? e.message : 'gagal';
+  }
+});
 
 const shippingDesc = computed(() => {
   const windKts = Math.round(props.weatherData.windSpeed * 0.539957);
@@ -685,14 +716,53 @@ const airQualitySummary = computed(() => {
 
           </div>
           
+          <!-- Kalau METAR ada, kalimatnya juga dari METAR. Narasi dari cuaca kota
+               bisa bertentangan dengan angka landasan (mis. "hujan" tapi 8 km). -->
           <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 font-normal flex-grow z-10">
-            {{ currentAnalysis.air.desc }}
+            {{ aviationDerived?.description ?? currentAnalysis.air.desc }}
           </p>
+
+          <!-- METAR bandara terdekat: angka landasan, bukan cuaca kota -->
+          <div
+            v-if="aviation?.metar && aviationDerived"
+            class="z-10 rounded-lg border border-indigo-500/25 bg-indigo-500/5 dark:bg-indigo-500/10 px-2.5 py-2 space-y-1"
+          >
+            <div class="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
+              METAR {{ aviation.station.icao }} · {{ timeWib(aviation.observedAt) }}
+              <span
+                class="ml-auto px-1.5 py-0.5 rounded-full border text-[8px]"
+                :class="aviationDerived.category === 'VFR'
+                  ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+                  : aviationDerived.category === 'MVFR'
+                  ? 'border-amber-500/40 text-amber-600 dark:text-amber-400'
+                  : 'border-red-500/40 text-red-600 dark:text-red-400'"
+              >{{ aviationDerived.category }}</span>
+            </div>
+            <div class="flex items-center gap-3 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+              <span>{{ aviationDerived.parameters[0].value }}</span>
+              <span class="text-slate-400 dark:text-slate-500">·</span>
+              <span>{{ aviationDerived.parameters[1].value }}</span>
+              <span class="text-slate-400 dark:text-slate-500">·</span>
+              <span>{{ aviationDerived.parameters[2].value }}</span>
+            </div>
+            <div v-if="aviationSpeciRecent" class="text-[9px] font-black uppercase tracking-wider text-red-600 dark:text-red-400">
+              SPECI {{ timeWib(aviationSpeciRecent.observedAt) }} — laporan khusus ({{ aviationSpeciRecent.umur }} menit lalu)
+            </div>
+          </div>
+          <div v-else-if="aviationError" class="z-10 text-[9px] font-semibold text-amber-600 dark:text-amber-400">
+            METAR bandara tidak tersedia — angka di kartu ini dari cuaca kota.
+          </div>
 
           <!-- Card Footer Stats Row -->
           <div class="flex items-center justify-between mt-auto pt-3 border-t border-slate-200 dark:border-brand-navy-700/40 text-[11px] font-bold text-slate-800 dark:text-slate-100 z-10">
             <div class="flex items-center gap-3">
-              <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border bg-white/40 border-slate-200/30 dark:bg-white/5 dark:border-white/5 backdrop-blur-md shadow-sm">
+              <!-- Visibilitas kota hanya dipakai bila METAR bandara tidak ada;
+                   dua angka berbeda di satu kartu membuat orang salah baca. -->
+              <div
+                v-if="!aviation?.metar"
+                class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border bg-white/40 border-slate-200/30 dark:bg-white/5 dark:border-white/5 backdrop-blur-md shadow-sm"
+              >
                 <Eye class="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                 <span>{{ weatherData.visibility }} km</span>
               </div>

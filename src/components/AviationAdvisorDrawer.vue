@@ -163,6 +163,21 @@ async function loadLive(icao: string) {
       }
     }
 
+    // SPECI = laporan khusus yang terbit saat kondisi berubah cepat (mis. badai
+    // tiba-tiba). Hanya ditampilkan kalau masih baru; kalau lama, bukan "barusan".
+    const speci = res.speci ?? null;
+    const speciAge = speci?.observedAt ? ageMinutes(speci.observedAt) : null;
+    if (speci?.metar && speciAge != null && speciAge <= 120) {
+      const d = deriveAviation(speci.metar as never);
+      const note = {
+        status: (d && d.riskScore >= 60 ? 'danger' : 'warning') as 'danger' | 'warning',
+        text: `SPECI ${timeWib(speci.observedAt)} (${speciAge} menit lalu) — laporan khusus karena kondisi berubah: ${speci.metar.raw}`,
+      };
+      for (const sect of localSectors.value) {
+        if (LIVE_SECTORS.has(sect.id)) sect.advisories = [note, ...sect.advisories];
+      }
+    }
+
     // Prakiraan (TAF) — opsional: kalau gagal, data METAR tetap dipakai.
     tafInfo.value = null;
     try {

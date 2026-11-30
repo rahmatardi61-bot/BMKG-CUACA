@@ -528,6 +528,8 @@ onUnmounted(() => {
         <div class="space-y-8 animate-fade-in sidebar-contained scroll-section" style="animation-delay: 200ms;">
           <!-- Weather Activity & Analysis Section -->
           <WeatherActivity
+          :aviation-lat="userLat"
+          :aviation-lon="userLng"
           :weather-data="weatherData"
           :current-analysis="currentAnalysis"
           :additional-info="additionalInfo"

@@ -88,6 +88,7 @@ jangan dipakai untuk klaim resmi.
 | `GET /api/geo/district-weather` | `lat?`, `lon?`, `kind?` | `{ file, stations[] }` atau `{ file, station }` |
 | `GET /api/news` | — | `{ videos[], posts[], warnings[] }` |
 | `GET /api/aviation/sigmet` | `fir?` | `{ count, fir[], bulletins[], dropped, checkedAt }` — **hanya yang berlaku sekarang** |
+| `GET /api/aviation/summary` | — | `{ count, withData, stations[] }` — 22 bandara daftar kita, 1 permintaan upstream |
 | `GET /api/aviation/taf` | `icao` **atau** `lat`+`lon` | `{ station, issuedAt, validFrom, validUntil, taf }` — prakiraan per periode |
 | `GET /api/aviation/metar` | `icao` **atau** `lat`+`lon` | `{ station, observedAt, metar }` — METAR terakhir, **sudah diurai jadi angka** (lihat §Penerbangan) |
 | `GET /api/sky/sun-times` | `lat`, `lon` | **alias lama** `weather/sun-times` — dipertahankan supaya pemanggil tidak putus |
@@ -167,6 +168,7 @@ Di sini sudah diratakan jadi `hours[]` dan diurutkan naik menurut `date`+`time`.
 | `marine/waves` | `maritim.bmkg.go.id/public_api/overview/gelombang.json` |
 | `geo/region` | `cuaca.bmkg.go.id/api/df/v1/adm/coord` |
 | `aviation/metar` | `web-aviation.bmkg.go.id/api/v1/metar-speci/{icao}` (host & token terpisah; METAR + SPECI sekaligus) |
+| `aviation/summary` | `web-aviation.bmkg.go.id/api/v1/metar-speci/{22 ICAO dipisah koma}` (1 permintaan) |
 | `aviation/taf` | `web-aviation.bmkg.go.id/api/v1/taf/{icao}` |
 | `aviation/sigmet` | `web-aviation.bmkg.go.id/api/v1/sigmet` (`?db=ID`, atau `sigmet/{fir}`) |
 | `geo/district-weather` | `publik.bmkg.go.id/event/source/dwt/apiDF_Darat\|Kereta/…` |
@@ -342,6 +344,7 @@ Yang perlu diketahui saat memakai:
 | `trend` | `NOSIG`/`BECMG`/`TEMPO`. **Sisa teks setelah trend diabaikan** — itu prakiraan, bukan kondisi sekarang |
 | `category` | **turunan kita**, bukan kiriman BMKG. Ambang ICAO/FAA: VFR vis >8 km & ceiling >3.000 ft; MVFR 4,8–8 km atau 1.000–3.000 ft; IFR 1,6–4,8 km atau 500–1.000 ft; LIFR di bawah itu. `docs/aviation-api.md` mencatat bahwa ambang BMKG belum kita punya |
 | `metar: null` | stasiun tidak mengirim laporan. **Bukan error** — tidak ada `error`/`code`, ada `note` |
+| `corrected` | `true` bila teks diawali `METAR COR` / `SPECI COR` (koreksi). Bila laporan asli & koreksi punya waktu sama, yang **koreksi** dipakai |
 | `speci` | Laporan khusus (`type_code: SP`) yang terbit saat kondisi berubah cepat. `null` = tidak ada. Diambil dari endpoint yang sama (`metar-speci`), jadi **tidak menambah permintaan**. Di UI hanya ditampilkan bila umurnya ≤ 120 menit |
 | Stasiun | dipilih dari `icao`, atau bandara terdekat dari `lat`+`lon` (`lib/aviation-stations.js`). Koordinat, bukan nama kota — daftar kota BE bisa berubah |
 | Biaya kuota | 1 permintaan ke BMKG per panggilan. Kuota 100/menit. **Tanpa cache**, tanpa retry otomatis |
@@ -374,6 +377,9 @@ Yang perlu diketahui saat memakai:
 
 | Hal | Aturan |
 |---|---|
+| `stations[]` | satu baris per bandara: `icao, name, city, lat, lon, observedAt, category, visibilityM, windKt, weather[], ceilingFt, speciAt` |
+| Biaya kuota | **1 permintaan** untuk 22 stasiun (multi-ICAO upstream), bukan 22 |
+| Bandara tanpa laporan | `observedAt: null`, `category: null` — tetap muncul di daftar |
 | `changes[]` | Kelompok perubahan **dari teks TAF**: `TEMPO`, `BECMG`, `FM`, `INTER`, plus `probability` (`PROB30`/`PROB40`) |
 | `from`/`to` | Tanggal+jam pada teks TAF hanya `DDHH`; tahun & bulan diambil dari `valid_from` upstream. Kalau tanggalnya mundur (TAF melintasi bulan), otomatis maju sebulan |
 | `ceilingFt` per kelompok | sama seperti METAR: hanya dari `BKN`/`OVC`/`VV` |
@@ -424,6 +430,7 @@ drawer menampilkan alasan + tombol coba lagi, dan menyatakan angka di bawahnya c
 | 25 Nov 2026 | `weather/amendment` + `weather/forecast-official`; `geo/district-weather` menerima `kind=kereta`. Dashboard & widget pindah memakai endpoint ini. |
 | 25 Nov 2026 | `regions/highlights` + `venues/nearby` (dari layanan BE, bukan BMKG) — sumber kartu Kota-Kota Besar dan tempat sekitar. `weather/sun-times` pindah dari `/api/sky/sun-times`; URL lama tetap hidup sebagai alias. |
 
+| 30 Nov 2026 | `aviation/summary`: 22 bandara dalam satu permintaan upstream. `metar.corrected` ditambahkan (`METAR COR …` dulu membuat parser gagal membaca stasiun — ditemukan dari stasiun WAHI). |
 | 30 Nov 2026 | `aviation/metar`: `speci` ditambahkan (METAR + SPECI dalam satu permintaan; upstream pindah ke `metar-speci/{icao}`, kuota tetap 1). Kartu ringkas penerbangan kini memakai angka landasan, bukan visibilitas kota. |
 | 30 Nov 2026 | `aviation/taf`: prakiraan per periode (TEMPO/BECMG/FM + PROB30/40). Label "Prakiraan" di UI kini hanya untuk data ini. `lib/metar.js` dipecah: `scanGroup()` dipakai bersama METAR & TAF (perilaku METAR tidak berubah, 72 uji tetap lolos). |
 | 30 Nov 2026 | `aviation/sigmet`: hanya bulletin yang berlaku; pembatalan `CNL SIGMET` dan bulletin yang dibatalkan disaring di server. `phenomenon`, `levels`, `danger` = turunan kita. |

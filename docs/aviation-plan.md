@@ -201,6 +201,17 @@ Selesai, termasuk SPECI:
   jadi ini benar-benar penanda "kondisi berubah".
 - Angin `00000KT` dibaca "Tenang (0 kt)", bukan "0° · 0 kt".
 
+### Tahap 5b — `GET /api/aviation/summary` ✅ (30 Nov 2026)
+
+22 bandara daftar kita dalam **satu** permintaan upstream (multi-ICAO), jadi 1 kuota
+untuk seluruh Indonesia — bukan 22. Isi per baris: `category`, `visibilityM`, `windKt`,
+`weather`, `ceilingFt`, `speciAt`. Ini bekal untuk peta/daftar penerbangan (tahap 6) dan
+untuk klien mobile. Belum ada UI yang memakainya.
+
+Temuan dari data nyata: stasiun **WAHI** mengirim `METAR COR WAHI …` (koreksi). Parser
+sebelumnya mengira `COR` adalah kode stasiun → gagal baca. Sekarang `COR`/`AMD` dilewati,
+ditandai `corrected: true`, dan bila laporan asli + koreksi punya waktu sama, koreksi menang.
+
 ### Tahap 5 (catatan awal)
 
 - Visibilitas di kartu diambil dari METAR (bukan `weather/current` yang biasa), tambah

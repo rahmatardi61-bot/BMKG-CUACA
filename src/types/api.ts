@@ -130,6 +130,8 @@ export interface ApiNews {
 export interface ApiMetar {
   type: 'METAR' | 'SPECI';
   station: string;
+  /** true bila laporan bertanda COR (koreksi dari laporan sebelumnya). */
+  corrected: boolean;
   dayHourMin: string;
   wind: {
     dirDeg: number | null; speedKt: number | null; gustKt: number | null;

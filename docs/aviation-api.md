@@ -23,7 +23,7 @@ host `web-aviation`, dan `AviationAdvisorDrawer.vue` masih 100% statis
 | Cara dapat token | Minta ke Direktorat Meteorologi Penerbangan / `ksdip@bmkg.go.id` |
 | CORS | `access-control-allow-origin: *` (boleh browser, tapi **jangan** — alasan di bawah) |
 | Format | `json` (default) atau `csv` (langsung file CSV siap Excel) |
-| Kuota | Ada header `x-ratelimit-limit` / `x-ratelimit-remaining`. Terukur: tanpa token 20, dengan header Authorization 100. **Jendela waktunya belum diketahui** (butuh token valid untuk menguji) |
+| Kuota | Ada header `x-ratelimit-limit` / `x-ratelimit-remaining`. Terukur: **100 per ±1 menit** dengan token |
 
 Contoh:
 
@@ -115,15 +115,46 @@ terstruktur dari BMKG.
 adalah kredensial institusi: jangan pernah ke `VITE_*`. Pola sama seperti endpoint lain:
 `/api/aviation/*` di gateway, token di `.env` server.
 
-**Kuota vs aturan "tanpa cache respons".** Kuota 100 per jendela (belum diketahui) berarti
-satu pengunjung yang membuka widget berulang bisa menghabiskannya. Ini satu-satunya tempat
-di mana aturan "gateway tidak menyimpan respons" perlu ditinjau ulang — putuskan sebelum
-menulis kode, jangan diubah diam-diam.
+**Kuota vs aturan "tanpa cache respons".** Kuota **100 per ±1 menit** berarti satu pengunjung
+yang membuka widget berulang bisa menghabiskannya kalau tiap pengunjung memicu panggilan
+sendiri. Ini satu-satunya tempat di mana aturan "gateway tidak menyimpan respons" perlu
+ditinjau ulang — putuskan sebelum menulis kode, jangan diubah diam-diam.
 
-**Kode stasiun yang sudah ada di repo** (kurasi `src/data/aviationAdvisorData.ts`, belum
-diverifikasi ke API): `WAAA WADD WADL WAHH WAHI WAHL WAHQ WAJJ WALL WAMM WAOO WARI WARR
-WATT WIBB WICC WIDD WIHH WIII WIIS WIMM WIPP WIPT WITT` — 24 ICAO + `----` (placeholder
-"tidak ada bandara"). Wajib dicek satu per satu ke `/metar/{icao}` sebelum dipakai.
+**Kode stasiun yang sudah ada di repo** (kurasi `src/data/aviationAdvisorData.ts`): `WAAA
+WADD WADL WAHH WAHI WAHL WAHQ WAJJ WALL WAMM WAOO WARI WARR WATT WIBB WICC WIDD WIHH WIII
+WIIS WIMM WIPP WIPT WITT` — 24 ICAO + `----` (placeholder "tidak ada bandara"). Dua di
+antaranya mati: `WIIS` dan `WIPT` (lihat "Hasil uji" di atas).
+
+## Hasil uji dengan token (30 Nov 2026)
+
+Token yang kita pegang: **60 karakter heksadesimal, bukan JWT** (tanpa titik, tanpa `exp`).
+Jadi tidak ada masa berlaku yang bisa dibaca dari dalam — kalau nanti tiba-tiba 401, berarti
+dicabut/di-rotasi di sisi BMKG, bukan kedaluwarsa sendiri.
+
+Semua ini diukur langsung, bukan dari dokumen:
+
+| Temuan | Kenyataannya |
+|---|---|
+| Kuota | **100 request per ±1 menit** (counter kembali ke 99 setelah 70 detik diam). Cukup untuk gateway, tapi jangan polling per pengunjung |
+| `/metar/{icao}` tanpa `from`/`to` | hanya **3 record terakhir** (~1 jam), dan **urutannya tidak kronologis** (07:00, 07:30, 06:30) → wajib diurutkan sendiri |
+| Field tak terdokumentasi | ada `valid` di METAR (`0`) dan TAF (`null`), tidak ada di `specs.yaml` |
+| Banyak ICAO sekali panggil | jalan, hasil tetap dibungkus per stasiun — hemat kuota |
+| `db=ID&hour=7&minute=0` | **131 stasiun**, 48 KB. Satu panggilan untuk seluruh Indonesia |
+| ICAO tidak dikenal | `200` dengan body **`[]`** — array, bukan objek. Bentuk wrapper berubah, normalisasi harus menangani keduanya |
+| `format=csv` | `text/csv; charset=UTF-8` + BOM, kolom `No, ICAO Code, Type Code, Observed Time, Filling Time, Insert Time, Data Text` |
+| Frekuensi METAR | tiap 30 menit (`:00` dan `:30` UTC) |
+| SIGMET `WAAF` | 38 bulletin sehari termasuk **`CNL SIGMET`** (pembatalan) dan tanpa `observed_time` → saring yang `CNL` dan pakai `valid_from`/`valid_until` |
+
+### Kode ICAO kurasi kita: 22 dari 24 hidup
+
+Diuji sekali panggil ke `/metar/{24 kode}`:
+
+- **`WIIS` (Semarang) mati.** Kode yang benar **`WAHS`** (diverifikasi: ada datanya, dan
+  memang ICAO Jenderal Ahmad Yani). Ini ada di `src/data/aviationAdvisorData.ts` → salah satu
+  dari 11 kota kita memakai kode mati.
+- **`WIPT` mati** (Padang lama) → `WIEE` hidup. Padang tidak termasuk 11 kota kita, jadi ini
+  hanya catatan.
+- 22 sisanya hidup, termasuk `WAHH` (YIA) dan `WAHI` (Adisutjipto).
 
 ## Catatan PDF
 

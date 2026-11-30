@@ -484,7 +484,7 @@ const getPulseClass = (status: string) => {
                     <span
                       class="text-[8.5px] font-black uppercase tracking-[0.18em] block mb-0.5"
                       :class="activeAdvisorSector!.category === 'VFR' ? 'text-emerald-600 dark:text-emerald-400' : activeAdvisorSector!.category === 'MVFR' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'"
-                    >{{ activeAdvisorSector!.categoryLabel ?? activeAdvisorSector!.category }} — {{ activeAdvisorSector!.name }}</span>
+                    >{{ activeAdvisorSector!.categoryLabel ?? activeAdvisorSector!.category ?? 'DATA TERBATAS' }} — {{ activeAdvisorSector!.name }}</span>
                     <p class="text-[10.5px] text-slate-600 dark:text-slate-300 font-semibold leading-snug">
                       {{ activeAdvisorSector!.description }}
                     </p>

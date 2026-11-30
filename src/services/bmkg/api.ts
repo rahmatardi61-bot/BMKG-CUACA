@@ -151,6 +151,7 @@ import type {
   ApiAmendment,
   ApiAviationMetar,
   ApiAviationSigmet,
+  ApiAviationSummary,
   ApiAviationTaf,
   ApiCurrent,
   ApiCyclones,
@@ -205,6 +206,8 @@ export const api = {
   /** METAR terakhir: pilih stasiun lewat `icao`, atau `lat`/`lon` (bandara terdekat). */
   aviationMetar: (p: { icao?: string; lat?: number; lon?: number }) =>
     apiGet<ApiAviationMetar>('/api/aviation/metar', p),
+  /** Semua bandara dalam satu panggilan (1 permintaan upstream untuk 22 stasiun). */
+  aviationSummary: () => apiGet<ApiAviationSummary>('/api/aviation/summary'),
   /** TAF (prakiraan terminal) yang berlaku sekarang, sudah diurai per periode. */
   aviationTaf: (p: { icao?: string; lat?: number; lon?: number }) =>
     apiGet<ApiAviationTaf>('/api/aviation/taf', p),

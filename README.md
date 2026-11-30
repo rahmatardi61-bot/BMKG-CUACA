@@ -30,7 +30,8 @@ akan menampilkan halaman login). Routing ditulis di `src/main.ts` — tanpa vue-
 |---|---|---|
 | `/` | dashboard demo — semua kartu, sumber data live | **login** |
 | `/widgets` | dokumentasi widget + kode sematkan + preview | **login** |
-| `/api-docs` | dokumentasi API gateway (17 endpoint) | **login** |
+| `/penerbangan` | cuaca penerbangan: 22 bandara (METAR/TAF/SIGMET) — juga tab "Penerbangan" di menu header | **login** |
+| `/api-docs` | dokumentasi API gateway (21 endpoint) | **login** |
 | `/v3/api-docs` | OpenAPI 3.0.3 (JSON) untuk Swagger/Postman/generator | publik |
 | `/ai/`, `/ai-docs.md` | manifest widget + dokumen untuk konsumen AI | publik |
 | `/embed.html` | halaman embed (`?widget=&city=&theme=&token=`) — **satu-satunya yang tanpa login** | publik (butuh token) |

@@ -16,6 +16,7 @@ const MainDashboard = defineAsyncComponent({
 const Footer = defineAsyncComponent(() => import('./components/Footer.vue'));
 const LoginView = defineAsyncComponent(() => import('./pages/LoginView.vue'));
 const UnderMaintenance = defineAsyncComponent(() => import('./pages/UnderMaintenance.vue'));
+const AviationPage = defineAsyncComponent(() => import('./pages/AviationPage.vue'));
 
 
 // Import Mock Data
@@ -39,7 +40,9 @@ const localClockTime = ref(new Date());
 const selectedCity = ref('Mencari lokasi...');
 
 // Active selected tab state
-const activeTab = ref('Beranda');
+// Deep link: /penerbangan langsung membuka tab Penerbangan (App.vue tetap
+// memegang header, pencarian, dan tema).
+const activeTab = ref(window.location.pathname === '/penerbangan' ? 'Penerbangan' : 'Beranda');
 
 // Reactive list of cities for navigation tabs
 const cities = ref(['Mencari lokasi...', ...citiesList.slice(1)]);
@@ -782,6 +785,8 @@ onMounted(() => {
         @delete-city="deleteCity"
         @detect-location="detectRealtimeLocation"
       />
+
+      <AviationPage v-else-if="activeTab === 'Penerbangan'" />
 
       <UnderMaintenance
         v-else

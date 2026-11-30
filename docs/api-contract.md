@@ -342,7 +342,7 @@ Yang perlu diketahui saat memakai:
 | `ceilingFt` | dasar awan **terendah** dari `BKN`/`OVC`/`VV`. `FEW`/`SCT` bukan ceiling → `null` |
 | `weather[]` / `recentWeather[]` | kode OPMET apa adanya (`-RA`, `TSRA`, `FU`), `recentWeather` dari `RETS`-style. Tidak diterjemahkan |
 | `trend` | `NOSIG`/`BECMG`/`TEMPO`. **Sisa teks setelah trend diabaikan** — itu prakiraan, bukan kondisi sekarang |
-| `category` | **turunan kita**, bukan kiriman BMKG. Ambang ICAO/FAA: VFR vis >8 km & ceiling >3.000 ft; MVFR 4,8–8 km atau 1.000–3.000 ft; IFR 1,6–4,8 km atau 500–1.000 ft; LIFR di bawah itu. `docs/aviation-api.md` mencatat bahwa ambang BMKG belum kita punya |
+| `category` | **turunan kita**, bukan kiriman BMKG. **`null`** bila stasiun tidak melaporkan visibilitas maupun awan (`////` pada laporan otomatis) — jangan dianggap VFR. Ambang ICAO/FAA: VFR vis >8 km & ceiling >3.000 ft; MVFR 4,8–8 km atau 1.000–3.000 ft; IFR 1,6–4,8 km atau 500–1.000 ft; LIFR di bawah itu. `docs/aviation-api.md` mencatat bahwa ambang BMKG belum kita punya |
 | `metar: null` | stasiun tidak mengirim laporan. **Bukan error** — tidak ada `error`/`code`, ada `note` |
 | `corrected` | `true` bila teks diawali `METAR COR` / `SPECI COR` (koreksi). Bila laporan asli & koreksi punya waktu sama, yang **koreksi** dipakai |
 | `speci` | Laporan khusus (`type_code: SP`) yang terbit saat kondisi berubah cepat. `null` = tidak ada. Diambil dari endpoint yang sama (`metar-speci`), jadi **tidak menambah permintaan**. Di UI hanya ditampilkan bila umurnya ≤ 120 menit |
@@ -430,6 +430,7 @@ drawer menampilkan alasan + tombol coba lagi, dan menyatakan angka di bawahnya c
 | 25 Nov 2026 | `weather/amendment` + `weather/forecast-official`; `geo/district-weather` menerima `kind=kereta`. Dashboard & widget pindah memakai endpoint ini. |
 | 25 Nov 2026 | `regions/highlights` + `venues/nearby` (dari layanan BE, bukan BMKG) — sumber kartu Kota-Kota Besar dan tempat sekitar. `weather/sun-times` pindah dari `/api/sky/sun-times`; URL lama tetap hidup sebagai alias. |
 
+| 30 Nov 2026 | Halaman `/penerbangan` (22 bandara). `metar.category` bisa `null`: laporan otomatis yang mengirim `////` dulu terbaca "VFR" padahal datanya tidak ada. |
 | 30 Nov 2026 | `aviation/summary`: 22 bandara dalam satu permintaan upstream. `metar.corrected` ditambahkan (`METAR COR …` dulu membuat parser gagal membaca stasiun — ditemukan dari stasiun WAHI). |
 | 30 Nov 2026 | `aviation/metar`: `speci` ditambahkan (METAR + SPECI dalam satu permintaan; upstream pindah ke `metar-speci/{icao}`, kuota tetap 1). Kartu ringkas penerbangan kini memakai angka landasan, bukan visibilitas kota. |
 | 30 Nov 2026 | `aviation/taf`: prakiraan per periode (TEMPO/BECMG/FM + PROB30/40). Label "Prakiraan" di UI kini hanya untuk data ini. `lib/metar.js` dipecah: `scanGroup()` dipakai bersama METAR & TAF (perilaku METAR tidak berubah, 72 uji tetap lolos). |

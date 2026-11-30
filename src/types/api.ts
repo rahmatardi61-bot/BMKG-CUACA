@@ -148,7 +148,8 @@ export interface ApiMetar {
   dewpointC: number | null;
   qnhHpa: number | null;
   trend: string | null;
-  category: 'VFR' | 'MVFR' | 'IFR' | 'LIFR';
+  /** null = stasiun tidak melaporkan visibilitas/awan, kategori tidak bisa ditentukan. */
+  category: 'VFR' | 'MVFR' | 'IFR' | 'LIFR' | null;
   raw: string;
 }
 
@@ -206,6 +207,25 @@ export interface ApiAviationTaf {
     raw: string;
   } | null;
   note?: string;
+  source: string;
+}
+
+export interface ApiAviationStationRow {
+  icao: string; name: string; city: string; lat: number; lon: number;
+  observedAt: string | null;
+  category: 'VFR' | 'MVFR' | 'IFR' | 'LIFR' | null;
+  visibilityM: number | null;
+  windKt: number | null;
+  weather: string[];
+  ceilingFt: number | null;
+  speciAt: string | null;
+}
+
+export interface ApiAviationSummary {
+  count: number;
+  withData: number;
+  stations: ApiAviationStationRow[];
+  checkedAt: string;
   source: string;
 }
 

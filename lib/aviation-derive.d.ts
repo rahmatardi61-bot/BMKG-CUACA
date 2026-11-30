@@ -10,7 +10,7 @@ export interface DerivedParameter {
 }
 
 export interface DerivedAviation {
-  category: ApiMetar['category'];
+  category: ApiMetar['category']; // bisa null bila laporan tidak lengkap
   riskScore: number;
   riskLevel: 'Rendah' | 'Sedang' | 'Tinggi' | 'Bahaya';
   parameters: DerivedParameter[];

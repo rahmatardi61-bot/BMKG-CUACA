@@ -217,7 +217,26 @@ ditandai `corrected: true`, dan bila laporan asli + koreksi punya waktu sama, ko
 - Visibilitas di kartu diambil dari METAR (bukan `weather/current` yang biasa), tambah
   kategori VFR/MVFR. Kecil, tapi membuat kartu ringkas itu jujur.
 
-### Tahap 6 — tab "Penerbangan" (halaman penuh)
+### Tahap 6 — halaman "Penerbangan" ✅ (30 Nov 2026, versi pertama)
+
+`src/pages/AviationPage.vue`, rute `/penerbangan` (juga tab Penerbangan di menu header;
+`App.vue` memilih tab dari path).
+
+Isi: ringkasan kategori (VFR/MVFR/IFR/LIFR + "tanpa laporan"), daftar 22 bandara
+(kategori, visibilitas, angin, cuaca, waktu diamati), blok SIGMET aktif, dan detail
+per baris saat diklik (kartu parameter, METAR mentah, baris prakiraan TAF, SPECI).
+
+Biaya: **1** permintaan `summary` + **1** `sigmet` saat halaman dibuka; detail per baris
+2 permintaan (`metar` + `taf`) hanya saat barisnya diklik.
+
+Temuan dari data nyata: stasiun otomatis (mis. **WAHL** Cilacap) mengirim
+`METAR WAHL 301000Z AUTO VRB02KT //// ////// 26/25 Q1011=` — visibilitas & awan tidak
+dilaporkan (`////`). Parser dulu menganggapnya **VFR** (terlihat aman padahal datanya
+tidak ada). Sekarang kategori `null` → tampil "—" dan chip "TANPA LAPORAN".
+
+**Belum:** pintu masuk navigasi masih di balik klik logo (tidak ada ikon menu di header).
+
+### Tahap 6 (catatan awal)
 
 **Belum.** Tunggu tahap 1–5 stabil. Tab ini sekarang `UnderMaintenance`, dan membangunnya
 sebelum datanya benar hanya memindahkan masalah.

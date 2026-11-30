@@ -48,6 +48,7 @@ src/
 ├── pages/
 │   ├── MainDashboard.vue         # layout dashboard 3 kolom (tab Beranda)
 │   ├── WidgetsPage.vue           # /widgets — dokumen + kode sematkan + preview (login)
+│   ├── AviationPage.vue          # /penerbangan — 22 bandara: METAR, TAF, SIGMET (login)
 │   ├── ApiDocsPage.vue           # /api-docs — dokumentasi gateway (login)
 │   ├── ComparePage.vue           # /compare — desain lama vs baru (login)
 │   ├── LoginPage.vue / LoginView.vue

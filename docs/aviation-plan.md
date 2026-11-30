@@ -1,0 +1,171 @@
+# Rencana implementasi: data penerbangan live
+
+Bekal faktualnya di `docs/aviation-api.md` (endpoint, parameter, hasil uji token, kuota).
+Dokumen ini isinya **analisis + urutan pekerjaan**, belum ada kode.
+
+## 1. Analisis: mana yang bisa live, mana yang tidak
+
+Drawer `aviation-advisor` punya 4 jenis sektor. Sumber datanya:
+
+| Sektor | Di data statis sekarang | Bisa live? | Sumber |
+|---|---|---|---|
+| `commercial` (11 kota) | visibilitas, angin, ceiling, kategori VFR/MVFR/IFR/LIFR, suhu/embun, QNH | **Ya, hampir seluruhnya** | METAR + TAF |
+| `sigmet` (Jakarta, Medan) | "SIGMET WS-JKT aktif SEV TURB FL180–FL380", "AIRMET IFR" | **Sebagian** | SIGMET ada; **AIRMET tidak ada di API** |
+| `cargo` (Batam) | sama seperti commercial | Ya, datanya sama | METAR (tidak ada info kargo) |
+| `pirep` (Surabaya) | "Wind shear dilaporkan PIREP di short final RWY 25L" | **Tidak** | Tidak ada endpoint PIREP |
+
+Artinya: **2 dari 4 sektor bisa diberi data nyata**, 1 setengah, 1 tidak bisa sama sekali.
+
+### Masalah utama: angka operasional di data statis itu karangan
+
+Contoh nyata dari `src/data/aviationAdvisorData.ts` (Jakarta):
+
+```
+{ label: 'Visibilitas Landas', value: '9.000 m (Sangat Baik)' }
+{ label: 'Angin RWY 25L/R',   value: '270° / 14 kt (Gust 22 kt)' }
+{ label: 'Ceiling',           value: 'FEW020 — 2.000 ft' }
+SIGMET WS-JKT aktif: Severe Turbulence FL180-FL380 di atas Laut Jawa.
+```
+
+Tidak satu pun berasal dari sumber data. Padahal ini tampil sebagai informasi operasional
+penerbangan, lengkap dengan angka, runway, dan ketinggian. **Ini alasan terkuat proyek ini**:
+bukan menambah fitur, tapi mengganti angka karangan dengan METAR yang benar-benar terbit.
+
+Kabar baiknya: parameter statis itu **labelnya persis sama** dengan yang bisa diturunkan dari
+METAR (visibilitas, angin, ceiling, kategori). Jadi tidak perlu mendesain ulang UI — cukup
+ganti sumber nilainya.
+
+### Kode ICAO: 11 kota kita
+
+| Kota | ICAO | Status |
+|---|---|---|
+| DKI Jakarta | WIII (Soekarno-Hatta) | hidup · juga ada WIHH (Halim) |
+| Surabaya | WARR (Juanda) | hidup |
+| Bandung | WICC (Husein Sastranegara) | hidup |
+| Medan | WIMM (Kualanamu) | hidup |
+| Makassar | WAAA (Sultan Hasanuddin) | hidup |
+| Denpasar | WADD (Ngurah Rai) | hidup |
+| Semarang | **WIIS → mati** | **perbaiki jadi WAHS** |
+| Manado | WAMM (Sam Ratulangi) | hidup |
+| Palembang | WIPP (SMB II) | hidup |
+| Pekanbaru | WIBB (Sultan Syarif Kasim II) | hidup |
+| Batam | WIDD (Hang Nadim) | hidup |
+
+Tambahan yang sudah ada di data statis tapi bukan kota kita: `WAHH` (YIA), `WAHI`
+(Adisutjipto), `WAHQ` (Solo), `WAHL`, `WADL`, `WAOO`, `WARI`, `WATT`, `WALL`, `WAJJ` (Jayapura).
+
+### FIR untuk SIGMET: hanya 2 di Indonesia
+
+`WIIF` (Jakarta) dan `WAAF` (Ujung Pandang) — terverifikasi dari `/sigmet?db=ID`.
+Pemetaan kota → FIR: Jawa/Sumatera/Kalimantan → `WIIF`; Sulawesi/Maluku/Papua → `WAAF`.
+**Denpasar (Bali) belum dipastikan** — perlu dicek ke BMKG, bukan ditebak.
+
+Satu hari ada ~63 bulletin untuk 2 FIR, dan **banyak yang berupa pembatalan**
+(`... FIR CNL SIGMET 05 300515/300915=`). Menampilkan daftar mentah = menampilkan
+peringatan yang sudah dibatalkan. Perlu aturan saring, bukan `.filter(Boolean)`.
+
+### Kuota
+
+100 request/menit, trafik dev 1–3 orang bersamaan. **Tanpa cache (opsi 1)** — sesuai aturan
+"gateway tidak menyimpan respons". Pengaman: satu aksi pengguna = satu panggilan, tanpa retry
+otomatis; `429` dari BMKG → `502` ke browser.
+
+## 2. Rencana kerja (bertahap, tiap tahap bisa berhenti)
+
+### Tahap 0 — perbaikan kecil (bisa sekarang, tanpa API)
+
+- `src/data/aviationAdvisorData.ts`: `WIIS` → `WAHS` (Semarang).
+- Putuskan nasib klaim yang tidak ada sumbernya (lihat §3) — minimal beri label.
+
+### Tahap 1 — gateway METAR + parser
+
+Berkas baru:
+
+- `api/aviation/metar.js` — `GET /api/aviation/metar?icao=WIII`
+  Pakai `defineEndpoint()` yang sudah ada (preflight, gerbang token, error seragam).
+  Validasi `icao`: 4 huruf A–Z. Ambil record **terbaru** (ingat: respons upstream tidak urut).
+- `lib/aviation.js` — `metar()` di `lib/upstream.js` (host + Bearer dari `AVIATION_TOKEN`).
+- `lib/metar.js` — parser `data_text` → `{ wind:{dir,speedKt,gustKt,variation}, visibilityM,
+  weather:[], clouds:[{cover,baseFt}], tempC, dewpointC, qnhHpa, trend }` + `flightCategory()`
+  (VFR/MVFR/IFR/LIFR).
+- `lib/metar.check.js` — assert dengan contoh **nyata** yang sudah tertangkap (bukan karangan):
+  ```
+  METAR WIII 300730Z 35006KT 280V060 8000 SCT020 29/25 Q1010 NOSIG=
+  METAR WAAA 300700Z 09008KT 8000 -RA FEW017CB SCT018 26/25 Q1011 RETS NOSIG RMK CB IN APCH=
+  METAR WARI 300730Z 18018KT 2000 TSRA FEW015CB SCT017 33/23 Q1011 RMK CB ...=
+  METAR WIDD 300700Z VRB02KT 9999 SCT014 29/25 Q1011 NOSIG=
+  METAR WIIS ... (kode mati → harus jadi error yang jelas, bukan crash)
+  ```
+
+Kontrak: tambahkan ke `docs/api-contract.md` (tabel endpoint 17 → 18, aturan yang sama:
+tanpa versi di URL, error `{error,code,reason}`, tanpa cache, upstream mati → `502`).
+
+Bukti selesai: `node lib/metar.check.js` lolos; `curl` endpoint mengembalikan angka hasil
+parse, bukan `data_text` mentah; tanpa token → `401`.
+
+### Tahap 2 — drawer penerbangan jadi hidup
+
+- `AviationAdvisorDrawer.vue`: saat dibuka, ambil METAR untuk ICAO kota terpilih.
+  Ganti nilai `parameters` + `category` + `riskScore` dari hasil parse.
+- Tampilkan **jam observasi** (`observed_time` WIB) dan penanda bila data lebih tua dari
+  ~1 jam. Jangan sembunyikan kebasian.
+- Kalau gagal: tetap tampilkan isi statis, **dengan label jelas** "data live tidak tersedia".
+- `sopSteps` + `emergencyContacts` tetap statis — itu panduan, bukan data cuaca.
+- `riskScore`/`riskLevel`: turunan kita dari kategori + angin + visibilitas. Tandai sebagai
+  turunan (aturan kontrak yang sudah ada: `derived` bukan BMKG).
+
+Bukti selesai: buka drawer Jakarta → angka cocok dengan METAR terakhir; buka Semarang →
+memakai WAHS; matikan jaringan → muncul versi statis berlabel.
+
+### Tahap 3 — sektor SIGMET
+
+- `api/aviation/sigmet.js` — `?fir=WIIF` (atau `?city=` → FIR).
+- `lib/sigmet.js` — saring: hanya `valid_from <= sekarang <= valid_until`, buang yang
+  mengandung `CNL SIGMET`, dan buang sequence yang dibatalkan record lain.
+  `WS` = cuaca signifikan, `WV` = abu vulkanik, `WC` = siklon tropis.
+- Sektor `sigmet` di drawer memakai data ini; `AIRMET` dihapus atau diberi label
+  "tidak tersedia dari API".
+
+Bukti selesai: jumlah peringatan aktif cocok dengan hitungan manual dari respons mentah;
+tidak ada entri `CNL` yang lolos.
+
+### Tahap 4 — TAF jadi saran
+
+- `api/aviation/taf.js` + `lib/taf.js`: ambil periode `TEMPO`/`BECMG` → `advisories`
+  (mis. "TEMPO 3010/3014: 3000 m TSRA FEW018CB" → "Potensi thunderstorm 17:00–21:00 WIB").
+- Ini yang menggantikan kalimat karangan "TEMPO TS 1300-1700Z" di data statis.
+
+### Tahap 5 — kartu `activity-aviation`
+
+- Visibilitas di kartu diambil dari METAR (bukan `weather/current` yang biasa), tambah
+  kategori VFR/MVFR. Kecil, tapi membuat kartu ringkas itu jujur.
+
+### Tahap 6 — tab "Penerbangan" (halaman penuh)
+
+**Belum.** Tunggu tahap 1–5 stabil. Tab ini sekarang `UnderMaintenance`, dan membangunnya
+sebelum datanya benar hanya memindahkan masalah.
+
+## 3. Yang harus kamu putuskan sebelum tahap 1
+
+1. **Ambang VFR/MVFR/IFR/LIFR.** Tiap otoritas beda. Usulanku pakai ambang yang dipakai
+   BMKG sendiri, tapi aku belum punya rujukannya — perlu tanya narahubung BMKG, jangan
+   kutebak. Kalau tidak ada jawaban, pakai ambang ICAO dan tulis sumbernya di UI.
+2. **Sektor `pirep`** (Surabaya): tidak ada sumber data. Hapus, atau pertahankan dengan
+   label "tidak tersedia"?
+3. **Nama sektor "SIGMET & AIRMET"**: AIRMET tidak ada di API. Ganti nama, atau biarkan
+   setengah?
+4. **Jakarta punya 2 bandara** (WIII Soekarno-Hatta, WIHH Halim). Pakai yang mana, atau
+   tampilkan dua-duanya sebagai dua sektor?
+5. **Nilai statis yang karangan**: mau kuhapus semua (drawer hanya menampilkan yang ada
+   sumbernya), atau dipertahankan sebagai contoh dengan label "contoh"?
+
+## 4. Risiko
+
+- **Data basi lebih berbahaya daripada kosong.** METAR terbit tiap 30 menit; kalau drawer
+  menampilkan angka tanpa jam observasi, orang mengira itu kondisi sekarang.
+- **Parser METAR salah baca = salah operasional.** Karena itu `lib/metar.check.js` wajib,
+  dan contohnya harus dari data nyata (sudah kukumpulkan 5 jenis berbeda).
+- **Upstream mati**: `web-aviation` bisa 500/503. Perlakukan seperti endpoint lain:
+  `502 UPSTREAM_ERROR` + `reason`, jangan tampilkan angka lama diam-diam.
+- **Kuota**: tanpa cache sudah diputuskan; pengamannya bukan cache, tapi disiplin
+  satu-aksi-satu-panggilan dan tanpa retry.

@@ -41,15 +41,13 @@ KEYCLOAK_REALM_URL=
 KEYCLOAK_CLIENT_ID=
 KEYCLOAK_CLIENT_SECRET=
 
-# Layanan BE (MOCOMM): tempat + foto venue.
-# BACKOFFICE_IMAGE_BASE kosong = tanpa foto dari BE (kartu pakai aset lokal).
+# Layanan BE (MOCOMM): daftar kota + tempat sekitar.
 BACKOFFICE_URL=
-BACKOFFICE_IMAGE_BASE=
 ```
 
-`BACKOFFICE_IMAGE_BASE` di staging memakai host internal yang melayani
-`/bmkg/venues/...` (nginx → volume gambar BE). Saat subdomain publik tersedia,
-cukup ganti satu baris ini lalu `docker compose up -d` — tanpa build ulang.
+Foto venue tidak butuh env: BE mengirim `images[].url` sebagai URL absolut
+(`https://assets.<host>/bmkg/venues/...`), jadi kita tidak menyusun base sendiri
+dan tidak ada host gambar yang perlu diganti di sini.
 
 `LOKI_URL` **tidak perlu** diisi: `docker-compose.yml` memaksa
 `http://loki:3100` untuk service `app`. Ini disengaja supaya `.env` yang tersalin

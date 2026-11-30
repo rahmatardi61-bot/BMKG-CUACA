@@ -7,7 +7,8 @@
 // Yang dinormalkan di sini (jangan dibebankan ke UI):
 //   - BE mengirim coordinates [lon, lat] -> dibalik jadi lat/lng
 //   - jarak tidak dikirim -> dihitung dari titik pencarian
-//   - images[].path relatif -> digabung dengan IMAGE_BASE (di server, bukan browser)
+//   - images[].url sudah URL absolut dari BE (mis. https://assets.<host>/bmkg/…),
+//     jadi tidak perlu menyusun base sendiri di sini.
 // upgrade: kalau BE menambah endpoint detail venue, endpoint ini cukup diarahkan.
 import { defineEndpoint } from '../../lib/endpoint.js';
 import { upstreamFail } from '../../lib/http.js';
@@ -16,10 +17,6 @@ import { getServiceToken } from '../embed-token.ts';
 export const config = { runtime: 'nodejs' };
 
 const BACKOFFICE = process.env.BACKOFFICE_URL ?? 'https://backoffice-dev-bmkg.vedata.online';
-// base gambar: sementara lewat host staging (jaringan internal), belum ada CDN
-// Wajib dari env. Kosong = tanpa foto dari BE (kartu pakai aset lokal), jadi
-// tidak ada host di kode yang perlu diganti saat subdomain publik siap.
-const IMAGE_BASE = (process.env.BACKOFFICE_IMAGE_BASE ?? '').replace(/\/+$/, '');
 
 // Tanpa cache: BE masih sering diubah. Dulu ada Map per koordinat dengan TTL 5
 // menit, tapi entri kedaluwarsa tidak pernah dihapus → tumbuh terus selama proses
@@ -66,7 +63,7 @@ export default defineEndpoint({
         lat: vLat,
         lng: vLon,
         activities: (v.activities ?? []).map((a) => a.name).filter(Boolean),
-        images: IMAGE_BASE ? (v.images ?? []).map((im) => `${IMAGE_BASE}${im.path}`) : [],
+        images: (v.images ?? []).map((im) => im.url).filter(Boolean),
         distanceKm: lat != null && vLat != null ? distanceKm(lat, lon, vLat, vLon) : null,
       };
     });

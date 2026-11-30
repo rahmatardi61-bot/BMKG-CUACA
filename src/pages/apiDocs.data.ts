@@ -241,7 +241,7 @@ export const ENDPOINTS: EndpointDoc[] = [
       "address": "Yogyakarta, Kota Yogyakarta",
       "lat": -7.801367, "lng": 110.364757,
       "activities": ["YOGA", "FOTOGRAFI ALAM"],
-      "images": ["http://<host>/bmkg/venues/.../x.jpg"],
+      "images": ["https://assets.<host>/bmkg/venues/.../x.jpg"],
       "distanceKm": 0.8 }
   ],
   "count": 1
@@ -251,7 +251,7 @@ export const ENDPOINTS: EndpointDoc[] = [
       { name: 'lat / lng', type: 'number', note: 'BE mengirim [lon, lat]; sudah dibalik di sini' },
       { name: 'distanceKm', type: 'number', note: 'dihitung dari titik pencarian' },
       { name: 'activities[]', type: 'string[]', note: 'nama aktivitas dari BE' },
-      { name: 'images[]', type: 'string[]', note: 'URL penuh; base internal sementara' },
+      { name: 'images[]', type: 'string[]', note: 'URL absolut dari BE (images[].url)' },
     ],
     warn: 'Field `region` dari BE tidak dipakai karena bisa tidak cocok dengan koordinat (contoh: venue Yogyakarta tercatat Magelang). Kalau butuh wilayah, ambil dari /api/geo/region memakai lat/lng tempat itu.',
   },

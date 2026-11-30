@@ -26,6 +26,7 @@ const ENDPOINTS = [
   { path: '/api/regions/highlights', query: [], returns: '{ regions[] }', live: true, note: '10 kota besar dari BE backoffice; sumber kartu Kota-Kota Besar' },
   { path: '/api/venues/nearby', query: ['lat', 'lon', 'radius?', 'limit?'], returns: '{ venues[] }', live: true, note: 'tempat dari layanan BE; images[].url sudah absolut dari BE' },
   { path: '/api/news', query: [], returns: '{ videos[], posts[], warnings[] }', live: true, note: 'WP sering 502 → bagian posts kosong + warnings' },
+  { path: '/api/aviation/taf', query: ['icao?', 'lat?', 'lon?'], returns: '{ station, issuedAt, validFrom, validUntil, taf }', live: true, note: 'taf.changes = TEMPO/BECMG/FM + PROB30/40, sudah diurai (lib/taf.js)' },
   { path: '/api/aviation/sigmet', query: ['fir?'], returns: '{ count, fir[], bulletins[], dropped, checkedAt }', live: true, note: 'hanya bulletin yang berlaku sekarang; pembatalan CNL & kedaluwarsa dibuang (lib/sigmet.js)' },
   { path: '/api/aviation/metar', query: ['icao?', 'lat?', 'lon?'], returns: '{ station, observedAt, metar }', live: true, note: 'host & token terpisah (web-aviation); metar = hasil urai data_text, category = turunan kita, metar:null = stasiun belum melapor' },
 ];

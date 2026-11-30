@@ -170,6 +170,41 @@ export interface ApiSigmetBulletin {
   text: string;
 }
 
+export interface ApiTafChange {
+  kind: 'TEMPO' | 'BECMG' | 'INTER' | 'FM';
+  probability: string | null;
+  from: string | null;
+  to: string | null;
+  wind: { dirDeg: number | null; speedKt: number | null; gustKt: number | null; variable: boolean } | null;
+  visibilityM: number | null;
+  weather: string[];
+  clouds: Array<{ cover: string; baseFt: number | null }>;
+  ceilingFt: number | null;
+}
+
+export interface ApiAviationTaf {
+  station: { icao: string; name: string; city: string; lat: number; lon: number; distanceKm: number | null };
+  issuedAt: string | null;
+  validFrom: string | null;
+  validUntil: string | null;
+  taf: {
+    station: string;
+    validFrom: string | null;
+    validUntil: string | null;
+    base: {
+      wind: ApiTafChange['wind'];
+      visibilityM: number | null;
+      weather: string[];
+      clouds: Array<{ cover: string; baseFt: number | null }>;
+      ceilingFt: number | null;
+    };
+    changes: ApiTafChange[];
+    raw: string;
+  } | null;
+  note?: string;
+  source: string;
+}
+
 export interface ApiAviationSigmet {
   count: number;
   fir: string[];

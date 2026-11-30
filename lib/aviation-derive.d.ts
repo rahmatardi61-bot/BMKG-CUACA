@@ -23,4 +23,8 @@ export function riskScore(metar: ApiMetar): number;
 export function riskLevel(score: number): DerivedAviation['riskLevel'];
 export function ageMinutes(observedAt: string | null, now?: number): number | null;
 export function timeWib(observedAt: string | null): string | null;
+export function timeWibDay(isoUtc: string | null): string | null;
+export function describeTaf(
+  taf: import('./taf.js').Taf | null,
+): Array<{ status: 'safe' | 'warning' | 'danger' | 'info'; text: string }>;
 export function deriveAviation(metar: ApiMetar | null): DerivedAviation | null;

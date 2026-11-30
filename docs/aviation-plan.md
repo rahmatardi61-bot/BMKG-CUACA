@@ -165,7 +165,22 @@ kota (data nasional), dikerjakan bersama TAF.
 Bukti selesai: jumlah peringatan aktif cocok dengan hitungan manual dari respons mentah;
 tidak ada entri `CNL` yang lolos.
 
-### Tahap 4 — TAF jadi saran
+### Tahap 4 — TAF jadi saran ✅ (30 Nov 2026)
+
+Selesai: `lib/taf.js` (+ `lib/taf.check.js`, 32 pemeriksaan), `api/aviation/taf.js`,
+dan baris prakiraan di drawer.
+
+Contoh nyata (WIHH, 30 Nov): TAF berlaku sampai 01/12 13:00 WIB, 2 periode perubahan:
+
+```
+Prakiraan TEMPO 30/11 15:00–18:00 WIB: thunderstorm + hujan (TSRA), jarak pandang 3.000 m, awan FEW 1.600 ft, angin 140° 13 kt.
+Prakiraan BECMG 30/11 20:00–22:00 WIB: kabut asap (HZ), jarak pandang 4.000 m, angin 210° 10 kt.
+```
+
+Kalimat prakiraan karangan (`TEMPO TS 1300-1700Z`) tidak dipakai lagi. `lib/metar.js`
+dipecah: `scanGroup()` sekarang dipakai METAR & TAF (72 uji METAR tetap lolos).
+
+### Tahap 4 (catatan awal)
 
 - `api/aviation/taf.js` + `lib/taf.js`: ambil periode `TEMPO`/`BECMG` → `advisories`
   (mis. "TEMPO 3010/3014: 3000 m TSRA FEW018CB" → "Potensi thunderstorm 17:00–21:00 WIB").

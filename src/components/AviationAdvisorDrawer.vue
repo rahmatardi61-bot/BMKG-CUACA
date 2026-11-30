@@ -14,7 +14,7 @@ import {
 } from 'lucide-vue-next';
 import { getAirportsDataForCity, getAirportsDataByCoordinates, type AirportAdvisor } from '../data/aviationAdvisorData';
 import { api } from '../services/bmkg/api';
-import { ageMinutes, deriveAviation, timeWib } from '../../lib/aviation-derive.js';
+import { ageMinutes, deriveAviation, describeTaf, timeWib, timeWibDay } from '../../lib/aviation-derive.js';
 
 const props = defineProps<{
   isOpen: boolean;
@@ -46,6 +46,10 @@ type LiveState =
   | { state: 'ok'; icao: string; name: string; observedAt: string | null; ageMin: number | null; wib: string | null }
   | { state: 'empty' | 'error'; reason: string };
 const live = ref<LiveState>({ state: 'idle' });
+
+// TAF = prakiraan. Kegagalannya tidak boleh menghapus METAR yang sudah tampil,
+// karena itu disimpan terpisah dan hanya menambah baris prakiraan.
+const tafInfo = ref<{ validUntil: string | null; changes: number } | null>(null);
 
 // ── SIGMET aktif (api/aviation/sigmet) ─────────────────────────────────────
 // SIGMET berlaku per FIR (WIIF Jakarta, WAAF Ujung Pandang), bukan per kota.
@@ -157,6 +161,21 @@ async function loadLive(icao: string) {
       for (const sect of localSectors.value) {
         if (LIVE_SECTORS.has(sect.id)) Object.assign(sect, derived);
       }
+    }
+
+    // Prakiraan (TAF) — opsional: kalau gagal, data METAR tetap dipakai.
+    tafInfo.value = null;
+    try {
+      const t = await api.aviationTaf(coords ?? { icao });
+      const extra = describeTaf(t.taf as never);
+      tafInfo.value = { validUntil: t.validUntil, changes: extra.length };
+      if (extra.length) {
+        for (const sect of localSectors.value) {
+          if (LIVE_SECTORS.has(sect.id)) sect.advisories = [...sect.advisories, ...extra];
+        }
+      }
+    } catch {
+      /* tanpa TAF: bagian prakiraan tidak muncul, sisanya tetap */
     }
   } catch (e) {
     live.value = {
@@ -337,6 +356,9 @@ const getPulseClass = (status: string) => {
               <div class="mt-0.5 opacity-90">
                 Diamati {{ live.wib }} ({{ live.observedAt }} UTC)<template v-if="live.ageMin != null"> · {{ live.ageMin }} menit lalu</template>
                 <template v-if="liveStale(live)"> · data sudah lama, bukan kondisi saat ini</template>
+              </div>
+              <div v-if="tafInfo?.validUntil" class="mt-0.5 opacity-90">
+                Prakiraan (TAF) berlaku sampai {{ timeWibDay(tafInfo.validUntil) }}<template v-if="tafInfo.changes"> · {{ tafInfo.changes }} periode perubahan</template>
               </div>
             </div>
 

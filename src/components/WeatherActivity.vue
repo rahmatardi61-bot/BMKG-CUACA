@@ -753,6 +753,12 @@ const airQualitySummary = computed(() => {
           <div v-else-if="aviationError" class="z-10 text-[9px] font-semibold text-amber-600 dark:text-amber-400">
             METAR bandara tidak tersedia — angka di kartu ini dari cuaca kota.
           </div>
+          <div
+            v-else-if="aviation && aviation.withinRange === false"
+            class="z-10 text-[9px] font-semibold text-amber-600 dark:text-amber-400"
+          >
+            {{ aviation.note }} Kartu ini memakai cuaca kota.
+          </div>
 
           <!-- Card Footer Stats Row -->
           <div class="flex items-center justify-between mt-auto pt-3 border-t border-slate-200 dark:border-brand-navy-700/40 text-[11px] font-bold text-slate-800 dark:text-slate-100 z-10">

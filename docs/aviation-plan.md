@@ -234,6 +234,11 @@ Temuan dari data nyata: stasiun otomatis (mis. **WAHL** Cilacap) mengirim
 dilaporkan (`////`). Parser dulu menganggapnya **VFR** (terlihat aman padahal datanya
 tidak ada). Sekarang kategori `null` → tampil "—" dan chip "TANPA LAPORAN".
 
+Pengaman jarak: titik yang lebih dari **100 km** dari bandara terdekat tidak lagi memakai
+cuaca bandara itu. Endpoint mengembalikan `withinRange: false`, `metar: null`, dan `note`
+yang menyebut bandara terdekat + jaraknya; kartu ringkas jatuh ke cuaca kota dengan
+keterangan. 11 kota BE diuji semua dalam jangkauan (5–24 km).
+
 **Belum:** pintu masuk navigasi masih di balik klik logo (tidak ada ikon menu di header).
 
 ### Tahap 6 (catatan awal)

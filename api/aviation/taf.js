@@ -6,7 +6,7 @@
 // kelompok perubahan (TEMPO/BECMG/FM + PROB30/40) oleh lib/taf.js.
 import { defineEndpoint } from '../../lib/endpoint.js';
 import { badRequest, upstreamFail } from '../../lib/http.js';
-import { nearestStation, stationByIcao } from '../../lib/aviation-stations.js';
+import { MAX_DISTANCE_KM, resolveByCoords, stationByIcao } from '../../lib/aviation-stations.js';
 import { parseTaf } from '../../lib/taf.js';
 import { aviationFetch } from '../../lib/upstream.js';
 
@@ -19,6 +19,7 @@ export default defineEndpoint({
 
     let station = null;
     let distanceKm = null;
+    let withinRange = true;
     if (wanted) {
       if (!/^[A-Z]{4}$/.test(wanted)) {
         throw badRequest('Kode ICAO tidak sah', 'icao harus 4 huruf, contoh ?icao=WIHH');
@@ -31,9 +32,22 @@ export default defineEndpoint({
         );
       }
     } else if (lat != null && lon != null) {
-      ({ station, distanceKm } = nearestStation(lat, lon));
+      ({ station, distanceKm, withinRange } = resolveByCoords(lat, lon));
     } else {
       throw badRequest('Parameter tidak lengkap', 'kirim ?icao=WIHH atau ?lat=-6.2&lon=106.8');
+    }
+
+    if (!withinRange) {
+      return {
+        station: { ...station, distanceKm },
+        withinRange: false,
+        issuedAt: null,
+        validFrom: null,
+        validUntil: null,
+        taf: null,
+        note: `Tidak ada bandara dalam ${MAX_DISTANCE_KM} km. Bandara terdekat ${station.name} (${station.icao}) berjarak ${distanceKm} km.`,
+        source: 'web-aviation.bmkg.go.id',
+      };
     }
 
     const up = await aviationFetch(`taf/${station.icao}`);
@@ -52,6 +66,7 @@ export default defineEndpoint({
     if (!records.length) {
       return {
         station: { ...station, distanceKm },
+        withinRange,
         issuedAt: null,
         validFrom: null,
         validUntil: null,
@@ -69,6 +84,7 @@ export default defineEndpoint({
 
     return {
       station: { ...station, distanceKm },
+      withinRange,
       issuedAt: latest.issued_time ?? latest.filling_time ?? null,
       validFrom: latest.valid_from ?? null,
       validUntil: latest.valid_until ?? null,

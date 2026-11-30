@@ -281,6 +281,8 @@ node lib/metar.check.js
 node lib/sigmet.check.js
 # 6. parser TAF (32 pemeriksaan: TEMPO, BECMG, FM, PROB30, lintas bulan)
 node lib/taf.check.js
+# 7. pemilihan stasiun + batas jarak (26 pemeriksaan)
+node lib/aviation-stations.check.js
 ```
 
 `lib/fixtures/raw/*.json` = respons mentah BMKG yang direkam sekali.
@@ -347,6 +349,7 @@ Yang perlu diketahui saat memakai:
 | `corrected` | `true` bila teks diawali `METAR COR` / `SPECI COR` (koreksi). Bila laporan asli & koreksi punya waktu sama, yang **koreksi** dipakai |
 | `speci` | Laporan khusus (`type_code: SP`) yang terbit saat kondisi berubah cepat. `null` = tidak ada. Diambil dari endpoint yang sama (`metar-speci`), jadi **tidak menambah permintaan**. Di UI hanya ditampilkan bila umurnya ≤ 120 menit |
 | Stasiun | dipilih dari `icao`, atau bandara terdekat dari `lat`+`lon` (`lib/aviation-stations.js`). Koordinat, bukan nama kota — daftar kota BE bisa berubah |
+| `withinRange` | `false` bila bandara terdekat **lebih dari 100 km**: `metar`/`taf` dikosongkan dan `note` menyebut bandara terdekat + jaraknya. Angka bandara jauh tidak pernah dikirim untuk mewakili titik itu |
 | Biaya kuota | 1 permintaan ke BMKG per panggilan. Kuota 100/menit. **Tanpa cache**, tanpa retry otomatis |
 | `icao` tidak dikenal layanan | `400 BAD_REQUEST` (bukan 404) — stasiunnya memang di luar daftar kita |
 
@@ -430,6 +433,7 @@ drawer menampilkan alasan + tombol coba lagi, dan menyatakan angka di bawahnya c
 | 25 Nov 2026 | `weather/amendment` + `weather/forecast-official`; `geo/district-weather` menerima `kind=kereta`. Dashboard & widget pindah memakai endpoint ini. |
 | 25 Nov 2026 | `regions/highlights` + `venues/nearby` (dari layanan BE, bukan BMKG) — sumber kartu Kota-Kota Besar dan tempat sekitar. `weather/sun-times` pindah dari `/api/sky/sun-times`; URL lama tetap hidup sebagai alias. |
 
+| 30 Nov 2026 | `withinRange`: batas 100 km antara titik dan bandara. Sebelumnya kota yang jauh dari 22 bandara kita (mis. Kupang) akan memakai cuaca bandara 700 km jauhnya tanpa peringatan. `lib/aviation-stations.check.js` (26 pemeriksaan) menjaga 11 kota BE tetap dalam jangkauan. |
 | 30 Nov 2026 | Halaman `/penerbangan` (22 bandara). `metar.category` bisa `null`: laporan otomatis yang mengirim `////` dulu terbaca "VFR" padahal datanya tidak ada. |
 | 30 Nov 2026 | `aviation/summary`: 22 bandara dalam satu permintaan upstream. `metar.corrected` ditambahkan (`METAR COR …` dulu membuat parser gagal membaca stasiun — ditemukan dari stasiun WAHI). |
 | 30 Nov 2026 | `aviation/metar`: `speci` ditambahkan (METAR + SPECI dalam satu permintaan; upstream pindah ke `metar-speci/{icao}`, kuota tetap 1). Kartu ringkas penerbangan kini memakai angka landasan, bukan visibilitas kota. |

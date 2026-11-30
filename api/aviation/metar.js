@@ -13,7 +13,7 @@
 // berubah: kita tidak memetakan nama kota, kita memetakan koordinat.
 import { defineEndpoint } from '../../lib/endpoint.js';
 import { badRequest, upstreamFail } from '../../lib/http.js';
-import { nearestStation, stationByIcao } from '../../lib/aviation-stations.js';
+import { MAX_DISTANCE_KM, resolveByCoords, stationByIcao } from '../../lib/aviation-stations.js';
 import { parseMetar, splitReports } from '../../lib/metar.js';
 import { aviationFetch } from '../../lib/upstream.js';
 
@@ -27,6 +27,7 @@ export default defineEndpoint({
     // ── Pilih stasiun: kode eksplisit, atau bandara terdekat dari koordinat ──
     let station = null;
     let distanceKm = null;
+    let withinRange = true;
     if (wanted) {
       if (!/^[A-Z]{4}$/.test(wanted)) {
         throw badRequest('Kode ICAO tidak sah', 'icao harus 4 huruf, contoh ?icao=WIHH');
@@ -39,9 +40,23 @@ export default defineEndpoint({
         );
       }
     } else if (lat != null && lon != null) {
-      ({ station, distanceKm } = nearestStation(lat, lon));
+      ({ station, distanceKm, withinRange } = resolveByCoords(lat, lon));
     } else {
       throw badRequest('Parameter tidak lengkap', 'kirim ?icao=WIHH atau ?lat=-6.2&lon=106.8');
+    }
+
+    // Terlalu jauh untuk mewakili titik ini: jangan kirim angka bandara yang
+    // jauh, tapi sebutkan di mana bandara terdekatnya.
+    if (!withinRange) {
+      return {
+        station: { ...station, distanceKm },
+        withinRange: false,
+        observedAt: null,
+        metar: null,
+        speci: null,
+        note: `Tidak ada bandara dalam ${MAX_DISTANCE_KM} km. Bandara terdekat ${station.name} (${station.icao}) berjarak ${distanceKm} km.`,
+        source: 'web-aviation.bmkg.go.id',
+      };
     }
 
     // ── Ambil laporan terakhir (METAR + SPECI dalam satu permintaan) ─────────
@@ -63,6 +78,7 @@ export default defineEndpoint({
     if (!records.length) {
       return {
         station: { ...station, distanceKm },
+        withinRange,
         observedAt: null,
         metar: null,
         note: 'Stasiun ini belum mengirim laporan METAR. Bukan error — datanya memang tidak ada.',
@@ -76,6 +92,7 @@ export default defineEndpoint({
 
     return {
       station: { ...station, distanceKm },
+      withinRange,
       observedAt: metarRec.observed_time ?? null,
       metar: parseMetar(metarRec.data_text),
       speci: speciRec

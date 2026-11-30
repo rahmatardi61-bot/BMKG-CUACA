@@ -156,6 +156,8 @@ export interface ApiMetar {
 export interface ApiAviationMetar {
   station: { icao: string; name: string; city: string; lat: number; lon: number; distanceKm: number | null };
   observedAt: string | null;
+  /** false = tidak ada bandara dalam 100 km; angka bandara sengaja tidak dikirim. */
+  withinRange?: boolean;
   metar: ApiMetar | null;
   /** SPECI terakhir (laporan khusus saat kondisi berubah). null = tidak ada. */
   speci: { observedAt: string | null; metar: ApiMetar | null } | null;
@@ -192,6 +194,7 @@ export interface ApiAviationTaf {
   issuedAt: string | null;
   validFrom: string | null;
   validUntil: string | null;
+  withinRange?: boolean;
   taf: {
     station: string;
     validFrom: string | null;

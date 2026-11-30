@@ -37,6 +37,8 @@ const activeSectorTab = ref<'status' | 'sop' | 'emergency' | 'rekomendasi'>('sta
 // belum punya sumber live — ditandai "data contoh" di UI, bukan dibiarkan
 // tampak seperti kondisi nyata.
 const LIVE_SECTORS = new Set(['commercial', 'cargo']);
+/** Sektor yang datanya live dari sumber lain (SIGMET dari api/aviation/sigmet). */
+const OTHER_LIVE = new Set(['sigmet']);
 
 type LiveState =
   | { state: 'idle' }
@@ -45,12 +47,83 @@ type LiveState =
   | { state: 'empty' | 'error'; reason: string };
 const live = ref<LiveState>({ state: 'idle' });
 
+// ── SIGMET aktif (api/aviation/sigmet) ─────────────────────────────────────
+// SIGMET berlaku per FIR (WIIF Jakarta, WAAF Ujung Pandang), bukan per kota.
+// Yang ditampilkan hanya bulletin yang berlaku sekarang; pembatalan ("CNL
+// SIGMET") disaring di server (lib/sigmet.js).
+type SigmetState =
+  | { state: 'idle' | 'loading' }
+  | { state: 'ok'; count: number; fir: string[]; checkedAt: string; bulletins: import('../types/api').ApiSigmetBulletin[]; dropped: { cancelled: number; expired: number } }
+  | { state: 'error'; reason: string };
+const sigmet = ref<SigmetState>({ state: 'idle' });
+
+async function loadSigmet() {
+  sigmet.value = { state: 'loading' };
+  try {
+    const res = await api.aviationSigmet();
+    sigmet.value = {
+      state: 'ok',
+      count: res.count,
+      fir: res.fir,
+      checkedAt: res.checkedAt,
+      bulletins: res.bulletins,
+      dropped: res.dropped,
+    };
+    for (const sect of localSectors.value) {
+      if (sect.id === 'sigmet') Object.assign(sect, sigmetToSector(res));
+    }
+  } catch (e) {
+    sigmet.value = { state: 'error', reason: e instanceof Error ? e.message : 'Gagal mengambil SIGMET' };
+  }
+}
+
+/** Susun isi sektor SIGMET dari bulletin yang berlaku — semuanya dari laporan. */
+function sigmetToSector(res: import('../types/api').ApiAviationSigmet) {
+  const n = res.count;
+  const perFir = res.fir.map((fir) => ({
+    fir,
+    count: res.bulletins.filter((b) => b.fir === fir).length,
+  }));
+  const bahaya = res.bulletins.filter((b) => b.danger).length;
+
+  return {
+    // Sektor ini tidak punya "kategori penerbangan"; yang dipakai tingkat bahaya.
+    categoryLabel: n === 0 ? 'Tidak ada SIGMET' : `${n} SIGMET aktif`,
+    category: (bahaya ? 'IFR' : n ? 'MVFR' : 'VFR') as 'VFR' | 'MVFR' | 'IFR' | 'LIFR',
+    riskScore: bahaya ? 85 : n ? 55 : 10,
+    riskLevel: (bahaya ? 'Tinggi' : n ? 'Sedang' : 'Rendah') as 'Rendah' | 'Sedang' | 'Tinggi' | 'Bahaya',
+    description: n
+      ? `SIGMET yang berlaku saat ini di FIR Indonesia: ${res.bulletins.map((b) => `${b.fir} #${b.sequence} ${b.phenomenon}`).join('; ')}.`
+      : 'Tidak ada SIGMET yang berlaku untuk FIR Indonesia saat ini.',
+    parameters: [
+      { label: 'SIGMET Aktif', value: `${n} bulletin`, status: (bahaya ? 'bahaya' : n ? 'waspada' : 'aman') as 'aman' },
+      ...perFir.map((f) => ({
+        label: `FIR ${f.fir}`,
+        value: `${f.count} bulletin`,
+        status: (res.bulletins.some((b) => b.fir === f.fir && b.danger) ? 'bahaya' : f.count ? 'waspada' : 'aman') as 'aman',
+      })),
+      { label: 'Diperiksa', value: timeWib(res.checkedAt.slice(0, 19).replace('T', ' ')) ?? '–', status: 'aman' as const },
+      { label: 'Dibuang', value: `${res.dropped.cancelled} batal · ${res.dropped.expired} kedaluwarsa`, status: 'aman' as const },
+    ],
+    advisories: n
+      ? res.bulletins.map((b) => ({
+          status: (b.danger ? 'danger' : 'warning') as 'danger' | 'warning',
+          text: `${b.fir} SIGMET ${b.sequence} — ${b.phenomenon}${b.levels.length ? ` (${b.levels.join(' – ')})` : ''} · berlaku sampai ${timeWib(b.validUntil) ?? b.validUntil}. ${b.text}`,
+        }))
+      : [{ status: 'safe' as const, text: 'Tidak ada SIGMET yang berlaku saat ini untuk FIR Indonesia.' }],
+  };
+}
+
 /** Judul = bandara yang datanya benar-benar ditampilkan (stasiun live), bukan
  *  judul statis — supaya tidak ada dua nama bandara berbeda di satu layar. */
 const sectorTitle = computed(() =>
-  live.value.state === 'ok'
-    ? `${live.value.name} (${live.value.icao})`
-    : (activeAdvisorSector.value?.title ?? ''));
+  // SIGMET berlaku per FIR, bukan per bandara — judulnya tetap, jangan diganti
+  // nama stasiun METAR.
+  activeAdvisorSector.value?.id === 'sigmet'
+    ? (activeAdvisorSector.value?.title ?? '')
+    : live.value.state === 'ok'
+      ? `${live.value.name} (${live.value.icao})`
+      : (activeAdvisorSector.value?.title ?? ''));
 
 /** Terlalu tua untuk disebut "kondisi sekarang": METAR terbit tiap 30 menit. */
 const liveStale = (v: LiveState) => v.state === 'ok' && v.ageMin != null && v.ageMin > 90;
@@ -128,6 +201,7 @@ watch(
       live.value = { state: 'idle' };
       const code = activeAdvisorSector.value?.icao ?? '';
       if (/^[A-Z]{4}$/.test(code) || (props.userLat != null && props.userLng != null)) void loadLive(code);
+      if (localSectors.value.some((sect) => sect.id === 'sigmet')) void loadSigmet();
     } else {
       document.body.classList.remove('drawer-open');
     }
@@ -218,7 +292,7 @@ const getPulseClass = (status: string) => {
                   <span class="text-[8.5px] font-black uppercase tracking-[0.18em] text-indigo-500 dark:text-indigo-400 block">
                     {{ activeAdvisorSector.name }}
                     <span
-                      v-if="!LIVE_SECTORS.has(activeAdvisorSector.id)"
+                      v-if="!LIVE_SECTORS.has(activeAdvisorSector.id) && !OTHER_LIVE.has(activeAdvisorSector.id)"
                       class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-[7.5px] align-middle"
                     >data contoh</span>
                   </span>
@@ -242,14 +316,14 @@ const getPulseClass = (status: string) => {
 
             <!-- ── Sumber data: METAR live atau contoh ── -->
             <div
-              v-if="live.state === 'loading'"
+              v-if="activeAdvisorSector?.id !== 'sigmet' && live.state === 'loading'"
               class="mt-3 px-3 py-2 rounded-xl bg-slate-500/8 border border-slate-300/40 dark:border-brand-navy-800 text-[10px] font-semibold text-slate-500 dark:text-slate-400"
             >
               Mengambil METAR terbaru dari BMKG…
             </div>
 
             <div
-              v-else-if="live.state === 'ok'"
+              v-else-if="activeAdvisorSector?.id !== 'sigmet' && live.state === 'ok'"
               class="mt-3 px-3 py-2 rounded-xl border text-[10px] font-semibold leading-normal"
               :class="liveStale(live)
                 ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
@@ -267,7 +341,7 @@ const getPulseClass = (status: string) => {
             </div>
 
             <div
-              v-else-if="live.state === 'empty' || live.state === 'error'"
+              v-else-if="activeAdvisorSector?.id !== 'sigmet' && (live.state === 'empty' || live.state === 'error')"
               class="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-semibold text-amber-700 dark:text-amber-300 leading-normal"
             >
               <span class="font-black uppercase tracking-wider text-[9px]">Tanpa data live</span>
@@ -276,6 +350,41 @@ const getPulseClass = (status: string) => {
                 class="mt-1.5 text-[9px] font-black uppercase tracking-wider underline underline-offset-2 cursor-pointer"
                 @click="loadLive(activeAdvisorSector?.icao ?? '')"
               >Coba lagi</button>
+            </div>
+
+            <!-- ── Sumber data: SIGMET aktif (per FIR, bukan per kota) ── -->
+            <div
+              v-if="activeAdvisorSector?.id === 'sigmet' && sigmet.state === 'loading'"
+              class="mt-3 px-3 py-2 rounded-xl bg-slate-500/8 border border-slate-300/40 dark:border-brand-navy-800 text-[10px] font-semibold text-slate-500 dark:text-slate-400"
+            >
+              Mengambil SIGMET aktif dari BMKG…
+            </div>
+            <div
+              v-else-if="activeAdvisorSector?.id === 'sigmet' && sigmet.state === 'ok'"
+              class="mt-3 px-3 py-2 rounded-xl border text-[10px] font-semibold leading-normal"
+              :class="sigmet.count
+                ? 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
+                : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'"
+            >
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="sigmet.count ? 'bg-red-500' : 'bg-emerald-500'" />
+                <span class="font-black uppercase tracking-wider text-[9px]">
+                  {{ sigmet.count }} SIGMET aktif
+                </span>
+                <span class="opacity-80">— FIR {{ sigmet.fir.join(' & ') || 'Indonesia' }}</span>
+              </div>
+              <div class="mt-0.5 opacity-90">
+                Diperiksa {{ timeWib(sigmet.checkedAt.slice(0, 19).replace('T', ' ')) }}
+                · {{ sigmet.dropped.cancelled }} bulletin pembatalan & {{ sigmet.dropped.expired }} kedaluwarsa tidak ditampilkan
+              </div>
+            </div>
+            <div
+              v-else-if="activeAdvisorSector?.id === 'sigmet' && sigmet.state === 'error'"
+              class="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+            >
+              <span class="font-black uppercase tracking-wider text-[9px]">Tanpa data live</span>
+              <div class="mt-0.5 opacity-90">{{ sigmet.reason }} Angka di bawah berasal dari data contoh.</div>
+              <button class="mt-1.5 text-[9px] font-black uppercase tracking-wider underline underline-offset-2 cursor-pointer" @click="loadSigmet()">Coba lagi</button>
             </div>
 
             <!-- Nearest Airport Banner -->
@@ -338,7 +447,7 @@ const getPulseClass = (status: string) => {
                     <span
                       class="text-[8.5px] font-black uppercase tracking-[0.18em] block mb-0.5"
                       :class="activeAdvisorSector!.category === 'VFR' ? 'text-emerald-600 dark:text-emerald-400' : activeAdvisorSector!.category === 'MVFR' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'"
-                    >{{ activeAdvisorSector!.category }} — {{ activeAdvisorSector!.name }}</span>
+                    >{{ activeAdvisorSector!.categoryLabel ?? activeAdvisorSector!.category }} — {{ activeAdvisorSector!.name }}</span>
                     <p class="text-[10.5px] text-slate-600 dark:text-slate-300 font-semibold leading-snug">
                       {{ activeAdvisorSector!.description }}
                     </p>

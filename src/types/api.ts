@@ -158,6 +158,27 @@ export interface ApiAviationMetar {
   source: string;
 }
 
+export interface ApiSigmetBulletin {
+  fir: string | null;
+  sequence: string | null;
+  code: 'WS' | 'WC' | 'WV' | null;
+  phenomenon: string;
+  danger: boolean;
+  levels: string[];
+  validFrom: string | null;
+  validUntil: string | null;
+  text: string;
+}
+
+export interface ApiAviationSigmet {
+  count: number;
+  fir: string[];
+  bulletins: ApiSigmetBulletin[];
+  dropped: { cancelled: number; expired: number; duplicate: number };
+  checkedAt: string;
+  source: string;
+}
+
 export interface ApiError {
   error: string;
   code: 'UNAUTHORIZED' | 'BAD_REQUEST' | 'UPSTREAM_ERROR' | 'NOT_FOUND';

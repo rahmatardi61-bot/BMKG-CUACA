@@ -30,6 +30,8 @@ export interface AirportAdvisor {
   title: string;
   icao: string;
   category: 'VFR' | 'MVFR' | 'IFR' | 'LIFR';
+  /** Pengganti label kategori untuk sektor yang bukan cuaca-per-stasiun (mis. SIGMET). */
+  categoryLabel?: string;
   riskScore: number;
   riskLevel: 'Rendah' | 'Sedang' | 'Tinggi' | 'Bahaya';
   riskColor: string;

@@ -150,6 +150,7 @@ import type {
   ApiAlerts,
   ApiAmendment,
   ApiAviationMetar,
+  ApiAviationSigmet,
   ApiCurrent,
   ApiCyclones,
   ApiForecast,
@@ -203,6 +204,8 @@ export const api = {
   /** METAR terakhir: pilih stasiun lewat `icao`, atau `lat`/`lon` (bandara terdekat). */
   aviationMetar: (p: { icao?: string; lat?: number; lon?: number }) =>
     apiGet<ApiAviationMetar>('/api/aviation/metar', p),
+  /** SIGMET yang berlaku sekarang. Tanpa `fir` = seluruh Indonesia. */
+  aviationSigmet: (fir?: string) => apiGet<ApiAviationSigmet>('/api/aviation/sigmet', { fir }),
   venuesNearby: (lat: number, lon: number, radius = 5000, limit = 10) =>
     apiGet<ApiVenuesNearby>('/api/venues/nearby', { lat, lon, radius, limit }),
   forecastOfficial: (adm4: string) => apiGet<ApiForecast>('/api/weather/forecast-official', { adm4 }),

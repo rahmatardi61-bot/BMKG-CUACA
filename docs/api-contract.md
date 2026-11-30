@@ -87,6 +87,7 @@ jangan dipakai untuk klaim resmi.
 | `GET /api/geo/region` | `lat`, `lon` | `{ region }` |
 | `GET /api/geo/district-weather` | `lat?`, `lon?`, `kind?` | `{ file, stations[] }` atau `{ file, station }` |
 | `GET /api/news` | — | `{ videos[], posts[], warnings[] }` |
+| `GET /api/aviation/sigmet` | `fir?` | `{ count, fir[], bulletins[], dropped, checkedAt }` — **hanya yang berlaku sekarang** |
 | `GET /api/aviation/metar` | `icao` **atau** `lat`+`lon` | `{ station, observedAt, metar }` — METAR terakhir, **sudah diurai jadi angka** (lihat §Penerbangan) |
 | `GET /api/sky/sun-times` | `lat`, `lon` | **alias lama** `weather/sun-times` — dipertahankan supaya pemanggil tidak putus |
 | `GET /api` | — | katalog endpoint (tanpa auth) |
@@ -165,6 +166,7 @@ Di sini sudah diratakan jadi `hours[]` dan diurutkan naik menurut `date`+`time`.
 | `marine/waves` | `maritim.bmkg.go.id/public_api/overview/gelombang.json` |
 | `geo/region` | `cuaca.bmkg.go.id/api/df/v1/adm/coord` |
 | `aviation/metar` | `web-aviation.bmkg.go.id/api/v1/metar/{icao}` (host & token terpisah) |
+| `aviation/sigmet` | `web-aviation.bmkg.go.id/api/v1/sigmet` (`?db=ID`, atau `sigmet/{fir}`) |
 | `geo/district-weather` | `publik.bmkg.go.id/event/source/dwt/apiDF_Darat\|Kereta/…` |
 | `weather/amendment` | `cuaca.bmkg.go.id/api/df/v1/amandemen/coord` |
 | `weather/forecast-official` | `api.bmkg.go.id/publik/prakiraan-cuaca?adm4=` |
@@ -269,8 +271,10 @@ curl -H "Authorization: Bearer $TOKEN" \
 # 3. kesetaraan perilaku: normalize + adapters vs patokan sebelum refactor
 node lib/normalize.check.js
 
-# 4. parser METAR (50 pemeriksaan dari teks METAR yang benar-benar terbit)
+# 4. parser METAR + turunan drawer (72 pemeriksaan dari teks METAR nyata)
 node lib/metar.check.js
+# 5. penyaring SIGMET (17 pemeriksaan, termasuk bulletin pembatalan)
+node lib/sigmet.check.js
 ```
 
 `lib/fixtures/raw/*.json` = respons mentah BMKG yang direkam sekali.
@@ -334,6 +338,35 @@ Yang perlu diketahui saat memakai:
 | Biaya kuota | 1 permintaan ke BMKG per panggilan. Kuota 100/menit. **Tanpa cache**, tanpa retry otomatis |
 | `icao` tidak dikenal layanan | `400 BAD_REQUEST` (bukan 404) — stasiunnya memang di luar daftar kita |
 
+### `GET /api/aviation/sigmet`
+
+```json
+{
+  "count": 9,
+  "fir": ["WAAF", "WIIF"],
+  "bulletins": [
+    { "fir": "WAAF", "sequence": "03", "code": "WV", "phenomenon": "abu vulkanik",
+      "danger": true, "levels": ["FL150"],
+      "validFrom": "2026-11-30 04:20:00", "validUntil": "2026-11-30 10:20:00",
+      "text": "WAAF SIGMET 03 VALID 300420/301020 WAAA- WAAF UJUNG PANDANG FIR VA ERUPTION …" }
+  ],
+  "dropped": { "cancelled": 17, "expired": 40, "duplicate": 0 },
+  "checkedAt": "2026-11-30T09:15:33.000Z"
+}
+```
+
+| Hal | Aturan |
+|---|---|
+| Isi | **Hanya bulletin yang berlaku sekarang** (`valid_from ≤ sekarang ≤ valid_until`) |
+| Pembatalan | Bulletin berisi `CNL SIGMET 05` dibuang, **dan** bulletin nomor 05 yang dibatalkan ikut dibuang. Tanpa ini, pengguna melihat peringatan yang sudah dicabut |
+| `dropped` | Jumlah yang dibuang, supaya bisa diperiksa: `cancelled`, `expired`, `duplicate` |
+| Satu nomor | Bila satu nomor punya beberapa versi, dipakai `filling_time` terbaru |
+| `phenomenon` | Turunan kita dari teks: abu vulkanik, siklon tropis, thunderstorm, turbulensi kuat, icing kuat, gelombang gunung, badai debu |
+| `levels` | Semua `FL###` yang disebut teks, apa adanya |
+| `danger` | Turunan: abu vulkanik / siklon tropis / thunderstorm = `true` |
+| FIR | Indonesia hanya punya 2: `WIIF` (Jakarta) & `WAAF` (Ujung Pandang). Tanpa `?fir` = keduanya sekaligus (1 permintaan) |
+| Biaya kuota | 1 permintaan ke BMKG per panggilan. Tanpa cache |
+
 **Pemakai:** `AviationAdvisorDrawer.vue`. Sektor `commercial` & `cargo` memakai angka
 METAR (parameter, kategori, skor risiko, deskripsi, dan daftar "Status Cuaca" — semuanya
 turunan dari satu laporan). Sektor `sigmet` & `pirep` masih statis dan **diberi label
@@ -348,6 +381,7 @@ drawer menampilkan alasan + tombol coba lagi, dan menyatakan angka di bawahnya c
 | 25 Nov 2026 | `weather/amendment` + `weather/forecast-official`; `geo/district-weather` menerima `kind=kereta`. Dashboard & widget pindah memakai endpoint ini. |
 | 25 Nov 2026 | `regions/highlights` + `venues/nearby` (dari layanan BE, bukan BMKG) — sumber kartu Kota-Kota Besar dan tempat sekitar. `weather/sun-times` pindah dari `/api/sky/sun-times`; URL lama tetap hidup sebagai alias. |
 
+| 30 Nov 2026 | `aviation/sigmet`: hanya bulletin yang berlaku; pembatalan `CNL SIGMET` dan bulletin yang dibatalkan disaring di server. `phenomenon`, `levels`, `danger` = turunan kita. |
 | 30 Nov 2026 | `aviation/metar` (pertama): data penerbangan BMKG. Host terpisah `web-aviation.bmkg.go.id`, token sendiri (`AVIATION_TOKEN`, server saja). `metar` = hasil urai `data_text`, bukan kiriman BMKG; `observedAt` = field `observed_time` upstream. |
 | 30 Nov 2026 | `coordsOf()` sekarang **menolak** `lat`/`lon` yang tidak dikirim. Sebelumnya `Number(null)` = `0`, jadi permintaan tanpa koordinat lolos sebagai titik `0,0`. |
 

@@ -136,7 +136,24 @@ angin 12/20/25 kt. Semua ambang ditulis di `lib/aviation-derive.js`, bukan di te
 Bukti selesai: buka drawer Jakarta → angka cocok dengan METAR terakhir; buka Semarang →
 memakai WAHS; matikan jaringan → muncul versi statis berlabel.
 
-### Tahap 3 — sektor SIGMET
+### Tahap 3 — sektor SIGMET ✅ (30 Nov 2026)
+
+Selesai: `lib/sigmet.js` (+ `lib/sigmet.check.js`, 17 pemeriksaan),
+`api/aviation/sigmet.js`, dan sektor SIGMET di drawer.
+
+Hasil nyata saat dikerjakan: **9 SIGMET berlaku** untuk Indonesia — 3 abu vulkanik
+(Semeru, Ibu, Dukono) dan 6 thunderstorm; **17 bulletin pembatalan** dan **40 kedaluwarsa**
+dibuang. Tanpa penyaring ini, 57 dari 66 bulletin akan tampil sebagai "peringatan aktif".
+
+Sektor SIGMET kini: banner jumlah aktif per FIR + waktu pemeriksaan + jumlah yang dibuang;
+kartu per FIR; daftar bulletin berisi fenomena, level, masa berlaku, dan teks resminya.
+Label "data contoh" tinggal untuk sektor `pirep` saja.
+
+**Belum:** sektor SIGMET hanya ada di data statis untuk 2 kota (Jakarta, Medan). SIGMET itu
+per-FIR, jadi kota lain seharusnya juga bisa melihatnya — perlu sektor SIGMET untuk semua
+kota (data nasional), dikerjakan bersama TAF.
+
+### Tahap 3 (catatan awal)
 
 - `api/aviation/sigmet.js` — `?fir=WIIF` (atau `?city=` → FIR).
 - `lib/sigmet.js` — saring: hanya `valid_from <= sekarang <= valid_until`, buang yang

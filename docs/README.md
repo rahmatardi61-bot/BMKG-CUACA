@@ -28,6 +28,7 @@ dipakai / belum dipakai / tersedia versi resminya.
 | `deploy-vercel-embed.md` | Checklist deploy embed ke Vercel: env Keycloak, `api/` vs `lib/`, `curl` verifikasi, tabel gejala gagal | Deploy alternatif (Vercel) |
 | `api-comparison.md` | Komparasi API original vs redesign vs resmi + status implementasi + daftar wajib-proxy | Mulai kerja / review backlog |
 | `api-reference.md` | Referensi teknis endpoint BMKG (internal scraped + resmi open data) + model auth/proxy | Debugging sumber data |
+| `aviation-api.md` | API penerbangan BMKG (`web-aviation.bmkg.go.id`): 10 endpoint METAR/SPECI/TAF/SIGMET, auth Bearer token barrier, parameter, bentuk respons (`data_text` = OPMET mentah), kuota & CORS | Kerja di widget/drawer penerbangan |
 | `satellite-himawari.md` | Citra Himawari: Tile API `satellite.bmkg.go.id` (CORS `*`, TMS, 18 frame) + gambar statis `inderaja` (tanpa CORS → `<img>`) + endpoint mati/stale | Integrasi peta satelit |
 | `signature-dwt.md` | Signature DWT: Cloudflare memblokir scraping; backend ArcGIS terbuka; nowcasting & forecast terbukti kosong → toast "Data terkini tidak tersedia" | Kerja di `geo/district-weather` |
 | `embed-examples.md` | Empat repo contoh **berdiri sendiri** (vanilla/Vue/React/Angular) di `../bmkg-embed-examples` | Membuktikan embed tidak terikat framework |

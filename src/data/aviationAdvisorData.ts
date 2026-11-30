@@ -52,8 +52,8 @@ export const cityAirportsMap: Record<string, AirportAdvisor[]> = {
     {
       id: 'commercial',
       name: 'Penerbangan Komersial',
-      title: 'Soekarno-Hatta Intl (WIII) — Jakarta',
-      icao: 'WIII',
+      title: 'Halim Perdanakusuma (WIHH) — Jakarta',
+      icao: 'WIHH',
       category: 'VFR',
       riskScore: 48,
       riskLevel: 'Sedang',
@@ -61,7 +61,7 @@ export const cityAirportsMap: Record<string, AirportAdvisor[]> = {
       glowColor: 'shadow-indigo-500/20 dark:shadow-indigo-500/10 border-indigo-500/35 dark:border-indigo-400/30',
       textColor: 'text-indigo-600 dark:text-indigo-400',
       bgGradient: 'from-indigo-600/5 via-violet-600/5 to-transparent',
-      description: 'Operasional penerbangan domestik & internasional di Bandara Soekarno-Hatta, hub utama Jawa bagian barat. Traffic padat menjelang sore hari.',
+      description: 'Operasional penerbangan domestik & internasional di Bandara Halim Perdanakusuma. Nilai di bawah diambil dari METAR terakhir.',
       parameters: [
         { label: 'Visibilitas Landas', value: '9.000 m (Sangat Baik)', status: 'aman' },
         { label: 'Angin RWY 25L/R', value: '270° / 14 kt (Gust 22 kt)', status: 'waspada' },
@@ -78,7 +78,7 @@ export const cityAirportsMap: Record<string, AirportAdvisor[]> = {
         { text: 'Aktifkan proteksi petir pada avionik jika memasuki area cumulonimbus.', done: false },
       ],
       emergencyContacts: [
-        { label: 'ATC TWR Soetta', number: '021-5591550' },
+        { label: 'ATC TWR Halim', number: '021-5591550' },
         { label: 'Basarnas Pusat', number: '115' },
       ],
     },
@@ -86,7 +86,7 @@ export const cityAirportsMap: Record<string, AirportAdvisor[]> = {
       id: 'sigmet',
       name: 'SIGMET & AIRMET',
       title: 'FIR Jakarta — Peringatan Aktif',
-      icao: 'WIII',
+      icao: 'WIHH',
       category: 'MVFR',
       riskScore: 62,
       riskLevel: 'Tinggi',

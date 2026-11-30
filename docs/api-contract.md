@@ -334,6 +334,12 @@ Yang perlu diketahui saat memakai:
 | Biaya kuota | 1 permintaan ke BMKG per panggilan. Kuota 100/menit. **Tanpa cache**, tanpa retry otomatis |
 | `icao` tidak dikenal layanan | `400 BAD_REQUEST` (bukan 404) — stasiunnya memang di luar daftar kita |
 
+**Pemakai:** `AviationAdvisorDrawer.vue`. Sektor `commercial` & `cargo` memakai angka
+METAR (parameter, kategori, skor risiko, deskripsi, dan daftar "Status Cuaca" — semuanya
+turunan dari satu laporan). Sektor `sigmet` & `pirep` masih statis dan **diberi label
+"data contoh"** di UI sampai tahap SIGMET/TAF dikerjakan. Bila METAR tidak tersedia,
+drawer menampilkan alasan + tombol coba lagi, dan menyatakan angka di bawahnya contoh.
+
 ## Riwayat perubahan
 
 | Tanggal | Perubahan |

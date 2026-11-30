@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onUnmounted } from 'vue';
+import { ref, watch, onUnmounted, computed } from 'vue';
 import {
   X,
   AlertTriangle,
@@ -13,6 +13,8 @@ import {
   FileText,
 } from 'lucide-vue-next';
 import { getAirportsDataForCity, getAirportsDataByCoordinates, type AirportAdvisor } from '../data/aviationAdvisorData';
+import { api } from '../services/bmkg/api';
+import { ageMinutes, deriveAviation, timeWib } from '../../lib/aviation-derive.js';
 
 const props = defineProps<{
   isOpen: boolean;
@@ -29,6 +31,67 @@ const emit = defineEmits<{
 }>();
 
 const activeSectorTab = ref<'status' | 'sop' | 'emergency' | 'rekomendasi'>('status');
+
+// ── METAR live (api/aviation/metar) ─────────────────────────────────────────
+// Sektor yang datanya bisa diambil dari METAR. Sektor lain (SIGMET, PIREP)
+// belum punya sumber live — ditandai "data contoh" di UI, bukan dibiarkan
+// tampak seperti kondisi nyata.
+const LIVE_SECTORS = new Set(['commercial', 'cargo']);
+
+type LiveState =
+  | { state: 'idle' }
+  | { state: 'loading' }
+  | { state: 'ok'; icao: string; name: string; observedAt: string | null; ageMin: number | null; wib: string | null }
+  | { state: 'empty' | 'error'; reason: string };
+const live = ref<LiveState>({ state: 'idle' });
+
+/** Judul = bandara yang datanya benar-benar ditampilkan (stasiun live), bukan
+ *  judul statis — supaya tidak ada dua nama bandara berbeda di satu layar. */
+const sectorTitle = computed(() =>
+  live.value.state === 'ok'
+    ? `${live.value.name} (${live.value.icao})`
+    : (activeAdvisorSector.value?.title ?? ''));
+
+/** Terlalu tua untuk disebut "kondisi sekarang": METAR terbit tiap 30 menit. */
+const liveStale = (v: LiveState) => v.state === 'ok' && v.ageMin != null && v.ageMin > 90;
+
+async function loadLive(icao: string) {
+  live.value = { state: 'loading' };
+  const coords = props.userLat != null && props.userLng != null
+    ? { lat: props.userLat, lon: props.userLng }
+    : null;
+
+  try {
+    const res = coords ? await api.aviationMetar(coords) : await api.aviationMetar({ icao });
+
+    if (!res.metar) {
+      live.value = { state: 'empty', reason: res.note ?? 'Stasiun belum mengirim laporan METAR.' };
+      return;
+    }
+    const observedAt = res.observedAt;
+    live.value = {
+      state: 'ok',
+      icao: res.station.icao,
+      name: res.station.name,
+      observedAt,
+      ageMin: ageMinutes(observedAt),
+      wib: timeWib(observedAt),
+    };
+
+    // Ganti angka contoh dengan angka METAR, hanya untuk sektor yang sumbernya METAR.
+    const derived = deriveAviation(res.metar as never);
+    if (derived) {
+      for (const sect of localSectors.value) {
+        if (LIVE_SECTORS.has(sect.id)) Object.assign(sect, derived);
+      }
+    }
+  } catch (e) {
+    live.value = {
+      state: 'error',
+      reason: e instanceof Error ? e.message : 'Gagal mengambil METAR',
+    };
+  }
+}
 
 // Nearest airport info (shown when city name does not match directly)
 const nearestAirportInfo = ref<{ name: string; icao: string; distanceKm: number } | null>(null);
@@ -60,6 +123,11 @@ watch(
       // Default to first available sector or specified initial sector
       activeAdvisorSector.value = (props.initialSectorId ? localSectors.value.find(s => s.id === props.initialSectorId) : null) || localSectors.value[0] || null;
       activeSectorTab.value = 'status';
+
+      // Data live diambil sekali per buka drawer; tombol "Coba lagi" memanggil ulang.
+      live.value = { state: 'idle' };
+      const code = activeAdvisorSector.value?.icao ?? '';
+      if (/^[A-Z]{4}$/.test(code) || (props.userLat != null && props.userLng != null)) void loadLive(code);
     } else {
       document.body.classList.remove('drawer-open');
     }
@@ -147,9 +215,15 @@ const getPulseClass = (status: string) => {
                   <component :is="getSectorIcon(activeAdvisorSector.id)" class="w-5 h-5" :class="activeAdvisorSector.textColor" />
                 </div>
                 <div class="text-left min-w-0 flex-grow">
-                  <span class="text-[8.5px] font-black uppercase tracking-[0.18em] text-indigo-500 dark:text-indigo-400 block">{{ activeAdvisorSector.name }}</span>
+                  <span class="text-[8.5px] font-black uppercase tracking-[0.18em] text-indigo-500 dark:text-indigo-400 block">
+                    {{ activeAdvisorSector.name }}
+                    <span
+                      v-if="!LIVE_SECTORS.has(activeAdvisorSector.id)"
+                      class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-[7.5px] align-middle"
+                    >data contoh</span>
+                  </span>
                   <h3 class="text-[13px] font-black text-slate-800 dark:text-white leading-snug mt-0.5 tracking-tight">
-                    {{ activeAdvisorSector.title }}
+                    {{ sectorTitle }}
                   </h3>
                 </div>
               </template>
@@ -164,6 +238,44 @@ const getPulseClass = (status: string) => {
                   </h3>
                 </div>
               </template>
+            </div>
+
+            <!-- ── Sumber data: METAR live atau contoh ── -->
+            <div
+              v-if="live.state === 'loading'"
+              class="mt-3 px-3 py-2 rounded-xl bg-slate-500/8 border border-slate-300/40 dark:border-brand-navy-800 text-[10px] font-semibold text-slate-500 dark:text-slate-400"
+            >
+              Mengambil METAR terbaru dari BMKG…
+            </div>
+
+            <div
+              v-else-if="live.state === 'ok'"
+              class="mt-3 px-3 py-2 rounded-xl border text-[10px] font-semibold leading-normal"
+              :class="liveStale(live)
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'"
+            >
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="liveStale(live) ? 'bg-amber-500' : 'bg-emerald-500'" />
+                <span class="font-black uppercase tracking-wider text-[9px]">METAR {{ live.icao }}</span>
+                <span class="opacity-80">— {{ live.name }}</span>
+              </div>
+              <div class="mt-0.5 opacity-90">
+                Diamati {{ live.wib }} ({{ live.observedAt }} UTC)<template v-if="live.ageMin != null"> · {{ live.ageMin }} menit lalu</template>
+                <template v-if="liveStale(live)"> · data sudah lama, bukan kondisi saat ini</template>
+              </div>
+            </div>
+
+            <div
+              v-else-if="live.state === 'empty' || live.state === 'error'"
+              class="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-semibold text-amber-700 dark:text-amber-300 leading-normal"
+            >
+              <span class="font-black uppercase tracking-wider text-[9px]">Tanpa data live</span>
+              <div class="mt-0.5 opacity-90">{{ live.reason }} Angka di bawah berasal dari data contoh, bukan dari BMKG.</div>
+              <button
+                class="mt-1.5 text-[9px] font-black uppercase tracking-wider underline underline-offset-2 cursor-pointer"
+                @click="loadLive(activeAdvisorSector?.icao ?? '')"
+              >Coba lagi</button>
             </div>
 
             <!-- Nearest Airport Banner -->

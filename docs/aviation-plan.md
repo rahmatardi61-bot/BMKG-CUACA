@@ -103,7 +103,26 @@ tanpa versi di URL, error `{error,code,reason}`, tanpa cache, upstream mati → 
 Bukti selesai: `node lib/metar.check.js` lolos; `curl` endpoint mengembalikan angka hasil
 parse, bukan `data_text` mentah; tanpa token → `401`.
 
-### Tahap 2 — drawer penerbangan jadi hidup
+### Tahap 2 — drawer penerbangan jadi hidup ✅ (30 Nov 2026)
+
+Selesai: `lib/aviation-derive.js` (+ 22 pemeriksaan di `lib/metar.check.js`),
+`AviationAdvisorDrawer.vue` mengambil `GET /api/aviation/metar` saat dibuka.
+
+- Sektor `commercial`/`cargo`: 6 kartu parameter, kategori, skor risiko, deskripsi, dan
+  "Status Cuaca" semuanya dari METAR. Teks karangan (`TEMPO TS 1300-1700Z`, angka runway)
+  tidak lagi tampil di sektor ini.
+- Sektor `sigmet`/`pirep`: diberi label **"data contoh"** (menunggu tahap 3–4).
+- Banner menampilkan stasiun, jam WIB, jam UTC, umur laporan; kuning bila > 90 menit.
+- Gagal/ kosong → alasan + tombol "Coba lagi", dan dinyatakan angka di bawah = contoh.
+- Jakarta kini WIHH (Halim) di data statis juga, bukan hanya di pemilihan otomatis.
+- Judul header memakai stasiun live, supaya tidak ada dua nama bandara di satu layar.
+
+Keputusan turunan: skor risiko = basis kategori (VFR 10 / MVFR 35 / IFR 65 / LIFR 85)
++ angin ≥15 kt +5, ≥25 kt +10, petir +10, visibilitas <3.000 m +5, dibatasi 100.
+Status kartu: visibilitas 8.000/5.000/1.600 m; ceiling 3.000/1.000/500 ft;
+angin 12/20/25 kt. Semua ambang ditulis di `lib/aviation-derive.js`, bukan di template.
+
+### Tahap 2 (catatan awal)
 
 - `AviationAdvisorDrawer.vue`: saat dibuka, ambil METAR untuk ICAO kota terpilih.
   Ganti nilai `parameters` + `category` + `riskScore` dari hasil parse.

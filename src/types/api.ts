@@ -127,6 +127,37 @@ export interface ApiNews {
   warnings: string[];
 }
 
+export interface ApiMetar {
+  type: 'METAR' | 'SPECI';
+  station: string;
+  dayHourMin: string;
+  wind: {
+    dirDeg: number | null; speedKt: number | null; gustKt: number | null;
+    variable: boolean; dirFromDeg: number | null; dirToDeg: number | null;
+  } | null;
+  visibilityM: number | null;
+  visibilityOrMore: boolean;
+  cavok: boolean;
+  weather: string[];
+  recentWeather: string[];
+  clouds: Array<{ cover: string; baseFt: number | null }>;
+  ceilingFt: number | null;
+  tempC: number | null;
+  dewpointC: number | null;
+  qnhHpa: number | null;
+  trend: string | null;
+  category: 'VFR' | 'MVFR' | 'IFR' | 'LIFR';
+  raw: string;
+}
+
+export interface ApiAviationMetar {
+  station: { icao: string; name: string; city: string; lat: number; lon: number; distanceKm: number | null };
+  observedAt: string | null;
+  metar: ApiMetar | null;
+  note?: string;
+  source: string;
+}
+
 export interface ApiError {
   error: string;
   code: 'UNAUTHORIZED' | 'BAD_REQUEST' | 'UPSTREAM_ERROR' | 'NOT_FOUND';

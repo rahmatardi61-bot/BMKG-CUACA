@@ -64,7 +64,7 @@ Pakai ukuran ini apa adanya; jangan memakai tinggi default halaman `/widgets`.
 | `port-tide` | Pasang Surut Pelabuhan | sidebar | 384x173 | 358x173 | live | BMKG |
 | `wave` | Radar Tinggi Gelombang | extra | 800x504 | 358x536 | live | BMKG |
 | `maritime-advisor` | Saran Maritim | overlay | 900x997 | 390x1056 | mock | BMKG |
-| `aviation-advisor` | Saran Penerbangan | overlay | 900x1029 | 390x1083 | mock | BMKG |
+| `aviation-advisor` | Saran Penerbangan | overlay | 900x1029 | 390x1083 | mixed | BMKG |
 | `land-activity` | Aktivitas Darat & Rute | overlay | 900x674 | 390x674 | mixed | BMKG |
 | `around` | Detail Aktivitas Sekitar | overlay | 900x674 | 390x674 | mixed | MOCOMM + BMKG |
 | `report` | Lapor Cuaca | overlay | 900x1234 | 390x1267 | mock | BMKG |

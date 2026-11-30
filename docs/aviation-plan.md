@@ -239,6 +239,11 @@ cuaca bandara itu. Endpoint mengembalikan `withinRange: false`, `metar: null`, d
 yang menyebut bandara terdekat + jaraknya; kartu ringkas jatuh ke cuaca kota dengan
 keterangan. 11 kota BE diuji semua dalam jangkauan (5–24 km).
 
+Penanda dev (API BOX MARKER) diperbarui: `aviation-advisor` kini **campuran** (METAR/TAF/
+SIGMET live; PIREP + SOP/kontak statis), kartu `weather-activity` mencantumkan METAR/TAF,
+dan halaman `/penerbangan` punya penanda sendiri. Empat definisi API baru:
+`aviation-summary`, `aviation-metar`, `aviation-taf`, `aviation-sigmet`.
+
 **Belum:** pintu masuk navigasi masih di balik klik logo (tidak ada ikon menu di header).
 
 ### Tahap 6 (catatan awal)

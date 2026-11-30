@@ -57,6 +57,10 @@ const API_DEFS: (ApiDef & { match: RegExp })[] = [
   { id: 'osrm', short: 'osrm', name: 'OSRM: routing', urlHint: 'router.project-osrm.org/route', match: /router\.project-osrm\.org/ },
   { id: 'satelit', short: 'satelit', name: 'Citra Satelit inderaja (fallback <img>, bukan fetch)', urlHint: 'inderaja.bmkg.go.id/IMAGE/HIMA/H08_*.png', match: /inderaja\.bmkg\.go\.id/ },
   { id: 'satellite-modelrun', short: 'sat-tile-api', name: 'Satellite Tile API: daftar 18 frame (modelrun)', urlHint: 'satellite.bmkg.go.id/api22/modelrun', match: /satellite\.bmkg\.go\.id\/api22\/modelrun/ },
+  { id: 'aviation-summary', short: 'aviation-sum', name: 'Web Aviation: ringkasan semua bandara (METAR+SPECI, 22 stasiun, 1 request)', urlHint: 'web-aviation.bmkg.go.id/api/v1/metar-speci/{icao,icao,…}', match: /\/api\/aviation\/summary/ },
+  { id: 'aviation-metar', short: 'METAR', name: 'Web Aviation: METAR + SPECI terakhir per bandara', urlHint: 'web-aviation.bmkg.go.id/api/v1/metar-speci/{icao}', match: /\/api\/aviation\/metar/ },
+  { id: 'aviation-taf', short: 'TAF', name: 'Web Aviation: prakiraan terminal (TAF) per periode', urlHint: 'web-aviation.bmkg.go.id/api/v1/taf/{icao}', match: /\/api\/aviation\/taf/ },
+  { id: 'aviation-sigmet', short: 'SIGMET', name: 'Web Aviation: SIGMET aktif (CNL & kedaluwarsa disaring)', urlHint: 'web-aviation.bmkg.go.id/api/v1/sigmet', match: /\/api\/aviation\/sigmet/ },
   { id: 'local-json', short: 'lokal', name: 'File statis lokal (snapshot/aset)', urlHint: '/data/*.json', match: /^\/(data|sectors|ports)\.json/ },
 ];
 
@@ -131,9 +135,10 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     ],
   },
   'weather-activity': {
-    kind: 'mixed', apis: ['df-forecast', 'maritim-nearest', 'maritim-perairan'],
+    kind: 'mixed', apis: ['df-forecast', 'maritim-nearest', 'maritim-perairan', 'aviation-metar', 'aviation-taf'],
     parts: [
       { type: 'live', label: 'Aktivitas umum: forecast live' },
+      { type: 'live', label: 'Aktivitas penerbangan: METAR + SPECI bandara terdekat, prakiraan dari TAF' },
       { type: 'live', label: 'Aktivitas pelayaran: gelombang perairan resmi' },
       { type: 'est', label: 'ISPU/AQI: ESTIMASI sintetis (tidak ada sumber resmi)' },
       { type: 'mock', label: 'Indeks kenyamanan: label statis' },
@@ -167,8 +172,24 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     note: 'Parameter gelombang resmi di-inject ke drawer.',
   },
   'aviation-advisor': {
-    kind: 'mock', apis: [],
-    parts: [{ type: 'mock', label: '100% statis (aviationAdvisorData.ts) — API penerbangan belum ada' }],
+    kind: 'mixed', apis: ['aviation-metar', 'aviation-taf', 'aviation-sigmet'],
+    parts: [
+      { type: 'live', label: 'Sektor komersial & kargo: METAR (parameter, kategori, skor risiko)' },
+      { type: 'live', label: 'Prakiraan: TAF (TEMPO/BECMG/FM, PROB30/40)' },
+      { type: 'live', label: 'Sektor SIGMET: bulletin yang berlaku per FIR (pembatalan disaring)' },
+      { type: 'mock', label: 'Sektor PIREP: BMKG tidak punya endpoint PIREP → diberi label "data contoh"' },
+      { type: 'mock', label: 'SOP checklist & kontak darurat: panduan statis (bukan data cuaca)' },
+    ],
+    note: 'Kategori VFR/MVFR/IFR/LIFR & skor risiko = turunan kita, bukan kategori resmi BMKG.',
+  },
+  'aviation-page': {
+    kind: 'live', apis: ['aviation-summary', 'aviation-sigmet', 'aviation-metar', 'aviation-taf'],
+    parts: [
+      { type: 'live', label: 'Daftar 22 bandara: 1 permintaan summary (METAR+SPECI sekaligus)' },
+      { type: 'live', label: 'SIGMET aktif: disaring dari bulletin pembatalan & kedaluwarsa' },
+      { type: 'live', label: 'Detail baris: METAR + TAF, diambil saat baris diklik' },
+    ],
+    note: 'Kategori VFR/MVFR/IFR/LIFR = turunan kita (ambang ICAO/FAA), bukan kategori resmi BMKG.',
   },
   'location-search': {
     kind: 'mock', apis: [],

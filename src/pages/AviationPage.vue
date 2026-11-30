@@ -79,7 +79,7 @@ onMounted(load);
 </script>
 
 <template>
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-8 flex-grow">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-8 flex-grow" v-api-marker:aviation-page>
     <!-- Judul + ringkasan -->
     <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
       <div>

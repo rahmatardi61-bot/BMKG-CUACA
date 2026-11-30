@@ -145,19 +145,16 @@ tidak ada entri `CNL` yang lolos.
 **Belum.** Tunggu tahap 1–5 stabil. Tab ini sekarang `UnderMaintenance`, dan membangunnya
 sebelum datanya benar hanya memindahkan masalah.
 
-## 3. Yang harus kamu putuskan sebelum tahap 1
+## 3. Keputusan yang sudah diambil (30 Nov 2026)
 
-1. **Ambang VFR/MVFR/IFR/LIFR.** Tiap otoritas beda. Usulanku pakai ambang yang dipakai
-   BMKG sendiri, tapi aku belum punya rujukannya — perlu tanya narahubung BMKG, jangan
-   kutebak. Kalau tidak ada jawaban, pakai ambang ICAO dan tulis sumbernya di UI.
-2. **Sektor `pirep`** (Surabaya): tidak ada sumber data. Hapus, atau pertahankan dengan
-   label "tidak tersedia"?
-3. **Nama sektor "SIGMET & AIRMET"**: AIRMET tidak ada di API. Ganti nama, atau biarkan
-   setengah?
-4. **Jakarta punya 2 bandara** (WIII Soekarno-Hatta, WIHH Halim). Pakai yang mana, atau
-   tampilkan dua-duanya sebagai dua sektor?
-5. **Nilai statis yang karangan**: mau kuhapus semua (drawer hanya menampilkan yang ada
-   sumbernya), atau dipertahankan sebagai contoh dengan label "contoh"?
+| Pertanyaan | Keputusan |
+|---|---|
+| Data mock | **Dihapus sebisa mungkin.** Yang tampil harus berasal dari respons API. Nilai turunan (kategori, riskScore) tetap boleh ada tapi wajib ditandai turunan |
+| Ambang VFR/MVFR/IFR/LIFR | Pakai ambang ICAO/FAA (vis >8 km & ceiling >3.000 ft untuk VFR) karena rujukan BMKG belum ada. **Dicatat sebagai pilihan kita** di `docs/api-contract.md` §Penerbangan, gampang diganti kalau BMKG memberi ambangnya |
+| Sektor `pirep` | Tidak ada sumber. Belum dihapus — tahap 3/4 akan diberi label "tidak tersedia" |
+| Nama "SIGMET & AIRMET" | AIRMET tidak ada di API. Tetap akan ditandai saat tahap 3 |
+| Jakarta pakai bandara mana | **WIHH Halim Perdanakusuma**, sampai ada perintah lain. Kebetulan konsisten dengan pemilihan "bandara terdekat dari koordinat": titik pusat Jakarta lebih dekat ke Halim (11 km) daripada Soekarno-Hatta (19 km) |
+| 11 kota dari BE bisa berubah | **Jangan petakan nama kota → ICAO.** Simpan daftar stasiun + koordinat; pilih bandara terdekat dari `lat`/`lon`. Nama kota boleh berubah, koordinat tetap |
 
 ## 4. Risiko
 

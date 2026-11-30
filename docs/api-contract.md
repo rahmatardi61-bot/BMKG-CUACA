@@ -87,6 +87,7 @@ jangan dipakai untuk klaim resmi.
 | `GET /api/geo/region` | `lat`, `lon` | `{ region }` |
 | `GET /api/geo/district-weather` | `lat?`, `lon?`, `kind?` | `{ file, stations[] }` atau `{ file, station }` |
 | `GET /api/news` | — | `{ videos[], posts[], warnings[] }` |
+| `GET /api/aviation/metar` | `icao` **atau** `lat`+`lon` | `{ station, observedAt, metar }` — METAR terakhir, **sudah diurai jadi angka** (lihat §Penerbangan) |
 | `GET /api/sky/sun-times` | `lat`, `lon` | **alias lama** `weather/sun-times` — dipertahankan supaya pemanggil tidak putus |
 | `GET /api` | — | katalog endpoint (tanpa auth) |
 
@@ -163,6 +164,7 @@ Di sini sudah diratakan jadi `hours[]` dan diurutkan naik menurut `date`+`time`.
 | `marine/ports` | `maritim.bmkg.go.id/public_api/pelabuhan_list` |
 | `marine/waves` | `maritim.bmkg.go.id/public_api/overview/gelombang.json` |
 | `geo/region` | `cuaca.bmkg.go.id/api/df/v1/adm/coord` |
+| `aviation/metar` | `web-aviation.bmkg.go.id/api/v1/metar/{icao}` (host & token terpisah) |
 | `geo/district-weather` | `publik.bmkg.go.id/event/source/dwt/apiDF_Darat\|Kereta/…` |
 | `weather/amendment` | `cuaca.bmkg.go.id/api/df/v1/amandemen/coord` |
 | `weather/forecast-official` | `api.bmkg.go.id/publik/prakiraan-cuaca?adm4=` |
@@ -266,6 +268,9 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 # 3. kesetaraan perilaku: normalize + adapters vs patokan sebelum refactor
 node lib/normalize.check.js
+
+# 4. parser METAR (50 pemeriksaan dari teks METAR yang benar-benar terbit)
+node lib/metar.check.js
 ```
 
 `lib/fixtures/raw/*.json` = respons mentah BMKG yang direkam sekali.
@@ -281,6 +286,54 @@ diubah memakai `normalize*`.
 
 ---
 
+## Penerbangan (aviation)
+
+Sumber: `web-aviation.bmkg.go.id` — host **terpisah** dari `cuaca.bmkg.go.id`,
+auth sendiri (`Authorization: Bearer $AVIATION_TOKEN`, token barrier dari
+Direktorat Meteorologi Penerbangan). Rincian sumber & hasil uji:
+`docs/aviation-api.md`.
+
+### `GET /api/aviation/metar`
+
+```json
+{
+  "station": { "icao": "WIHH", "name": "Halim Perdanakusuma", "city": "DKI Jakarta",
+               "lat": -6.2697, "lon": 106.8886, "distanceKm": 11 },
+  "observedAt": "2026-11-30 08:30:00",
+  "metar": {
+    "type": "METAR", "station": "WIHH", "dayHourMin": "300830",
+    "wind": { "dirDeg": 10, "speedKt": 5, "gustKt": null, "variable": false,
+              "dirFromDeg": null, "dirToDeg": null },
+    "visibilityM": 7000, "visibilityOrMore": false, "cavok": false,
+    "weather": [], "recentWeather": [],
+    "clouds": [{ "cover": "SCT", "baseFt": 1700 }],
+    "ceilingFt": null, "tempC": 32, "dewpointC": 25, "qnhHpa": 1009,
+    "trend": "NOSIG", "category": "MVFR",
+    "raw": "METAR WIHH 300830Z 01005KT 7000 SCT017 32/25 Q1009 NOSIG="
+  },
+  "source": "web-aviation.bmkg.go.id"
+}
+```
+
+**Semua nilai di `metar` berasal dari teks `raw` itu sendiri** (dibaca
+`lib/metar.js`). Tidak ada angka tambahan, tidak ada default karangan. `raw`
+selalu ikut dikirim supaya pemanggil bisa memeriksa sendiri.
+
+Yang perlu diketahui saat memakai:
+
+| Hal | Aturan |
+|---|---|
+| `observedAt` | dari field `observed_time` upstream (UTC), **bukan** dari teks. Teks METAR hanya memuat tanggal+jam (`300830Z`), tanpa bulan/tahun |
+| `visibilityOrMore` | `true` bila teks memuat `9999` (≥10 km) atau `CAVOK`. `visibilityM` saat itu `10000` = batas bawah, bukan angka pasti |
+| `ceilingFt` | dasar awan **terendah** dari `BKN`/`OVC`/`VV`. `FEW`/`SCT` bukan ceiling → `null` |
+| `weather[]` / `recentWeather[]` | kode OPMET apa adanya (`-RA`, `TSRA`, `FU`), `recentWeather` dari `RETS`-style. Tidak diterjemahkan |
+| `trend` | `NOSIG`/`BECMG`/`TEMPO`. **Sisa teks setelah trend diabaikan** — itu prakiraan, bukan kondisi sekarang |
+| `category` | **turunan kita**, bukan kiriman BMKG. Ambang ICAO/FAA: VFR vis >8 km & ceiling >3.000 ft; MVFR 4,8–8 km atau 1.000–3.000 ft; IFR 1,6–4,8 km atau 500–1.000 ft; LIFR di bawah itu. `docs/aviation-api.md` mencatat bahwa ambang BMKG belum kita punya |
+| `metar: null` | stasiun tidak mengirim laporan. **Bukan error** — tidak ada `error`/`code`, ada `note` |
+| Stasiun | dipilih dari `icao`, atau bandara terdekat dari `lat`+`lon` (`lib/aviation-stations.js`). Koordinat, bukan nama kota — daftar kota BE bisa berubah |
+| Biaya kuota | 1 permintaan ke BMKG per panggilan. Kuota 100/menit. **Tanpa cache**, tanpa retry otomatis |
+| `icao` tidak dikenal layanan | `400 BAD_REQUEST` (bukan 404) — stasiunnya memang di luar daftar kita |
+
 ## Riwayat perubahan
 
 | Tanggal | Perubahan |
@@ -288,6 +341,9 @@ diubah memakai `normalize*`.
 | 25 Nov 2026 | 13 endpoint pertama. `visibility` → `null` (dulu `0` saat upstream kosong). `feelLike`/`uvIndex` dipindah ke `derived`. |
 | 25 Nov 2026 | `weather/amendment` + `weather/forecast-official`; `geo/district-weather` menerima `kind=kereta`. Dashboard & widget pindah memakai endpoint ini. |
 | 25 Nov 2026 | `regions/highlights` + `venues/nearby` (dari layanan BE, bukan BMKG) — sumber kartu Kota-Kota Besar dan tempat sekitar. `weather/sun-times` pindah dari `/api/sky/sun-times`; URL lama tetap hidup sebagai alias. |
+
+| 30 Nov 2026 | `aviation/metar` (pertama): data penerbangan BMKG. Host terpisah `web-aviation.bmkg.go.id`, token sendiri (`AVIATION_TOKEN`, server saja). `metar` = hasil urai `data_text`, bukan kiriman BMKG; `observedAt` = field `observed_time` upstream. |
+| 30 Nov 2026 | `coordsOf()` sekarang **menolak** `lat`/`lon` yang tidak dikirim. Sebelumnya `Number(null)` = `0`, jadi permintaan tanpa koordinat lolos sebagai titik `0,0`. |
 
 Kalau arti sebuah field berubah, **wajib** menambah baris di sini — tidak ada
 nomor versi di URL yang bisa menyelamatkan pemanggil lama.

@@ -367,8 +367,8 @@ export const cityAirportsMap: Record<string, AirportAdvisor[]> = {
     {
       id: 'commercial',
       name: 'Penerbangan Komersial',
-      title: 'Ahmad Yani Intl (WIIS) — Semarang',
-      icao: 'WIIS',
+      title: 'Jenderal Ahmad Yani (WAHS) — Semarang',
+      icao: 'WAHS',
       category: 'MVFR',
       riskScore: 55,
       riskLevel: 'Sedang',
@@ -384,7 +384,7 @@ export const cityAirportsMap: Record<string, AirportAdvisor[]> = {
         { label: 'Kategori Cuaca', value: 'MVFR — Ceiling Rendah', status: 'waspada' },
       ],
       advisories: [
-        { status: 'warning', text: 'Ceiling BKN012 di WIIS. Penerbangan visual tidak disarankan. Gunakan ILS approach dan siapkan alternate.' },
+        { status: 'warning', text: 'Ceiling BKN012. Penerbangan visual tidak disarankan. Gunakan ILS approach dan siapkan alternate.' },
         { status: 'info', text: 'Diprakirakan kondisi membaik setelah pukul 14.00 WIB seiring dissipasi lapisan awan rendah.' },
       ],
       sopSteps: [
@@ -624,7 +624,7 @@ const airportCoordinates: { cityKey: string; lat: number; lng: number; icao: str
   { cityKey: 'Yogyakarta',  lat: -7.9042,  lng: 110.0592, icao: 'WAHI', name: 'Yogyakarta International Airport (YIA)' },
   { cityKey: 'Yogyakarta',  lat: -7.7880,  lng: 110.4318, icao: 'WAHH', name: 'Adisucipto' },
   { cityKey: 'Solo',        lat: -7.5158,  lng: 110.7562, icao: 'WAHQ', name: 'Adi Sumarmo' },
-  { cityKey: 'Semarang',    lat: -6.9727,  lng: 110.3750, icao: 'WIIS', name: 'Ahmad Yani' },
+  { cityKey: 'Semarang',    lat: -6.9727,  lng: 110.3750, icao: 'WAHS', name: 'Jenderal Ahmad Yani' },
   { cityKey: 'Cilacap',     lat: -7.6385,  lng: 109.0347, icao: 'WAHL', name: 'Tunggul Wulung' },
   { cityKey: 'Malang',      lat: -7.9268,  lng: 112.7132, icao: 'WARI', name: 'Abdul Rachman Saleh' },
   { cityKey: 'Denpasar',    lat: -8.7481,  lng: 115.1671, icao: 'WADD', name: 'I Gusti Ngurah Rai' },
@@ -634,7 +634,7 @@ const airportCoordinates: { cityKey: string; lat: number; lng: number; icao: str
   { cityKey: 'Batam',       lat: 1.1212,   lng: 104.1189, icao: 'WIDD', name: 'Hang Nadim' },
   { cityKey: 'Palembang',   lat: -2.8983,  lng: 104.6999, icao: 'WIPP', name: 'Sultan Mahmud Badaruddin II' },
   { cityKey: 'Pekanbaru',   lat: 0.4608,   lng: 101.4449, icao: 'WIBB', name: 'Sultan Syarif Kasim II' },
-  { cityKey: 'Padang',      lat: -0.7854,  lng: 100.3540, icao: 'WIPT', name: 'Minangkabau' },
+  { cityKey: 'Padang',      lat: -0.7869,  lng: 100.2809, icao: 'WIEE', name: 'Minangkabau' },
   { cityKey: 'Banda Aceh',  lat: 5.5173,   lng: 95.4206,  icao: 'WITT', name: 'Sultan Iskandar Muda' },
 
   // Kalimantan, Sulawesi & Papua

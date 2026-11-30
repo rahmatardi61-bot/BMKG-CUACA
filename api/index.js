@@ -26,6 +26,7 @@ const ENDPOINTS = [
   { path: '/api/regions/highlights', query: [], returns: '{ regions[] }', live: true, note: '10 kota besar dari BE backoffice; sumber kartu Kota-Kota Besar' },
   { path: '/api/venues/nearby', query: ['lat', 'lon', 'radius?', 'limit?'], returns: '{ venues[] }', live: true, note: 'tempat dari layanan BE; images[].url sudah absolut dari BE' },
   { path: '/api/news', query: [], returns: '{ videos[], posts[], warnings[] }', live: true, note: 'WP sering 502 → bagian posts kosong + warnings' },
+  { path: '/api/aviation/metar', query: ['icao?', 'lat?', 'lon?'], returns: '{ station, observedAt, metar }', live: true, note: 'host & token terpisah (web-aviation); metar = hasil urai data_text, category = turunan kita, metar:null = stasiun belum melapor' },
 ];
 
 export default {

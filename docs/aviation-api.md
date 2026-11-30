@@ -8,9 +8,16 @@ spesifikasi sebenarnya ada di YAML di atas.
 
 ## Status di repo ini
 
-Belum ada kode. `api/` tidak punya endpoint penerbangan, `lib/upstream.js` tidak punya
-host `web-aviation`, dan `AviationAdvisorDrawer.vue` masih 100% statis
-(`src/data/aviationAdvisorData.ts`). Dokumen ini bekal sebelum menyambungkannya.
+Sudah tersambung sebagian (30 Nov 2026):
+
+| Bagian | Status |
+|---|---|
+| `lib/upstream.js` `aviationFetch()` | ada (host + Bearer dari `AVIATION_TOKEN`) |
+| `lib/aviation-stations.js` | ada — 22 stasiun + koordinat, `nearestStation()` |
+| `lib/metar.js` + `lib/metar.check.js` | ada — parser + 50 pemeriksaan dari METAR nyata |
+| `api/aviation/metar.js` | ada — `GET /api/aviation/metar?icao=…` atau `?lat=&lon=` |
+| TAF, SIGMET | **belum** (tahap 3–4 di `docs/aviation-plan.md`) |
+| Drawer penerbangan | masih statis — belum memakai endpoint di atas |
 
 ## Dasar
 

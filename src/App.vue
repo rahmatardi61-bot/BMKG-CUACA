@@ -760,7 +760,6 @@ onMounted(() => {
       <!-- Main Dashboard Grid Layout -->
       <MainDashboard 
         v-if="activeTab === 'Beranda'"
-        class="flex-grow"
         :weather-data="activeWeatherData"
         :forecasts="activeHourlyForecasts"
         :transport-statuses="activeTransportStatuses"

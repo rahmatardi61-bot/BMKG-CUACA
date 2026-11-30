@@ -87,7 +87,7 @@ export const cityAirportsMap: Record<string, AirportAdvisor[]> = {
     {
       id: 'sigmet',
       name: 'SIGMET & AIRMET',
-      title: 'FIR Jakarta — Peringatan Aktif',
+      title: 'SIGMET Aktif Indonesia',
       icao: 'WIHH',
       category: 'MVFR',
       riskScore: 62,
@@ -261,7 +261,7 @@ export const cityAirportsMap: Record<string, AirportAdvisor[]> = {
     {
       id: 'sigmet',
       name: 'SIGMET & AIRMET',
-      title: 'Abu Vulkanik — Sinabung Area',
+      title: 'SIGMET Aktif Indonesia',
       icao: 'WIMM',
       category: 'VFR',
       riskScore: 42,

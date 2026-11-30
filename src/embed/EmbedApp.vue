@@ -645,6 +645,8 @@ window.addEventListener('message', (ev: MessageEvent) => {
         :is-open="true"
         :initial-sector-id="SECTOR_AVIASI as 'commercial' | 'cargo' | 'sigmet' | 'pirep'"
         :selected-city="city"
+        :region-lat="(placeCoords ?? CITY_COORDS[city])?.lat ?? null"
+        :region-lng="(placeCoords ?? CITY_COORDS[city])?.lon ?? null"
         @close="() => {}"
       />
 

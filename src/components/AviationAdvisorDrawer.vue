@@ -20,6 +20,14 @@ const props = defineProps<{
   isOpen: boolean;
   initialSectorId?: 'commercial' | 'cargo' | 'sigmet' | 'pirep';
   selectedCity: string;
+  /**
+   * Koordinat KOTA yang dipilih (dari BE / daftar kota). Ini yang dipakai untuk
+   * memilih bandara, karena isi drawer mengikuti kota terpilih — bukan lokasi
+   * pengunjung.
+   */
+  regionLat?: number | null;
+  regionLng?: number | null;
+  /** Koordinat GPS pengunjung; hanya dipakai bila kota tidak punya koordinat. */
   userLat?: number | null;
   userLng?: number | null;
   /** true = dirender di dalam halaman (widget embed), bukan overlay penuh */
@@ -134,9 +142,15 @@ const liveStale = (v: LiveState) => v.state === 'ok' && v.ageMin != null && v.ag
 
 async function loadLive(icao: string) {
   live.value = { state: 'loading' };
-  const coords = props.userLat != null && props.userLng != null
-    ? { lat: props.userLat, lon: props.userLng }
-    : null;
+  // Urutan sumber koordinat: kota terpilih → GPS pengunjung → kode ICAO sektor.
+  // Kota dulu supaya drawer tidak menampilkan bandara dekat pengunjung saat
+  // pengunjung sedang melihat kota lain (dulu: pilih Jakarta, muncul Adisutjipto).
+  const coords =
+    props.regionLat != null && props.regionLng != null
+      ? { lat: props.regionLat, lon: props.regionLng }
+      : props.userLat != null && props.userLng != null
+        ? { lat: props.userLat, lon: props.userLng }
+        : null;
 
   try {
     const res = coords ? await api.aviationMetar(coords) : await api.aviationMetar({ icao });
@@ -234,7 +248,9 @@ watch(
       // Data live diambil sekali per buka drawer; tombol "Coba lagi" memanggil ulang.
       live.value = { state: 'idle' };
       const code = activeAdvisorSector.value?.icao ?? '';
-      if (/^[A-Z]{4}$/.test(code) || (props.userLat != null && props.userLng != null)) void loadLive(code);
+      const punyaKota = props.regionLat != null && props.regionLng != null;
+      const punyaGps = props.userLat != null && props.userLng != null;
+      if (/^[A-Z]{4}$/.test(code) || punyaKota || punyaGps) void loadLive(code);
       if (localSectors.value.some((sect) => sect.id === 'sigmet')) void loadSigmet();
     } else {
       document.body.classList.remove('drawer-open');

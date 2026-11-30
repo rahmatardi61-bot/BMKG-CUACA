@@ -568,6 +568,8 @@ onUnmounted(() => {
     :is-open="isAviationDrawerOpen"
     :initial-sector-id="activeAviationSector"
     :selected-city="selectedCity"
+    :region-lat="regionLat ?? null"
+    :region-lng="regionLon ?? null"
     :user-lat="props.userLat ?? null"
     :user-lng="props.userLng ?? null"
     @close="isAviationDrawerOpen = false"

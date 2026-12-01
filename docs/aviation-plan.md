@@ -262,6 +262,20 @@ sebelum datanya benar hanya memindahkan masalah.
 | Jakarta pakai bandara mana | **WIHH Halim Perdanakusuma**, sampai ada perintah lain. Kebetulan konsisten dengan pemilihan "bandara terdekat dari koordinat": titik pusat Jakarta lebih dekat ke Halim (11 km) daripada Soekarno-Hatta (19 km) |
 | 11 kota dari BE bisa berubah | **Jangan petakan nama kota → ICAO.** Simpan daftar stasiun + koordinat; pilih bandara terdekat dari `lat`/`lon`. Nama kota boleh berubah, koordinat tetap |
 
+## 3b. Dokumentasi yang ikut diperbarui (1 Des 2026)
+
+| Berkas | Perubahan |
+|---|---|
+| `aviation-api.md` | Spesifikasi + hasil uji + status per bagian |
+| `aviation-plan.md` | Dokumen ini: analisis, 6 tahap, keputusan produk, turunan & ambang |
+| `api-contract.md` | §Penerbangan: 4 endpoint, bentuk respons, aturan per field, riwayat |
+| `PROJECT.md` | Status data, peta berkas (`lib/`, `AviationPage.vue`), halaman `/penerbangan` |
+| `api-comparison.md` | Aviation advisor keluar dari daftar mock |
+| `widget-embed.md` | `activity-aviation` & `aviation-advisor` → live, baris sumber "Penerbangan (token server)" |
+| `README.md` (root) | Halaman `/penerbangan`, katalog 21 endpoint |
+| `ai-docs.md` + `public/ai/*.json` | Dibangun ulang: `aviation-advisor` mock → mixed, sumber "BMKG Web Aviation" |
+| `bmkg-api-mapping.xlsx` | Sheet baru **`API Penerbangan`** (60 baris); `Temuan API Resmi` No 17 diisi (dulu "menyusul"); `Audit Content Card` 2 baris → LIVE; `API Mapping` +4 endpoint; `Sample Full` +4 sample; `Official Open Data` +1 layanan |
+
 ## 4. Risiko
 
 - **Data basi lebih berbahaya daripada kosong.** METAR terbit tiap 30 menit; kalau drawer

@@ -59,14 +59,19 @@ const IX = {
   report:{click:'—',opens:'drawer form laporan (langsung terbuka)',chain:['render langsung']},
 };
 
-const SOURCE = {'nearby-places':'MOCOMM + BMKG', 'major-cities':'MOCOMM', around:'MOCOMM + BMKG'};
+const SOURCE = {
+  'nearby-places':'MOCOMM + BMKG', 'major-cities':'MOCOMM', around:'MOCOMM + BMKG',
+  'aviation-advisor':'BMKG Web Aviation', 'activity-aviation':'BMKG Web Aviation + BMKG',
+};
 
-// status sama dengan sheet "Audit Card + Screenshot" (11 live / 9 mixed / 5 mock).
+// status sama dengan sheet "Audit Card + Screenshot" (11 live / 10 mixed / 4 mock).
 // Katalog runtime hanya tahu live|mock, jadi peta ini yang dipakai dokumen.
+// 1 Des 2026: aviation-advisor pindah mock → mixed (METAR/TAF/SIGMET live dari
+// web-aviation.bmkg.go.id; sektor PIREP + SOP/kontak tetap statis).
 const STATUS = {
   live: ['search','nearby-places','alerts','current','current-detail','forecast','satellite','marine','earthquake-params','port-tide','wave'],
-  mixed: ['major-cities','earthquake','activity-comfort','activity-land','activity-coastal','activity-shipping','activity-aviation','land-activity','around'],
-  mock: ['activity-air','transport','maritime-advisor','aviation-advisor','report'],
+  mixed: ['major-cities','earthquake','activity-comfort','activity-land','activity-coastal','activity-shipping','activity-aviation','aviation-advisor','land-activity','around'],
+  mock: ['activity-air','transport','maritime-advisor','report'],
 };
 
 // ambil katalog widget dari api/widget-catalog.js (satu sumber dengan runtime)

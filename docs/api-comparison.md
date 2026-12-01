@@ -38,8 +38,13 @@ Yang **masih mock/estimasi** beserta alasannya: kualitas udara/ISPU (tidak ada s
 `ispu.bmkg.go.id` & `ispu.menlhk.go.id` tidak merespons, `api.bmkg.go.id/publik/ispu` 404),
 `comfortIndex.tempText`, daftar POI AroundActivity & LocationSearch (memang konten kurasi),
 layer angin/cuaca + mode pelabuhan di peta maritim (tidak ada endpoint bulk — 232/294 request),
-Aviation advisor, sisa `maritimeAdvisorData`, `MajorCitiesCarousel`, dan `mockData.ts`
-(kini murni fallback saat API gagal).
+sisa `maritimeAdvisorData`, `MajorCitiesCarousel`, dan `mockData.ts` (kini murni fallback
+saat API gagal).
+
+**Aviation advisor sudah TIDAK lagi termasuk mock** (1 Des 2026). METAR, SPECI, TAF, dan
+SIGMET diambil dari `web-aviation.bmkg.go.id` (token barrier). Yang tetap statis di dalam
+drawer hanya: sektor **PIREP** (BMKG tidak punya endpoint-nya) serta SOP checklist &
+kontak darurat (panduan, bukan data cuaca). Rincian: `aviation-api.md`.
 
 ## Prioritas implementasi yang disarankan
 

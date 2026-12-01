@@ -28,14 +28,14 @@ dipakai / belum dipakai / tersedia versi resminya.
 | `deploy-vercel-embed.md` | Checklist deploy embed ke Vercel: env Keycloak, `api/` vs `lib/`, `curl` verifikasi, tabel gejala gagal | Deploy alternatif (Vercel) |
 | `api-comparison.md` | Komparasi API original vs redesign vs resmi + status implementasi + daftar wajib-proxy | Mulai kerja / review backlog |
 | `api-reference.md` | Referensi teknis endpoint BMKG (internal scraped + resmi open data) + model auth/proxy | Debugging sumber data |
-| `aviation-plan.md` | Rencana implementasi data penerbangan live: analisis sektor yang bisa/tidak bisa diberi data nyata, peta ICAO 11 kota, FIR, 6 tahap kerja, 5 keputusan yang menunggu | Sebelum menulis kode penerbangan |
+| `aviation-plan.md` | Catatan implementasi penerbangan live: sektor yang bisa/tidak bisa diberi data nyata, peta ICAO 11 kota + FIR, 6 tahap (semua ✅), keputusan produk (Jakarta=WIHH, Yogyakarta=WAHH), turunan skor risiko, batas 100 km | Sebelum mengubah perilaku penerbangan |
 | `aviation-api.md` | API penerbangan BMKG (`web-aviation.bmkg.go.id`): 10 endpoint METAR/SPECI/TAF/SIGMET, auth Bearer token barrier, parameter, bentuk respons (`data_text` = OPMET mentah), kuota & CORS | Kerja di widget/drawer penerbangan |
 | `satellite-himawari.md` | Citra Himawari: Tile API `satellite.bmkg.go.id` (CORS `*`, TMS, 18 frame) + gambar statis `inderaja` (tanpa CORS → `<img>`) + endpoint mati/stale | Integrasi peta satelit |
 | `signature-dwt.md` | Signature DWT: Cloudflare memblokir scraping; backend ArcGIS terbuka; nowcasting & forecast terbukti kosong → toast "Data terkini tidak tersedia" | Kerja di `geo/district-weather` |
 | `embed-examples.md` | Empat repo contoh **berdiri sendiri** (vanilla/Vue/React/Angular) di `../bmkg-embed-examples` | Membuktikan embed tidak terikat framework |
 | `team-notes.md` | Keputusan penyesuaian satuan (§1), endpoint tanpa slot UI (§2), temuan teknis (§3), **smoke test checklist** (§4) | Diskusi tim / QA manual |
 | `pages-original.md` | Peta route & section→API web original | Meniru perilaku UI original |
-| `bmkg-api-mapping.xlsx` | **SATU file xlsx, 9 sheet**: `API Mapping`, `Temuan API Resmi`, `Audit Content Card` (**per kartu: live/mock/estimasi + sumber**), `Audit Card + Screenshot`, `Web`/`Mobile`, `Official Open Data`, `Sample Full` (respons utuh, dipecah per 30rb char = batas sel Excel), `Ringkasan` | Presentasi/rapat tim |
+| `bmkg-api-mapping.xlsx` | **SATU file xlsx, 10 sheet**: `API Mapping`, `Temuan API Resmi`, `Audit Content Card` (**per kartu: live/mock/estimasi + sumber**), `Audit Card + Screenshot`, `API Penerbangan` (**baru**: 6 endpoint Web Aviation, 13 temuan uji, 22 stasiun, ambang turunan), `Web`/`Mobile`, `Official Open Data`, `Sample Full` (respons utuh, dipecah per 30rb char = batas sel Excel), `Ringkasan` | Presentasi/rapat tim |
 | `scrapping_cuaca-bmkg-go-id/` | Data: baseline JSON, screenshot, teks UI, report + tooling Playwright (`capture/probe/api_probe/diff.mjs`) | Butuh data mentah / re-scrape |
 | `artifacts/` | Proposal (docx/pdf), `comparison.html`, screenshot, aset asli, + `scripts/` pembuatnya (`build_ai_docs.mjs` di sini) | Presentasi/rapat, regenerate artefak |
 

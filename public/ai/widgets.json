@@ -510,10 +510,10 @@
     {
       "id": "activity-aviation",
       "title": "Aktivitas Penerbangan",
-      "sumber": "BMKG",
+      "sumber": "BMKG Web Aviation + BMKG",
       "status": "mixed",
       "needsCity": true,
-      "mockPart": "narasi saran dihitung sendiri",
+      "mockPart": "narasi dihitung dari METAR (bukan kiriman BMKG)",
       "region": "sidebar",
       "embed": {
         "script": "<script src=\"https://<host>/embed.js\" defer></script>",
@@ -666,10 +666,10 @@
     {
       "id": "aviation-advisor",
       "title": "Saran Penerbangan",
-      "sumber": "BMKG",
-      "status": "mock",
+      "sumber": "BMKG Web Aviation",
+      "status": "mixed",
       "needsCity": true,
-      "mockPart": "sektor default commercial, tidak bisa dipilih pemasang",
+      "mockPart": "sektor PIREP & SOP/kontak statis; sektor default commercial tidak bisa dipilih pemasang",
       "region": "overlay",
       "embed": {
         "script": "<script src=\"https://<host>/embed.js\" defer></script>",

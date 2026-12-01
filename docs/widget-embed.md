@@ -267,12 +267,12 @@ daftar hasil (maks 256 px, bisa di-scroll) langsung terlihat. Urutan yang sama d
 | `activity-land` | Aktivitas Darat | `&city=` | `WeatherActivity section="land"` | ➖ narasi dihitung sendiri |
 | `activity-coastal` | Aktivitas Pesisir & Laut | `&city=` | `WeatherActivity section="coastal"` | ➖ idem |
 | `activity-shipping` | Aktivitas Pelayaran | `&city=` | `WeatherActivity section="shipping"` | ➖ idem |
-| `activity-aviation` | Aktivitas Penerbangan | `&city=` | `WeatherActivity section="aviation"` | ➖ idem |
+| `activity-aviation` | Aktivitas Penerbangan | `&city=` | `WeatherActivity section="aviation"` | ✅ METAR + SPECI bandara terdekat |
 | `transport` | Transportasi & Rute | `&city=` | `TransportWeather :statuses` (`transportStatusesMap`) | ✅ **selalu** MOCK |
 | `port-tide` | Pasang Surut Pelabuhan | `&city=` | Open Data `getNearestPelabuhan()` → `PortTideCard` | ❌ (upstream down → pesan jujur) |
 | `wave` | Radar Tinggi Gelombang | `&city=` | `WaveRadarMap` (zona live BMKG) | ❌ |
 | `maritime-advisor` | Saran Maritim | `&city=&sector=` | `MaritimeAdvisorDrawer` (inline) | ➖ sektor default `shipping` |
-| `aviation-advisor` | Saran Penerbangan | `&city=&sector=` | `AviationAdvisorDrawer` (inline) | ➖ sektor default `commercial` |
+| `aviation-advisor` | Saran Penerbangan | `&city=&sector=` | `AviationAdvisorDrawer` (inline) | ✅ METAR+TAF+SIGMET live; PIREP statis (berlabel) |
 | `land-activity` | Aktivitas Darat & Rute | `&city=&destLat=&destLng=` | `LandBasedActivities` (inline) | ➖ tujuan contoh |
 | `around` | Detail Aktivitas Sekitar | `&city=` | `AroundActivityDrawer` (inline) | ➖ satu aktivitas contoh |
 | `report` | Lapor Cuaca | `&city=` | `EmbedWeatherReport` + `useWeatherReport` | ➖ laporan tidak dikirim |
@@ -430,6 +430,7 @@ Angka ini juga tampil di halaman `/widgets` supaya bisa dipakai sebagai bahan di
 | Tile & gambar (tanpa CORS) | `satellite.bmkg.go.id`, `inderaja.bmkg.go.id` | Satelit = tile JSON (CORS `*`). inderaja tanpa CORS → hanya lewat `<img>`, tidak bisa dibaca sebagai data | satelit |
 | Scraping halaman publik | `www.bmkg.go.id`, situs berita | Tidak ada API resmi; rapuh — struktur halaman bisa berubah tanpa pemberitahuan | berita, gempa (TEWS) |
 | Data contoh (MOCK) | `src/data/mockData.ts` | Nilai dihitung sendiri/dari data contoh; widget SELALU berlabel MOCK | kualitas udara, transportasi |
+| Penerbangan (token server) | `web-aviation.bmkg.go.id` | Host terpisah, `Authorization: Bearer $AVIATION_TOKEN` yang **hanya** ada di server; kuota 100 req/menit | METAR/SPECI/TAF (kartu + drawer), SIGMET, halaman `/penerbangan` |
 
 Konsekuensi: perubahan kecil di sisi BMKG (header, struktur halaman, CORS) bisa mematikan
 widget tanpa peringatan.

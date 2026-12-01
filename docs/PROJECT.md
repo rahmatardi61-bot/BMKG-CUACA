@@ -2,12 +2,17 @@
 
 Redesign website BMKG sebagai **Single Page Application (SPA)**. Stack: **Vue 3 (`<script setup>`) + TypeScript + Vite + Tailwind CSS + lucide-vue-next + Leaflet**.
 
-> **Status data (per 25 Nov 2026)**: dashboard dan 25 widget **memakai API BMKG
+> **Status data (per 1 Des 2026)**: dashboard dan 25 widget **memakai API BMKG
 > sungguhan** lewat gateway sendiri (`/api/*`, lihat `api-contract.md`). Yang masih
 > mock hanya bagian yang BMKG tidak punya sumbernya — kualitas udara/ISPU, sebagian
-> `comfortIndex`, daftar POI kurasi, Layer angin peta maritim, Aviation advisor.
+> `comfortIndex`, daftar POI kurasi, layer angin peta maritim, dan **sektor PIREP**
+> pada drawer penerbangan.
 > Rincian per kartu: sheet `Audit Content Card` di `bmkg-api-mapping.xlsx`.
 > Catatan lama di bawah ("semua data MOCK") sudah **tidak berlaku**.
+>
+> **Penerbangan sudah live** (1 Des 2026): METAR, SPECI, TAF, dan SIGMET resmi dari
+> `web-aviation.bmkg.go.id` — sumber, aturan, dan hasil uji di `aviation-api.md`;
+> urutan pengerjaan di `aviation-plan.md`. Ada juga halaman `/penerbangan` (22 bandara).
 
 ---
 
@@ -49,6 +54,12 @@ src/
 │   ├── MainDashboard.vue         # layout dashboard 3 kolom (tab Beranda)
 │   ├── WidgetsPage.vue           # /widgets — dokumen + kode sematkan + preview (login)
 │   ├── AviationPage.vue          # /penerbangan — 22 bandara: METAR, TAF, SIGMET (login)
+
+lib/                              # dipakai server (api/) DAN browser
+├── metar.js / taf.js / sigmet.js # parser teks OPMET BMKG & penyaring SIGMET
+├── aviation-derive.js            # METAR → kartu parameter, kategori, skor risiko
+├── aviation-stations.js          # 22 stasiun + koordinat, batas 100 km
+└── *.check.js                    # uji tanpa jaringan (metar, taf, sigmet, stations)
 │   ├── ApiDocsPage.vue           # /api-docs — dokumentasi gateway (login)
 │   ├── ComparePage.vue           # /compare — desain lama vs baru (login)
 │   ├── LoginPage.vue / LoginView.vue

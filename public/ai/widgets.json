@@ -669,7 +669,7 @@
       "sumber": "BMKG Web Aviation",
       "status": "mixed",
       "needsCity": true,
-      "mockPart": "SOP/kontak = panduan (bukan data cuaca); sektor PIREP tanpa sumber BMKG",
+      "mockPart": "hanya SOP/kontak = panduan (bukan data cuaca)",
       "region": "overlay",
       "embed": {
         "script": "<script src=\"https://<host>/embed.js\" defer></script>",

@@ -43,8 +43,8 @@ saat API gagal).
 
 **Aviation advisor sudah TIDAK lagi termasuk mock** (1 Des 2026). METAR, SPECI, TAF, dan
 SIGMET diambil dari `web-aviation.bmkg.go.id` (token barrier). Yang tetap statis di dalam
-drawer hanya: sektor **PIREP** (BMKG tidak punya endpoint-nya) serta SOP checklist &
-kontak darurat (panduan, bukan data cuaca). Rincian: `aviation-api.md`.
+drawer hanya: SOP checklist & kontak darurat (panduan, bukan data cuaca). Sektor PIREP
+dihapus (1 Des 2026) karena BMKG tidak menerbitkan laporan pilot lewat API. Rincian: `aviation-api.md`.
 
 ## Prioritas implementasi yang disarankan
 

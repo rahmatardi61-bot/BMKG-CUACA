@@ -5,8 +5,7 @@ Redesign website BMKG sebagai **Single Page Application (SPA)**. Stack: **Vue 3 
 > **Status data (per 1 Des 2026)**: dashboard dan 25 widget **memakai API BMKG
 > sungguhan** lewat gateway sendiri (`/api/*`, lihat `api-contract.md`). Yang masih
 > mock hanya bagian yang BMKG tidak punya sumbernya — kualitas udara/ISPU, sebagian
-> `comfortIndex`, daftar POI kurasi, layer angin peta maritim, dan **sektor PIREP**
-> pada drawer penerbangan.
+> `comfortIndex`, daftar POI kurasi, dan layer angin peta maritim.
 > Rincian per kartu: sheet `Audit Content Card` di `bmkg-api-mapping.xlsx`.
 > Catatan lama di bawah ("semua data MOCK") sudah **tidak berlaku**.
 >

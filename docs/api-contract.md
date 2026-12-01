@@ -424,8 +424,8 @@ Yang perlu diketahui saat memakai:
 **Pemakai:** `AviationAdvisorDrawer.vue`. Sektor `commercial` & `cargo` memakai angka
 METAR (parameter, kategori, skor risiko, deskripsi, dan daftar "Status Cuaca" — semuanya
 turunan dari satu laporan), ditambah baris **prakiraan** dari TAF. Bila TAF gagal, METAR
-tetap tampil (prakiraan opsional). Sektor `sigmet` & `pirep` masih statis dan **diberi label
-"data contoh"** di UI sampai tahap SIGMET/TAF dikerjakan. Bila METAR tidak tersedia,
+tetap tampil (prakiraan opsional). Sektor `sigmet` sekarang live; sektor `pirep` **dihapus** karena tidak ada sumbernya.
+Yang statis hanya SOP checklist & kontak darurat (panduan, `src/data/aviationGuidance.ts`). Bila METAR tidak tersedia,
 drawer menampilkan alasan + tombol coba lagi, dan menyatakan angka di bawahnya contoh.
 
 ## Riwayat perubahan

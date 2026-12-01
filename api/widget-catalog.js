@@ -51,7 +51,7 @@ const WIDGETS = [
 { id: 'port-tide', name: 'Pasang Surut Pelabuhan', needsCity: true, live: true, mock: null },
 { id: 'wave', name: 'Radar Tinggi Gelombang', needsCity: true, live: true, mock: null },
 { id: 'maritime-advisor', name: 'Saran Maritim', needsCity: true, live: true, mock: 'sektor default shipping, tidak bisa dipilih pemasang' },
-{ id: 'aviation-advisor', name: 'Saran Penerbangan', needsCity: true, live: true, mock: 'SOP/kontak = panduan (bukan data cuaca); sektor PIREP tanpa sumber BMKG' },
+{ id: 'aviation-advisor', name: 'Saran Penerbangan', needsCity: true, live: true, mock: 'hanya SOP/kontak = panduan (bukan data cuaca)' },
 { id: 'land-activity', name: 'Aktivitas Darat & Rute', needsCity: true, live: false, mock: 'tujuan perjalanan masih contoh' },
 { id: 'around', name: 'Detail Aktivitas Sekitar', needsCity: true, live: true, mock: 'fasilitas & analisis kunjungan belum ada endpoint' },
 { id: 'report', name: 'Lapor Cuaca', needsCity: true, live: false, mock: 'laporan tidak dikirim ke server' }

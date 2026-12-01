@@ -272,7 +272,7 @@ daftar hasil (maks 256 px, bisa di-scroll) langsung terlihat. Urutan yang sama d
 | `port-tide` | Pasang Surut Pelabuhan | `&city=` | Open Data `getNearestPelabuhan()` → `PortTideCard` | ❌ (upstream down → pesan jujur) |
 | `wave` | Radar Tinggi Gelombang | `&city=` | `WaveRadarMap` (zona live BMKG) | ❌ |
 | `maritime-advisor` | Saran Maritim | `&city=&sector=` | `MaritimeAdvisorDrawer` (inline) | ➖ sektor default `shipping` |
-| `aviation-advisor` | Saran Penerbangan | `&city=&sector=` | `AviationAdvisorDrawer` (inline) | ✅ METAR+TAF+SIGMET live; PIREP statis (berlabel) |
+| `aviation-advisor` | Saran Penerbangan | `&city=&sector=` | `AviationAdvisorDrawer` (inline) | ✅ METAR+TAF+SIGMET live; PIREP dihapus, SOP/kontak = panduan |
 | `land-activity` | Aktivitas Darat & Rute | `&city=&destLat=&destLng=` | `LandBasedActivities` (inline) | ➖ tujuan contoh |
 | `around` | Detail Aktivitas Sekitar | `&city=` | `AroundActivityDrawer` (inline) | ➖ satu aktivitas contoh |
 | `report` | Lapor Cuaca | `&city=` | `EmbedWeatherReport` + `useWeatherReport` | ➖ laporan tidak dikirim |

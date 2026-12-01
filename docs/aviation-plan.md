@@ -12,7 +12,7 @@ Drawer `aviation-advisor` punya 4 jenis sektor. Sumber datanya:
 | `commercial` (11 kota) | visibilitas, angin, ceiling, kategori VFR/MVFR/IFR/LIFR, suhu/embun, QNH | **Ya, hampir seluruhnya** | METAR + TAF |
 | `sigmet` (Jakarta, Medan) | "SIGMET WS-JKT aktif SEV TURB FL180–FL380", "AIRMET IFR" | **Sebagian** | SIGMET ada; **AIRMET tidak ada di API** |
 | `cargo` (Batam) | sama seperti commercial | Ya, datanya sama | METAR (tidak ada info kargo) |
-| `pirep` (Surabaya) | "Wind shear dilaporkan PIREP di short final RWY 25L" | **Tidak** | Tidak ada endpoint PIREP |
+| `pirep` (Surabaya) | "Wind shear dilaporkan PIREP di short final RWY 25L" | **Tidak** | Tidak ada endpoint PIREP → **sektor dihapus** |
 
 Artinya: **2 dari 4 sektor bisa diberi data nyata**, 1 setengah, 1 tidak bisa sama sekali.
 
@@ -111,7 +111,7 @@ Selesai: `lib/aviation-derive.js` (+ 22 pemeriksaan di `lib/metar.check.js`),
 - Sektor `commercial`/`cargo`: 6 kartu parameter, kategori, skor risiko, deskripsi, dan
   "Status Cuaca" semuanya dari METAR. Teks karangan (`TEMPO TS 1300-1700Z`, angka runway)
   tidak lagi tampil di sektor ini.
-- Sektor `sigmet`/`pirep`: diberi label **"data contoh"** (menunggu tahap 3–4).
+- Sektor `sigmet`/`pirep`: dulu berlabel "data contoh" (sejak tahap 3–4: SIGMET live, PIREP dihapus).
 - Banner menampilkan stasiun, jam WIB, jam UTC, umur laporan; kuning bila > 90 menit.
 - Gagal/ kosong → alasan + tombol "Coba lagi", dan dinyatakan angka di bawah = contoh.
 - Jakarta kini WIHH (Halim) di data statis juga, bukan hanya di pemilihan otomatis.
@@ -147,7 +147,7 @@ dibuang. Tanpa penyaring ini, 57 dari 66 bulletin akan tampil sebagai "peringata
 
 Sektor SIGMET kini: banner jumlah aktif per FIR + waktu pemeriksaan + jumlah yang dibuang;
 kartu per FIR; daftar bulletin berisi fenomena, level, masa berlaku, dan teks resminya.
-Label "data contoh" tinggal untuk sektor `pirep` saja.
+Label "data contoh" tidak dipakai lagi: PIREP dihapus (1 Des 2026).
 
 **Belum:** sektor SIGMET hanya ada di data statis untuk 2 kota (Jakarta, Medan). SIGMET itu
 per-FIR, jadi kota lain seharusnya juga bisa melihatnya — perlu sektor SIGMET untuk semua
@@ -240,7 +240,7 @@ yang menyebut bandara terdekat + jaraknya; kartu ringkas jatuh ke cuaca kota den
 keterangan. 11 kota BE diuji semua dalam jangkauan (5–24 km).
 
 Penanda dev (API BOX MARKER) diperbarui: `aviation-advisor` kini **campuran** (METAR/TAF/
-SIGMET live; PIREP + SOP/kontak statis), kartu `weather-activity` mencantumkan METAR/TAF,
+SIGMET live), kartu `weather-activity` mencantumkan METAR/TAF,
 dan halaman `/penerbangan` punya penanda sendiri. Empat definisi API baru:
 `aviation-summary`, `aviation-metar`, `aviation-taf`, `aviation-sigmet`.
 
@@ -257,7 +257,7 @@ sebelum datanya benar hanya memindahkan masalah.
 |---|---|
 | Data mock | **Dihapus sebisa mungkin.** Yang tampil harus berasal dari respons API. Nilai turunan (kategori, riskScore) tetap boleh ada tapi wajib ditandai turunan |
 | Ambang VFR/MVFR/IFR/LIFR | Pakai ambang ICAO/FAA (vis >8 km & ceiling >3.000 ft untuk VFR) karena rujukan BMKG belum ada. **Dicatat sebagai pilihan kita** di `docs/api-contract.md` §Penerbangan, gampang diganti kalau BMKG memberi ambangnya |
-| Sektor `pirep` | Tidak ada sumber. Belum dihapus — tahap 3/4 akan diberi label "tidak tersedia" |
+| Sektor `pirep` | **Dihapus** (1 Des 2026) — BMKG tidak menerbitkan laporan pilot lewat API |
 | Nama "SIGMET & AIRMET" | AIRMET tidak ada di API. Tetap akan ditandai saat tahap 3 |
 | Jakarta pakai bandara mana | **WIHH Halim Perdanakusuma**, sampai ada perintah lain. Kebetulan konsisten dengan pemilihan "bandara terdekat dari koordinat": titik pusat Jakarta lebih dekat ke Halim (11 km) daripada Soekarno-Hatta (19 km) |
 | 11 kota dari BE bisa berubah | **Jangan petakan nama kota → ICAO.** Simpan daftar stasiun + koordinat; pilih bandara terdekat dari `lat`/`lon`. Nama kota boleh berubah, koordinat tetap |

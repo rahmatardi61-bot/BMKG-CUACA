@@ -79,8 +79,8 @@ dipakai / belum dipakai / tersedia versi resminya.
 - 🔴 **Masih mock/estimasi, dan sebabnya**: kualitas udara/ISPU (BMKG tidak punya sumbernya;
   badge UI sudah "ESTIMASI" — widget `air-quality` sudah **dihapus** dari katalog, kartunya
   tidak dirender di dashboard), `comfortIndex.tempText`, layer angin & mode pelabuhan peta
-  maritim (tanpa endpoint bulk), `mockData.ts` (fallback), dan sektor **PIREP** di drawer
-  penerbangan (METAR/SPECI/TAF/SIGMET sudah live; PIREP belum punya sumber).
+  maritim (tanpa endpoint bulk) dan `mockData.ts` (fallback).
+  penerbangan sudah tidak ada: PIREP dihapus, SOP/kontak = panduan.
 - ⏸️ **Tidak dipasang**: `WaveRadarMap` (duplikat peta maritim), `WeatherRadarMap`
   (blok komentari di dashboard), widget `radar` & `air-quality` (dihapus dari katalog
   `dae95a2`; penggantinya `earthquake-params` + `nearby-places` sehingga tetap 25).

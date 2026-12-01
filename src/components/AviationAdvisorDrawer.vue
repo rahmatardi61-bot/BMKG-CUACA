@@ -9,17 +9,14 @@ import {
   ArrowUpRight,
   Plane,
   Radio,
-  FileText,
 } from 'lucide-vue-next';
-import {
-  UNSOURCED_SECTORS, contactsFor, sopFor,
-} from '../data/aviationGuidance';
+import { contactsFor, sopFor } from '../data/aviationGuidance';
 import { api } from '../services/bmkg/api';
 import { ageMinutes, deriveAviation, describeTaf, timeWib, timeWibDay } from '../../lib/aviation-derive.js';
 
 const props = defineProps<{
   isOpen: boolean;
-  initialSectorId?: 'commercial' | 'sigmet' | 'pirep';
+  initialSectorId?: 'commercial' | 'sigmet';
   selectedCity: string;
   /**
    * Koordinat KOTA yang dipilih (dari BE / daftar kota). Ini yang dipakai untuk
@@ -42,7 +39,7 @@ const emit = defineEmits<{
 /** Sektor yang ditampilkan drawer. Isinya dibangun saat drawer dibuka:
  *  kerangka dari kode, angka dari METAR/TAF/SIGMET. Bukan lagi daftar statis. */
 type Sector = {
-  id: 'commercial' | 'sigmet' | 'pirep';
+  id: 'commercial' | 'sigmet';
   name: string;
   title: string;
   icao: string;
@@ -77,13 +74,6 @@ const SECTOR_STYLE: Record<Sector['id'], Pick<Sector, 'name' | 'riskColor' | 'gl
     textColor: 'text-amber-600 dark:text-amber-400',
     bgGradient: 'from-amber-600/5 via-orange-600/5 to-transparent',
   },
-  pirep: {
-    name: 'Laporan Pilot (PIREP)',
-    riskColor: 'from-slate-400 to-slate-500',
-    glowColor: 'border-slate-400/35 dark:border-slate-500/30',
-    textColor: 'text-slate-500 dark:text-slate-400',
-    bgGradient: 'from-slate-500/5 to-transparent',
-  },
 };
 
 /**
@@ -107,18 +97,15 @@ function buildSectors(icao: string, stationName: string): Sector[] {
     emergencyContacts: contactsFor(icao),
   });
 
-  return [
-    base('commercial'),
-    base('sigmet'),
-    base('pirep'),
-  ];
+  return [base('commercial'), base('sigmet')];
 }
 
 const activeSectorTab = ref<'status' | 'sop' | 'emergency' | 'rekomendasi'>('status');
 
 // ── METAR live (api/aviation/metar) ─────────────────────────────────────────
-// Sektor yang angkanya berasal dari METAR (komersial & kargo). SIGMET punya
-// sumbernya sendiri; PIREP tidak punya sumber sama sekali (lihat aviationGuidance).
+// Sektor komersial memakai angka METAR; SIGMET punya sumbernya sendiri.
+// CATATAN: sektor PIREP dihapus (1 Des 2026) — BMKG tidak menerbitkan laporan
+// pilot lewat API, jadi tidak ada yang bisa ditampilkan.
 const LIVE_SECTORS = new Set(['commercial']);
 
 type LiveState =
@@ -305,19 +292,6 @@ async function loadLive(icao: string) {
     // supaya filternya memakai FIR yang benar.
     applySigmet();
 
-    // Sektor tanpa sumber (PIREP): jangan biarkan tampak seperti laporan kosong.
-    for (const sect of localSectors.value) {
-      if (UNSOURCED_SECTORS.has(sect.id)) {
-        sect.categoryLabel = 'Tidak ada sumber';
-        sect.parameters = [];
-        sect.advisories = [{
-          status: 'warning',
-          text: 'BMKG tidak menerbitkan laporan PIREP lewat API. Bagian ini tidak diisi data apa pun — sengaja dikosongkan, bukan disamarkan.',
-        }];
-        sect.description = 'Laporan pilot (PIREP) tidak tersedia dari sumber resmi.';
-      }
-    }
-
     // Prakiraan (TAF) — opsional: kalau gagal, data METAR tetap dipakai.
     tafInfo.value = null;
     try {
@@ -387,7 +361,6 @@ const getSectorIcon = (id: string) => {
   switch (id) {
     case 'commercial': return Plane;
     case 'sigmet':     return Radio;
-    case 'pirep':      return FileText;
     default:           return Plane;
   }
 };
@@ -397,7 +370,6 @@ const getSectorLabel = (id: string) => {
     case 'commercial': return 'Komersial';
     case 'cargo':      return 'Kargo';
     case 'sigmet':     return 'SIGMET';
-    case 'pirep':      return 'PIREP';
     default:           return id;
   }
 };
@@ -460,10 +432,6 @@ const getPulseClass = (status: string) => {
                 <div class="text-left min-w-0 flex-grow">
                   <span class="text-[8.5px] font-black uppercase tracking-[0.18em] text-indigo-500 dark:text-indigo-400 block">
                     {{ activeAdvisorSector.name }}
-                    <span
-                      v-if="UNSOURCED_SECTORS.has(activeAdvisorSector.id)"
-                      class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-[7.5px] align-middle"
-                    >tanpa sumber</span>
                   </span>
                   <h3 class="text-[13px] font-black text-slate-800 dark:text-white leading-snug mt-0.5 tracking-tight">
                     {{ sectorTitle }}

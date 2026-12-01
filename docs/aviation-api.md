@@ -16,7 +16,7 @@ Sudah tersambung seluruhnya (30 Nov – 1 Des 2026):
 | `lib/aviation-stations.js` | ada — 22 stasiun + koordinat, `nearestStation()`, batas 100 km |
 | `lib/metar.js` · `lib/taf.js` · `lib/sigmet.js` | ada — parser teks OPMET + penyaring SIGMET, semua ber-`*.check.js` |
 | `api/aviation/{metar,taf,sigmet,summary}.js` | ada — 4 endpoint gateway |
-| Drawer penerbangan | **live** — METAR+SPECI (parameter, kategori, skor), TAF (prakiraan), SIGMET; PIREP masih statis & berlabel |
+| Drawer penerbangan | **live** — METAR+SPECI (parameter, kategori, skor), TAF (prakiraan), SIGMET. Selebihnya hanya panduan (SOP/kontak), bukan data |
 | Halaman `/penerbangan` | ada — 22 bandara (1 permintaan upstream) |
 
 ## Dasar

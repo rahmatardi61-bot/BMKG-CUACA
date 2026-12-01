@@ -184,9 +184,8 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     parts: [
       { type: 'live', label: 'Sektor komersial & kargo: METAR (parameter, kategori, skor risiko)' },
       { type: 'live', label: 'Prakiraan: TAF (TEMPO/BECMG/FM, PROB30/40)' },
-      { type: 'live', label: 'Sektor SIGMET: bulletin yang berlaku per FIR (pembatalan disaring)' },
-      { type: 'mock', label: 'Sektor PIREP: BMKG tidak punya endpoint PIREP → diberi label "data contoh"' },
-      { type: 'mock', label: 'SOP checklist & kontak darurat: panduan statis (bukan data cuaca)' },
+      { type: 'live', label: 'Sektor SIGMET: bulletin yang berlaku, disaring per FIR bandara' },
+      { type: 'mock', label: 'SOP checklist & kontak darurat: panduan, bukan data cuaca (nomor belum diverifikasi)' },
     ],
     note: 'Kategori VFR/MVFR/IFR/LIFR & skor risiko = turunan kita, bukan kategori resmi BMKG.',
   },

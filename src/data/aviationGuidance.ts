@@ -12,24 +12,10 @@
 // narahubung BMKG. Jangan menambah nomor baru tanpa sumber. Kalau nanti daftar
 // resmi diterbitkan BMKG, ganti seluruh `CONTACTS` dengan sumber itu.
 //
-// Sektor yang benar-benar tidak punya sumber (PIREP) tidak didaftarkan di sini —
-// lihat `UNSOURCED_SECTORS` untuk cara UI menandainya.
+// Sektor PIREP sudah dihapus dari UI (1 Des 2026): BMKG tidak menerbitkan laporan
+// pilot lewat API, jadi tidak ada yang bisa ditampilkan. SOP di bawah tetap
+// menyebut PIREP karena itu istilah prosedur, bukan data yang kita ambil.
 // ═══════════════════════════════════════════════════════════════════════════
-
-/** Sektor yang tidak punya sumber BMKG sama sekali. Jangan diisi angka. */
-export const UNSOURCED_SECTORS = new Set(['pirep']);
-
-/**
- * Perkiraan FIR dari koordinat. Indonesia hanya punya dua FIR:
- * WIIF (Jakarta — Jawa, Sumatera, Kalimantan) dan WAAF (Ujung Pandang —
- * Sulawesi, Bali/Nusa Tenggara, Maluku, Papua).
- * ponytail: batasnya didekati dengan garis bujur 116° BT + Sulawesi Selatan;
- * cukup untuk memilih FIR, bukan untuk navigasi. Ganti kalau BMKG memberi batas resmi.
- * @returns {'WIIF'|'WAAF'}
- */
-export function firForCoords(lon: number): 'WIIF' | 'WAAF' {
-  return Number(lon) >= 116 ? 'WAAF' : 'WIIF';
-}
 
 /** SOP umum — berlaku di bandara mana pun. Ditampilkan apa adanya. */
 export const SOP_COMMON = [

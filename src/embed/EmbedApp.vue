@@ -255,8 +255,8 @@ async function loadData() {
 // Di embed belum ada jalur untuk mengoper pilihan itu, jadi dipakai default
 // paling wajar. Nanti bisa ditambah `?sector=` / `?dest=` tanpa ubah kontrak.
 const SECTOR_MARITIM = params.get('sector') || 'shipping';
-// Sektor yang masih ada: commercial | sigmet | pirep. 'cargo' sudah tidak dibuat
-// (tidak ada data kargo di BMKG); nilai lama di URL diabaikan, bukan error.
+// Sektor yang tersedia: commercial | sigmet. 'cargo' dan 'pirep' sudah dihapus
+// (tidak ada datanya di BMKG); nilai lama di URL diabaikan, bukan error.
 const SECTOR_AVIASI = params.get('sector') || 'commercial';
 
 // Destinasi contoh untuk aktivitas darat: titik dekat kota terpilih (±4 km),
@@ -645,7 +645,7 @@ window.addEventListener('message', (ev: MessageEvent) => {
         v-else-if="widget === 'aviation-advisor'"
         inline
         :is-open="true"
-        :initial-sector-id="SECTOR_AVIASI as 'commercial' | 'sigmet' | 'pirep'"
+        :initial-sector-id="SECTOR_AVIASI as 'commercial' | 'sigmet'"
         :selected-city="city"
         :region-lat="(placeCoords ?? CITY_COORDS[city])?.lat ?? null"
         :region-lng="(placeCoords ?? CITY_COORDS[city])?.lon ?? null"

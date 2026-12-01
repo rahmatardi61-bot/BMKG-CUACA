@@ -146,16 +146,23 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     ],
   },
   'marine-map': {
-    kind: 'mixed', apis: ['maritim-geo', 'maritim-warnings', 'maritim-region', 'dwt'],
+    kind: 'mixed', apis: ['maritim-geo', 'maritim-warnings'],
     parts: [
-      { type: 'live', label: 'Gelombang: 379 polygon resmi (warna = wilayah berperingatan), klik → detail live' },
+      { type: 'live', label: 'Batas 379 polygon resmi dari geojson (Point pelabuhan difilter — dulu 676 pin menutupi peta)' },
+      { type: 'live', label: 'Warna & label HANYA wilayah yang masuk wave-warning (dataweb tidak punya bulk kategori)' },
+      { type: 'live', label: 'Klik polygon → dok prakiraan per jam wilayah itu (1 request per klik)' },
       { type: 'mock', label: 'Layer angin/cuaca: SNAPSHOT statis (sectors.json) — API maritim tidak punya angin per wilayah' },
       { type: 'mock', label: 'Mode Pelabuhan: snapshot ports.json (13) — hanya pelabuhan TERDEKAT yang live (680 di API)' },
     ],
   },
   'port-tide': {
-    kind: 'live', apis: ['maritim-ports', 'maritim-port'],
-    note: 'Pasut null di sebagian pelabuhan → blok disembunyikan. Kolom arus di-skip (satuan ambigu).',
+    kind: 'live', apis: ['maritim-ports'],
+    parts: [
+      { type: 'live', label: 'Pelabuhan terdekat dari koordinat → 24 titik per jam (bukan 4 slot ringkasan)' },
+      { type: 'live', label: 'Pasang/Surut = max/min `tides` hari ini — API tidak punya tabel pasut terpisah' },
+      { type: 'live', label: 'Jarak pandang `visibility` dalam KILOMETER (basis lama meter)' },
+    ],
+    note: 'Dok yang sama dipakai widget & /maritim, jadi request-nya ikut cache 10 menit (bukan hit ulang tiap render).',
   },
   'around-activity': {
     kind: 'mixed', apis: ['df-forecast', 'overpass'],

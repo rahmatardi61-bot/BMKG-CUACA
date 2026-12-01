@@ -143,8 +143,12 @@ type Widget = {
 };
 
 /** Widget yang seluruh konten datanya mock/statis, berbeda dari data campuran. */
-const alwaysMock = computed(() => WIDGETS.filter(w => ['major-cities', 'activity-air', 'transport', 'maritime-advisor', 'aviation-advisor', 'around', 'report'].includes(w.id)));
-const mixedData = computed(() => WIDGETS.filter(w => ['earthquake', 'activity-comfort', 'activity-land', 'activity-coastal', 'activity-shipping', 'activity-aviation', 'land-activity'].includes(w.id)));
+// Klasifikasi status konten preview. Disamakan dengan sheet 'Audit Card +
+// Screenshot' di docs/bmkg-api-mapping.xlsx (sumber kebenaran).
+// 1 Des 2026: activity-aviation MOCK → LIVE (METAR+SPECI), aviation-advisor
+// MOCK → CAMPURAN (METAR/TAF/SIGMET live; PIREP + SOP/kontak statis).
+const alwaysMock = computed(() => WIDGETS.filter(w => ['major-cities', 'activity-air', 'transport', 'maritime-advisor', 'report'].includes(w.id)));
+const mixedData = computed(() => WIDGETS.filter(w => ['earthquake', 'activity-comfort', 'activity-land', 'activity-coastal', 'activity-shipping', 'aviation-advisor', 'land-activity', 'around'].includes(w.id)));
 
 // Audit mencatat konten preview embed, bukan seluruh dashboard. Backticks menandai istilah teknis.
 const DATA_NOTES: Record<string, string[]> = {
@@ -155,7 +159,7 @@ const DATA_NOTES: Record<string, string[]> = {
   'current-detail': ['Suhu, kondisi, kelembapan, angin, dan jarak pandang berasal dari `GET /api/weather/current`, pada properti `observation.temp`, `condition`, `humidity`, `windSpeed`, dan `visibility`.', 'Arah angin memakai `observation.windDirection` dan `observation.windDirectionDeg`. Waktu matahari/bulan berasal dari `GET /api/weather/sun-times`; bila gagal, aplikasi memakai jalur statis lokal.', 'Gateway mengubah jarak pandang BMKG dari meter ke kilometer. Jika BMKG tidak mengirim nilainya, hasilnya kosong—bukan berarti jarak pandang nol.'],
   forecast: ['Prakiraan utama diambil dari `GET /api/weather/forecast`. Jika hasilnya kosong, aplikasi mencoba `GET /api/weather/forecast-official` menggunakan kode wilayah desa.', 'Setiap jam menampilkan `hours[].date`, `time`, `temp`, `condition`, `precipitation`, `humidity`, dan `windSpeed` dari respons gateway.', 'Ikon cuaca dipilih aplikasi dari teks `condition`. Nilai `precipitation` gateway adalah intensitas hujan yang diturunkan dari curah hujan, bukan peluang hujan.', 'Jika kedua sumber gagal atau tidak punya prakiraan, widget menampilkan pesan tidak tersedia; angka tidak diganti data contoh.'],
   satellite: ['Waktu pengamatan dan citra diambil dari `satellite.bmkg.go.id`.', 'Peta dasar berasal dari ArcGIS, bukan BMKG.', 'Jika citra gagal dimuat, peta tidak menampilkan citra; tidak diganti data cuaca buatan.'],
-  marine: ['Batas 379 wilayah perairan dan titik pelabuhan berasal dari `dataweb.bmkg.go.id/maritim/fisp` (basis resmi sejak 1 Des 2026).', 'Kategori gelombang tidak tersedia sebagai satu bulk seperti basis lama: hanya wilayah yang masuk `wave-warning` yang diwarnai; sisanya abu netral — bukan dianggap tenang.', 'Layer angin/cuaca peta masih snapshot lokal (`sectors.json`); API maritim tidak menyediakan angin per wilayah.'],
+  marine: ['Batas 379 wilayah perairan berasal dari `dataweb.bmkg.go.id/maritim/fisp` (basis resmi sejak 1 Des 2026; basis lama `maritim.bmkg.go.id/public_api` sudah 302 ke /apidoc).', 'Kategori gelombang tidak tersedia sebagai satu bulk seperti basis lama: hanya wilayah yang masuk `wave-warning` yang diwarnai & diberi label; sisanya abu netral — bukan berarti tenang.', 'Klik satu polygon → prakiraan per jam wilayah itu (`tides`, gelombang, angin, arus). Layer angin/cuaca dan pin pelabuhan pada peta masih snapshot lokal (`sectors.json`/`ports.json`).'],
   earthquake: ['Daftar gempa terbaru dan gempa dirasakan diminta langsung dari `https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json` dan `gempadirasakan.json`.', 'Angka magnitudo, kedalaman, waktu, lokasi, dan koordinat dibaca dari properti seperti `Magnitude`, `Kedalaman`, `Jam`, `Wilayah`, dan `Coordinates` pada respons BMKG.', 'Jarak dari kota pilihan dihitung aplikasi menggunakan koordinat gempa dan koordinat kota; jarak bukan field jarak dari BMKG.', 'Jika permintaan gagal, kode memiliki fallback data lokal. Karena itu hasil fallback tidak boleh dianggap data gempa terbaru.'],
   'earthquake-params': ['Data diambil dari `https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json`, sumber yang sama dengan widget Gempa Bumi Terkini.', 'Kekuatan, kedalaman, waktu, episentrum, potensi tsunami, dan daftar MMI dibaca dari properti respons BMKG (`Magnitude`, `Kedalaman`, `Tanggal`, `Jam`, `Wilayah`, `Potensi`, `Dirasakan`).', 'Jarak dihitung aplikasi dari koordinat gempa dan koordinat kota; bukan field jarak dari BMKG.', 'Jika respons gagal, kartu menyatakan data belum tersedia; tidak memakai gempa contoh.'],
   'nearby-places': ['Daftar tempat berasal dari kurasi statis aplikasi (`GolfCourse`/taman kota), bukan API POI BMKG.', 'Saat satu tempat dipilih, peta Leaflet memakai ubin OpenStreetMap dan koordinat tempat contoh.', 'Tidak ada prakiraan cuaca per titik pada jalur ini; nilai cuaca yang muncul mengikuti data kota bila tersedia.'],
@@ -169,9 +173,9 @@ const DATA_NOTES: Record<string, string[]> = {
     'Kalimat ringkasan disusun aplikasi dari METAR itu — bukan kiriman BMKG.',
     'Bila tidak ada bandara dalam 100 km, widget memakai cuaca kota dan menyebutkannya.',
   ],
-  transport: ['Label `Aman`, `Waspada`, `Awas`, judul, dan narasi diambil dari data statis `transportStatusesMap` di `src/data/mockData.ts`.', 'Widget juga memuat cuaca kota melalui `GET /api/weather/current`, tetapi nilai cuaca itu tidak dipakai untuk mengubah status transportasi yang terlihat.', 'Artinya, status pada kartu ini bukan hasil API kondisi jalan, kereta, penerbangan, atau pelayaran dan bukan laporan operator.'],
-  'port-tide': ['Pelabuhan terdekat dan pasut dimuat dari `dataweb.bmkg.go.id/maritim/fisp` (prakiraan per jam; `tides` dalam meter).', 'Pasang/surut pada kartu = nilai tertinggi/terendah hari ini dari 24 titik per jam — bukan tabel pasut resmi terpisah (API tidak menyediakannya).', 'Jika data tidak tersedia, widget menampilkan pesan kosong; tidak menggantinya dengan angka pasut buatan.'],
-  wave: ['Bentuk wilayah, kategori gelombang, dan data perairan berasal dari Open Data Maritim BMKG.', 'Angka angin pada peta dihitung aplikasi dari kategori gelombang (`wave × 6`); bukan data angin BMKG.'],
+  transport: ['Label `Aman`, `Waspada`, `Awas`, judul, dan narasi diambil dari data statis `transportStatusesMap` di `src/data/mockData.ts`.', 'Widget juga memuat cuaca kota melalui `GET /api/weather/current`, tetapi nilai cuaca itu tidak dipakai untuk mengubah status transportasi yang terlihat.', 'Artinya, status pada kartu ini bukan hasil API kondisi jalan, kereta, penerbangan, atau pelayaran, dan bukan laporan operator. Untuk penerbangan, data resmi ada di widget terpisah: `activity-aviation` (METAR) dan `aviation-advisor` (METAR/TAF/SIGMET).'],
+  'port-tide': ['Pelabuhan terdekat dan pasut dimuat dari `dataweb.bmkg.go.id/maritim/fisp` — dok yang sama dengan halaman /maritim (`GET /api/marine/ports?lat&lon`).', 'Pasut tersedia per jam (`tides`, meter). Pasang tertinggi & surut terendah di kartu = `max`/`min` 24 titik hari ini — API maritim BMKG tidak menyediakan tabel pasut terpisah.', 'Jarak pandang memakai `visibility` yang satuannya KILOMETER (basis lama meter). Jika data tidak tersedia, widget menampilkan pesan kosong; tidak menggantinya dengan angka buatan.'],
+  wave: ['Wilayah & kategori gelombang berasal dari `dataweb.bmkg.go.id/maritim/fisp`. Zona yang tampil = wilayah yang SEDANG BERPeringatan gelombang tinggi (`multi-api/wave-warning.json`, 1 request).', 'Wilayah tanpa peringatan tidak digambar — jadi peta kosong berarti "tidak ada peringatan", bukan "tidak ada data".', 'Angka angin pada peta dihitung aplikasi dari kategori gelombang (`wave × 6`); API maritim tidak menyediakan angin per wilayah.'],
   'maritime-advisor': ['Embed memilih sektor awal `shipping`; sektor juga dapat dikirim lewat parameter `sector`.', 'Cuaca dan aturan rekomendasi diproses aplikasi. Hasilnya bukan rekomendasi operasional resmi BMKG.'],
   'aviation-advisor': [
     'Embed memilih sektor awal `commercial`; sektor juga dapat dikirim lewat parameter `sector`.',
@@ -253,7 +257,7 @@ const WIDGETS: Widget[] = [
   {
     id: 'marine',
     name: 'Peta Meteorologi Maritim',
-    desc: 'Peta perairan Indonesia dengan prakiraan gelombang dan angin dari BMKG (INAWAVES / Open Data).',
+    desc: 'Peta batas 379 wilayah perairan Indonesia dari BMKG (dataweb). Warna & label hanya untuk wilayah yang sedang berperingatan gelombang.',
     city: true,
     height: 600,
     live: true
@@ -326,7 +330,7 @@ const WIDGETS: Widget[] = [
     city: true,
     height: 320,
     live: true,
-    mockFallback: 'Narasi saran dihitung dari angka cuaca live memakai aturan kami sendiri.'
+    mockFallback: 'Angka & kategori dari METAR bandara terdekat; kalimat ringkasannya disusun aplikasi dari METAR itu.'
   },
   {
     id: 'transport',
@@ -340,7 +344,7 @@ const WIDGETS: Widget[] = [
   {
     id: 'port-tide',
     name: 'Pasang Surut Pelabuhan',
-    desc: 'Pasang surut pelabuhan terdekat dari BMKG Open Data, lengkap dengan grafik ketinggian.',
+    desc: 'Pelabuhan terdekat + pasut per jam dari BMKG (dataweb): pasang tertinggi & surut terendah hari ini.',
     city: true,
     height: 380,
     live: true
@@ -348,7 +352,7 @@ const WIDGETS: Widget[] = [
   {
     id: 'wave',
     name: 'Radar Tinggi Gelombang',
-    desc: 'Peta zona gelombang BMKG dengan tinggi dan kategori per perairan.',
+    desc: 'Sebaran wilayah perairan yang sedang berperingatan gelombang (peringatan resmi BMKG), bukan kategori semua perairan.',
     city: true,
     height: 480,
     live: true
@@ -369,7 +373,7 @@ const WIDGETS: Widget[] = [
     city: true,
     height: 640,
     live: true,
-    mockFallback: 'Sektor default: commercial. Pilihan sektor oleh pengunjung belum bisa dioper dari halaman pemasang.'
+    mockFallback: 'METAR/TAF/SIGMET live. Sektor PIREP + SOP/kontak statis; sektor default commercial belum bisa dioper dari halaman pemasang.'
   },
   {
     id: 'land-activity',
@@ -416,8 +420,15 @@ const DATA_SOURCES = [
   {
     label: 'Open Data BMKG (CORS terbuka)',
     tone: 'ok',
-    where: 'publik.bmkg.go.id · dataweb.bmkg.go.id',
-    detail: 'Bisa dipanggil langsung dari browser. Dipakai sebagai jalur cadangan bila API internal gagal, dan sebagai sumber utama data maritim/pasut.',
+    where: 'publik.bmkg.go.id',
+    detail: 'Bisa dipanggil langsung dari browser. Dipakai sebagai jalur cadangan bila API internal gagal.',
+    widgets: 'Cuaca per kecamatan/stasiun (DWT)'
+  },
+  {
+    label: 'Open Data Maritim (TANPA CORS)',
+    tone: 'ok',
+    where: 'dataweb.bmkg.go.id/maritim/fisp',
+    detail: 'Basis maritim resmi sejak 1 Des 2026 — pengganti maritim.bmkg.go.id/public_api yang kini hanya 302 ke /apidoc. Tidak mengizinkan CORS, jadi WAJIB lewat gateway same-origin /api/marine/*. Tanpa autentikasi, 9 endpoint GET.',
     widgets: 'Pasang surut, gelombang, peta maritim'
   },
   {

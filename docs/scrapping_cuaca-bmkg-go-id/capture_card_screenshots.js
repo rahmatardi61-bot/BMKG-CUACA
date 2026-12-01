@@ -10,8 +10,17 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { chromium } from 'playwright';
 import fs from 'fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+// Skrip ini dijalankan dari folder mana pun: semua output relatif ke REPO ROOT
+// (dulu relatif cwd → screenshot nyasar ke docs/scrapping_*/docs/…).
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT = join(ROOT, 'docs', 'screenshots', 'cards');
+fs.mkdirSync(OUT, { recursive: true });
 const URL = process.env.APP_URL || 'http://localhost:8080/?apimarker=1';
-const b = await chromium.launch();
+// channel 'chrome': browser bawaan Playwright tidak terpasang di mesin ini,
+// dan Chrome sistem sudah ada (konvensi skrip dev di repo ini).
+const b = await chromium.launch({ channel: 'chrome' });
 const p = await b.newPage({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: 2 });
 await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await p.waitForTimeout(1500);
@@ -34,7 +43,7 @@ const shot = async (id) => {
     if (!(await loc.isVisible())) { status[id] = 'hidden'; return; }
     await loc.scrollIntoViewIfNeeded();
     await p.waitForTimeout(500);
-    await loc.screenshot({ path: `docs/screenshots/cards/${id}.png`, animations: 'disabled' });
+    await loc.screenshot({ path: join(OUT, `${id}.png`), animations: 'disabled' });
     status[id] = 'ok';
   } catch (e) { status[id] = 'missing: ' + String(e).slice(0, 60); }
 };
@@ -62,9 +71,34 @@ const dump = await p.evaluate(() => ({
 }));
 // decode URL proxy (/api/bmkg?path=…, /api-bmkgapi/…, path-style dev) → URL upstream asli
 // — biar sheet menampilkan API aslinya + flag proxied (marker *(proxy))
+// Endpoint gateway KITA (handler di api/, bukan proxy upstream). Pemetaan
+// route → file upstream DITULIS EKSPLISIT: nama route tidak sama dengan nama
+// berkas dataweb, jadi menebak dari path akan menghasilkan URL palsu.
+const DATAWEB = 'https://dataweb.bmkg.go.id/maritim/fisp';
+const OWN_GATEWAY = [
+  ['/api/marine-weather/nearest', () => 'https://cuaca.bmkg.go.id/api/v1/public/maritim/nearest-location'],
+  ['/api/marine/regions', (a) => (a.searchParams.has('lat')
+    ? `${DATAWEB}/multi-api/wipro_id-en.json + wilpro_wport_en-id.json (titik-dalam-poligon)`
+    : `${DATAWEB}/multi-api/wipro_id-en.json`)],
+  ['/api/marine/region', () => `${DATAWEB}/multi-api/perairan/{code}.json`],
+  ['/api/marine/ports', (a) => (a.searchParams.has('lat')
+    ? `${DATAWEB}/multi-api/port_id-en.json + pelabuhan/{code}.json`
+    : `${DATAWEB}/multi-api/port_id-en.json`)],
+  ['/api/marine/port', () => `${DATAWEB}/multi-api/pelabuhan/{code}.json`],
+  ['/api/marine/geo', () => `${DATAWEB}/multi-api/wilpro_wport_en-id.json`],
+  ['/api/marine/warnings', () => `${DATAWEB}/multi-api/wave-warning.json + api/warning/banjirrob/banjirrob_combine.json`],
+];
 function decodeProxyUrl(u) {
   try {
     const abs = new globalThis.URL(u, 'http://x'); // globalThis: const URL (target deploy) menimpa global URL!
+    for (const [route, upstream] of OWN_GATEWAY) {
+      if (abs.pathname === route) {
+        const base = upstream(abs);
+        // query tetap ditampilkan apa adanya supaya bisa diulang
+        const q = base.includes(' ') ? '' : abs.search;
+        return { url: `${base}${q}`, proxied: true };
+      }
+    }
     const p = abs.searchParams.get('path');
     if (p) {
       const rest = new URLSearchParams(abs.search); rest.delete('path');
@@ -100,8 +134,9 @@ const REFILL = [
   ['overpass', 'https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: OVERPASS_Q }) }],
   ['osrm', 'https://router.project-osrm.org/route/v1/driving/106.8456,-6.2088;106.8166,-6.1754?overview=full&geometries=geojson&alternatives=true&steps=true'],
   ['official-forecast', 'https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=31.71.01.1001'],
-  ['maritim-wilayah', 'https://maritim.bmkg.go.id/public_api/static/wilayah_perairan.json'],
-  ['maritim-overview', 'https://maritim.bmkg.go.id/public_api/overview/gelombang.json'],
+  // basis lama sudah 302 ke /apidoc → yang diambil sekarang daftar kode & peringatan
+  ['maritim-regions', 'https://dataweb.bmkg.go.id/maritim/fisp/multi-api/wipro_id-en.json'],
+  ['maritim-warnings', 'https://dataweb.bmkg.go.id/maritim/fisp/multi-api/wave-warning.json'],
 ];
 for (const [id, url, opts] of REFILL) {
   const existing = (dump.calls[id] || []).filter(c => !(c.refill && c.status >= 400)); // buang refill lama yang gagal
@@ -124,6 +159,6 @@ for (const [id, url, opts] of REFILL) {
     console.error(`refill ${id} GAGAL: ${String(e).slice(0, 80)}`);
   }
 }
-fs.writeFileSync('docs/screenshots/cards/dump.json', JSON.stringify(dump, null, 1));
+fs.writeFileSync(join(OUT, 'dump.json'), JSON.stringify(dump, null, 1));
 console.log(JSON.stringify(status));
 await b.close();

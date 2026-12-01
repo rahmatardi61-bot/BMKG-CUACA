@@ -64,7 +64,7 @@ const fmtM = (v: number | null | undefined) => (v == null ? '-' : `${nf.format(v
 </script>
 
 <template>
-  <div class="rounded-[4px] border border-slate-200/60 dark:border-brand-navy-800 bg-white dark:bg-brand-navy-950/60 p-3">
+  <div class="rounded-[4px] border border-slate-200/60 dark:border-brand-navy-800 bg-white dark:bg-brand-navy-950/60 p-3" v-api-marker:port-tide>
     <div v-if="loading" class="flex items-center gap-2 py-3 text-[11px] text-slate-500">
       <Loader2 class="w-3.5 h-3.5 animate-spin" /> Memuat pelabuhan terdekat…
     </div>

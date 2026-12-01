@@ -7,6 +7,7 @@ import { fetchMarineSectors, fetchMarinePorts } from '../data/indonesiaMapData';
 import type { IndonesiaMarineSector, MarinePort } from '../data/indonesiaMapData';
 import { getCityCoordinates } from '../data/earthquakeData';
 import { getWilayahPerairanGeo, getPerairanByCode, getPelabuhanByCode, getWaveCats, WAVE_CAT_MID } from '../services/bmkg/openData';
+import { wibDateTime } from '../../lib/marine-derive.js';
 
 const props = withDefaults(defineProps<{
   selectedCity?: string;
@@ -72,6 +73,7 @@ const nameOfProps = (p?: Record<string, unknown>): string =>
   String(((p?.perairan as { id?: string } | undefined)?.id) ?? ((p?.name as { id?: string } | undefined)?.id) ?? (p?.Met_Area as string) ?? 'Wilayah Perairan');
 
 /** label peta = kategori gelombang resmi untuk slot hari yang sedang dipilih */
+/** Label peta = kategori HANYA untuk wilayah yang masuk wave-warning. */
 const refreshLiveLabels = () => {
   const pts: Array<{ center: [number, number]; text: string }> = [];
   for (const c of liveOverlayCenters) {
@@ -83,25 +85,27 @@ const refreshLiveLabels = () => {
 
 /** klik wilayah → popup berisi data RESMI: kategori hari terpilih + detail perairan (cached) */
 const openLivePopup = async (code: string, name: string, wilpel: string | undefined, layer: L.Polygon) => {
-  const cat = liveWave.value[code] ?? '-';
   const row = (label: string, value: string) =>
     `<div style="display:flex;justify-content:space-between;gap:10px;margin-top:3px;"><span style="color:#94a3b8;">${label}</span><span style="font-weight:700;">${value}</span></div>`;
   let html = `<div style="min-width:200px;font-size:11px;">
     <div style="font-weight:800;font-size:12px;">${name}</div>
     <div style="font-size:9px;color:#94a3b8;margin-bottom:5px;">Kode ${code}${wilpel ? ` · ${wilpel}` : ''}</div>`;
-  html += row('Kategori gelombang', String(cat));
+  // kategori & tinggi gelombang ada di satu baris (dulu muncul dua kali)
 
   // Dok bisa perairan atau pelabuhan (geojson memuat Point pelabuhan juga).
   const doc = code.startsWith('X') ? await getPelabuhanByCode(code) : await getPerairanByCode(code);
   const slot = doc?.hourly[0];
   if (slot) {
+    const warningCat = liveWave.value[code];
+    if (warningCat) html += row('Peringatan', warningCat);
     html += row('Gelombang', slot.waveHeight != null ? `${slot.waveHeight} m (${slot.waveCat})` : (slot.waveCat || '-'));
     html += row('Angin', `${slot.windSpeed ?? '-'} knot${slot.windFrom ? ` ${slot.windFrom}` : ''}${slot.windGust != null ? ` · gust ${slot.windGust}` : ''}`);
     html += row('Arus', `${slot.currentSpeed ?? '-'} knot ke ${slot.currentTo || '-'}`);
     html += row('Cuaca', `${slot.weather || '-'}${slot.temp != null ? ` · ${slot.temp}°C` : ''}`);
     if (slot.tides != null) html += row('Pasut', `${slot.tides} m`);
   }
-  html += `<div style="margin-top:6px;font-size:9px;color:#64748b;">Sumber: BMKG dataweb${doc?.issued ? ` · rilis ${doc.issued}` : ''}</div></div>`;
+  const issued = doc?.issued ? wibDateTime(doc.issued) : null;
+  html += `<div style="margin-top:6px;font-size:9px;color:#64748b;">Sumber: BMKG dataweb${issued ? ` · rilis ${issued}` : ''}</div></div>`;
 
   layer.bindPopup(html, { className: 'bmkg-marine-popup' }).openPopup();
 };
@@ -381,7 +385,9 @@ const drawLabels = () => {
   // Sumber label: layer gelombang = wilayah RESMI (kode) + kategori LIVE;
   // layer angin/cuaca = snapshot sektor (endpoint bulk resmi tidak menyediakannya).
   const points: Array<{ center: [number, number]; text: string }> = [];
-  if (activeLayer.value === 'gelombang' && liveLabelPoints.value.length) {
+  if (activeLayer.value === 'gelombang') {
+    // HANYA wilayah berperingatan diberi label — dulu snapshot "Sedang" dipakai
+    // untuk semua polygon sehingga seluruh peta bertuliskan "Sedang".
     points.push(...liveLabelPoints.value);
   } else {
     indonesiaMarineSectors.forEach((sector) => {
@@ -632,14 +638,13 @@ const renderLayers = () => {
       if (polygon) polygon.setStyle({
         fillColor: getWaveColor(forecast.waveHeight),
         // layer gelombang pakai polygon RESMI (live) → sembunyikan fill snapshot
-        fillOpacity: activeLayer.value === 'gelombang' && liveLabelPoints.value.length
-          ? 0.02
-          : (isDark.value ? 0.45 : 1.0),
-        opacity: activeLayer.value === 'gelombang' && liveLabelPoints.value.length ? 0.25 : 1.0,
+        // layer gelombang: polygon RESMI (live) yang tampil, snapshot disembunyikan
+        fillOpacity: activeLayer.value === 'gelombang' ? 0.02 : (isDark.value ? 0.45 : 1.0),
+        opacity: activeLayer.value === 'gelombang' ? 0.25 : 1.0,
         color: 'rgba(255,255,255,0.4)', weight: 1.2,
       });
     });
-    const liveVisible = activeLayer.value === 'gelombang' && liveLabelPoints.value.length > 0;
+    const liveVisible = activeLayer.value === 'gelombang' && !!liveOverlay;
     if (liveOverlay) liveOverlay.setStyle(liveOverlayStyle as never);
     if (liveOverlay && map) {
       if (liveVisible && !map.hasLayer(liveOverlay)) map.addLayer(liveOverlay);
@@ -670,19 +675,18 @@ onMounted(() => {
       if (!geo || !map) return;
       liveOverlay = L.geoJSON(geo as never, {
         style: liveOverlayStyle as never,
+        // ponytail: koleksi dataweb memuat 676 Point pelabuhan + 379 polygon.
+        // Point TIDAK boleh ikut: sebagai marker default ia menutupi seluruh peta
+        // (676 pin biru) dan sebagai poligon ia tak terlihat.
+        filter: (f) => (f as { geometry?: { type?: string } }).geometry?.type !== 'Point',
         onEachFeature: (f: never, l: L.Layer) => {
           const p = ((f as { properties?: Record<string, unknown> }).properties ?? {});
           const code = codeOfProps(p);
           const name = nameOfProps(p);
-          const isPort = (f as { geometry?: { type?: string } }).geometry?.type === 'Point';
-          if (isPort) {
-            (l as L.Marker).bindTooltip?.(name, { direction: 'top' });
-          } else {
-            const bounds = (l as L.Polygon).getBounds();
-            if (bounds.isValid()) {
-              const ctr = bounds.getCenter();
-              liveOverlayCenters.push({ center: [ctr.lat, ctr.lng], code });
-            }
+          const bounds = (l as L.Polygon).getBounds();
+          if (bounds.isValid()) {
+            const ctr = bounds.getCenter();
+            liveOverlayCenters.push({ center: [ctr.lat, ctr.lng], code });
           }
           (l as L.Path).on('click', () => { void openLivePopup(code, name, '', l as L.Polygon); });
         },

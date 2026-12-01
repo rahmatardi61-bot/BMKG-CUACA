@@ -632,17 +632,49 @@
       }
     },
     {
-      "id": "maritime-advisor",
-      "title": "Saran Maritim",
+      "id": "maritime-shipping",
+      "title": "Saran Pelayaran",
       "sumber": "BMKG",
-      "status": "mock",
+      "status": "mixed",
       "needsCity": true,
-      "mockPart": "sektor default shipping, tidak bisa dipilih pemasang",
+      "mockPart": "hanya SOP & kontak (panduan), bukan data cuaca",
       "region": "overlay",
       "embed": {
         "script": "<script src=\"https://<host>/embed.js\" defer></script>",
-        "element": "<div data-bmkg-widget=\"maritime-advisor\" data-city=\"DKI Jakarta\" data-theme=\"dark\"></div>",
-        "url": "/embed.html?widget=maritime-advisor&city=DKI%20Jakarta"
+        "element": "<div data-bmkg-widget=\"maritime-shipping\" data-city=\"DKI Jakarta\" data-theme=\"dark\"></div>",
+        "url": "/embed.html?widget=maritime-shipping&city=DKI%20Jakarta"
+      },
+      "iframe": {
+        "desktop": {
+          "w": 900,
+          "h": 997
+        },
+        "mobile": {
+          "w": 390,
+          "h": 1056
+        }
+      },
+      "interaction": {
+        "parentGesture": false,
+        "click": "-",
+        "opens": "drawer penuh (widget ini sendiri overlay)",
+        "chain": [
+          "render langsung"
+        ]
+      }
+    },
+    {
+      "id": "maritime-coastal",
+      "title": "Saran Pesisir & Laut",
+      "sumber": "BMKG",
+      "status": "mixed",
+      "needsCity": true,
+      "mockPart": "hanya SOP & kontak (panduan), bukan data cuaca",
+      "region": "overlay",
+      "embed": {
+        "script": "<script src=\"https://<host>/embed.js\" defer></script>",
+        "element": "<div data-bmkg-widget=\"maritime-coastal\" data-city=\"DKI Jakarta\" data-theme=\"dark\"></div>",
+        "url": "/embed.html?widget=maritime-coastal&city=DKI%20Jakarta"
       },
       "iframe": {
         "desktop": {

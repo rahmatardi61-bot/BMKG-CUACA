@@ -63,7 +63,8 @@ Pakai ukuran ini apa adanya; jangan memakai tinggi default halaman `/widgets`.
 | `transport` | Transportasi & Rute | sidebar | 384x444 | 358x459 | mock | BMKG |
 | `port-tide` | Pasang Surut Pelabuhan | sidebar | 384x173 | 358x173 | live | BMKG |
 | `wave` | Radar Tinggi Gelombang | extra | 800x504 | 358x536 | live | BMKG |
-| `maritime-advisor` | Saran Maritim | overlay | 900x997 | 390x1056 | mock | BMKG |
+| `maritime-shipping` | Saran Pelayaran | overlay | 900x997 | 390x1056 | mixed | BMKG |
+| `maritime-coastal` | Saran Pesisir & Laut | overlay | 900x997 | 390x1056 | mixed | BMKG |
 | `aviation-advisor` | Saran Penerbangan | overlay | 900x1029 | 390x1083 | mixed | BMKG Web Aviation |
 | `land-activity` | Aktivitas Darat & Rute | overlay | 900x674 | 390x674 | mixed | BMKG |
 | `around` | Detail Aktivitas Sekitar | overlay | 900x674 | 390x674 | mixed | MOCOMM + BMKG |
@@ -86,7 +87,8 @@ Jangan membuat modal/drawer sendiri di halaman induk - hasilnya dobel.
 | `activity-coastal` | ya - kartu Aktivitas Pesisir & Laut | MaritimeAdvisorDrawer | klik kartu -> drawer sektor maritim |
 | `activity-shipping` | ya - kartu Aktivitas Pelayaran | MaritimeAdvisorDrawer | klik kartu -> drawer sektor pelayaran |
 | `activity-aviation` | ya - kartu Aktivitas Penerbangan | AviationAdvisorDrawer | klik kartu -> drawer bandara |
-| `maritime-advisor` | tidak | drawer penuh (widget ini sendiri overlay) | render langsung |
+| `maritime-shipping` | tidak | drawer penuh (widget ini sendiri overlay) | render langsung |
+| `maritime-coastal` | tidak | drawer penuh (widget ini sendiri overlay) | render langsung |
 | `aviation-advisor` | tidak | drawer penuh (widget ini sendiri overlay) | render langsung |
 | `land-activity` | tidak | panel penuh (widget ini sendiri overlay) | render langsung |
 | `around` | tidak | drawer detail tempat (langsung terbuka) | render langsung |

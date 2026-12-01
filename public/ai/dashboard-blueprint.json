@@ -65,7 +65,8 @@
     "wave"
   ],
   "overlayWidgets": [
-    "maritime-advisor",
+    "maritime-shipping",
+    "maritime-coastal",
     "aviation-advisor",
     "land-activity",
     "around",

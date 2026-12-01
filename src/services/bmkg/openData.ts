@@ -191,6 +191,37 @@ export interface MaritimLive {
   } | null;
 }
 
+/**
+ * Rakit data maritim untuk satu titik: dok perairan + pelabuhan terdekat.
+ * Dipakai dashboard (App.vue) DAN widget embed — satu jalur, satu bentuk.
+ */
+export async function loadMaritimLive(lat: number, lon: number): Promise<MaritimLive | null> {
+  const [wilayah, portDoc] = await Promise.all([perairanAt(lat, lon), getNearestPelabuhan(lat, lon)]);
+  if (!wilayah) return null;
+  const doc = await getPerairanByCode(wilayah.code);
+  const region = currentSlot(doc);
+  if (!region) return null;
+  const portSlot = currentSlot(portDoc);
+  const tides = (portDoc?.hourly ?? [])
+    .map((x) => x.tides)
+    .filter((v): v is number => typeof v === 'number');
+  return {
+    waveDesc: region.waveHeight != null ? `Gelombang ${region.waveHeight} m` : 'Gelombang terpantau',
+    waveCat: region.waveCat || '',
+    warningDesc: '',
+    wilpel: wilayah.name,
+    code: wilayah.code,
+    region,
+    port: portDoc && portSlot ? {
+      code: portDoc.code,
+      name: portDoc.name,
+      slot: portSlot,
+      tideMin: tides.length ? Math.min(...tides) : null,
+      tideMax: tides.length ? Math.max(...tides) : null,
+    } : null,
+  };
+}
+
 // ── DWT (angin/cuaca per kecamatan & stasiun kereta) ────────────────────────
 
 /** satu stasiun DWT dari bentuk normal /api/geo/district-weather */

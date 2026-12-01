@@ -14,7 +14,8 @@
 //   ?widget=app-download             → kartu ajakan unduh aplikasi (statis)
 //   ?widget=earthquake-params        → panel parameter gempa terbaru (autogempa)
 //   ?widget=nearby-places            → daftar tempat sekitar + peta detail
-//   ?widget=maritime-advisor&sector=shipping   → saran maritim (default: shipping)
+//   ?widget=maritime-shipping                  → drawer saran pelayaran (sektor shipping)
+//   ?widget=maritime-coastal                   → drawer saran pesisir & laut (sektor fishery)
 //   ?widget=aviation-advisor&sector=commercial → saran penerbangan (default: commercial)
 //   ?widget=land-activity&dest=…     → aktivitas darat (default: destinasi contoh)
 //   ?widget=around                   → detail aktivitas sekitar (contoh: taman kota)
@@ -27,6 +28,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { defineAsyncComponent, computed, ref, onMounted } from 'vue';
 import { useBmkgWeather, CITY_COORDS } from '../composables/useBmkgWeather';
+import { loadMaritimLive } from '../services/bmkg/openData';
+import type { MaritimLive } from '../services/bmkg/openData';
 import { adoptToken } from '../services/embedToken';
 import type { WarningAlert, HourlyForecast } from '../types/weather';
 import { transportStatusesMap } from '../data/mockData';
@@ -110,7 +113,7 @@ const READY = [
   'activity-comfort', 'activity-air',
   'activity-land', 'activity-coastal', 'activity-shipping', 'activity-aviation',
   'transport', 'port-tide', 'wave',
-  'maritime-advisor', 'aviation-advisor', 'land-activity', 'nearby-places', 'around', 'report',
+  'maritime-shipping', 'maritime-coastal', 'aviation-advisor', 'land-activity', 'nearby-places', 'around', 'report',
 ];
 const isReady = READY.includes(widget);
 // Widget yang butuh kota: semua yang menampilkan nama/titik wilayah
@@ -119,7 +122,7 @@ const CITY_WIDGETS = [
   'earthquake-params', 'transport', 'wave', 'marine', 'nearby-places',
   'activity-comfort', 'activity-air', 'activity-land', 'activity-coastal',
   'activity-shipping', 'activity-aviation', 'current-detail',
-  'maritime-advisor', 'aviation-advisor', 'land-activity', 'nearby-places', 'around', 'report',
+  'maritime-shipping', 'maritime-coastal', 'aviation-advisor', 'land-activity', 'nearby-places', 'around', 'report',
 ];
 const needCity = CITY_WIDGETS.includes(widget);
 // Widget yang datanya bergantung pada loadCity (satu fetch dipakai bersama)
@@ -127,6 +130,7 @@ const FETCH_WIDGETS = [
   'alerts', 'forecast', 'current', 'port-tide', 'transport', 'nearby-places',
   'activity-comfort', 'activity-air', 'activity-land', 'activity-coastal',
   'activity-shipping', 'activity-aviation', 'current-detail',
+  'maritime-shipping', 'maritime-coastal',
 ];
 
 // Widget berbasis data (alerts/news) menyiapkan datanya sendiri — komponennya
@@ -136,6 +140,8 @@ const alerts = ref<WarningAlert[]>([]);
 const forecasts = ref<HourlyForecast[]>([]);
 const weather = ref<WeatherData | null>(null);
 const loading = ref(false);
+// Drawer maritim butuh dok perairan + pelabuhan (bukan cuma cuaca kota)
+const maritimLive = ref<MaritimLive | null>(null);
 // true bila widget menampilkan data MOCK/fallback — ditandai di UI (bukan disembunyikan)
 const isMock = ref(false);
 
@@ -235,12 +241,15 @@ async function loadData() {
       } else if (widget === 'forecast') {
         forecasts.value = bmkg.liveHourly.value.slice(0, 12);
         isMock.value = false; // prakiraan kosong → pesan jujur, bukan angka karangan
-      } else if (widget === 'current' || widget === 'current-detail' || activitySection) {
+      } else if (widget === 'current' || widget === 'current-detail' || activitySection.value) {
         weather.value = bmkg.liveWeather.value;
       } else if (widget === 'port-tide') {
         // loadCity memicu loadPort fire & forget — di sini ditunggu agar tidak kosong
         const c = placeCoords.value ?? CITY_COORDS[city.value];
         await bmkg.loadPort(c.lat, c.lon);
+      } else if (widget === 'maritime-shipping' || widget === 'maritime-coastal') {
+        const c = placeCoords.value ?? CITY_COORDS[city.value];
+        maritimLive.value = await loadMaritimLive(c.lat, c.lon);
       } else if (widget === 'transport') {
         weather.value = bmkg.liveWeather.value;
         isMock.value = true; // status transportasi BMKG tidak tersedia via API publik
@@ -254,7 +263,6 @@ async function loadData() {
 // Di dashboard, kartu ini dibuka dari klik (pilih sektor, pilih destinasi).
 // Di embed belum ada jalur untuk mengoper pilihan itu, jadi dipakai default
 // paling wajar. Nanti bisa ditambah `?sector=` / `?dest=` tanpa ubah kontrak.
-const SECTOR_MARITIM = params.get('sector') || 'shipping';
 // Sektor yang tersedia: commercial | sigmet. 'cargo' dan 'pirep' sudah dihapus
 // (tidak ada datanya di BMKG); nilai lama di URL diabaikan, bukan error.
 const SECTOR_AVIASI = params.get('sector') || 'commercial';
@@ -630,13 +638,14 @@ window.addEventListener('message', (ev: MessageEvent) => {
         </div>
       </template>
 
-      <!-- Saran maritim: inline + sektor default (partner belum bisa memilih) -->
+      <!-- Dua konteks maritim = dua widget terpisah; sektor ditentukan id widget -->
       <MaritimeAdvisorDrawer
-        v-else-if="widget === 'maritime-advisor'"
+        v-else-if="widget === 'maritime-shipping' || widget === 'maritime-coastal'"
         inline
         :is-open="true"
-        :initial-sector-id="SECTOR_MARITIM as 'shipping' | 'fishery' | 'oilgas' | 'tourism' | 'public'"
+        :initial-sector-id="widget === 'maritime-coastal' ? 'fishery' : 'shipping'"
         :selected-city="city"
+        :maritim-live="maritimLive"
         @close="() => {}"
       />
 

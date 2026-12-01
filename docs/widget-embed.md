@@ -280,7 +280,8 @@ pilihan per widget. Sheet `Audit Card + Screenshot` di
 | `transport` | Transportasi & Rute | `&city=` | `TransportWeather :statuses` (`transportStatusesMap`) + `loadCity()` | ✅ **selalu** MOCK |
 | `port-tide` | Pasang Surut Pelabuhan | `&city=` | `/api/marine/ports` (pelabuhan + pasut/jam) → `PortTideCard`; `loadCity()` ikut jalan | ❌ (upstream down → pesan jujur) |
 | `wave` | Radar Tinggi Gelombang | `&city=` | `WaveRadarMap`: `/api/marine/geo` + `/api/marine/regions` + `/api/marine/warnings` | ❌ |
-| `maritime-advisor` | Saran Maritim | `&city=&sector=` | `MaritimeAdvisorDrawer` (inline) — **tanpa request API**; isi `maritimeAdvisorData.ts` | ➖ sektor default `shipping` |
+| `maritime-shipping` | Saran Pelayaran | `&city=` | `MaritimeAdvisorDrawer` (inline, sektor `shipping`) — dok pelabuhan terdekat | ➖ SOP & kontak mitigasi |
+| `maritime-coastal` | Saran Pesisir & Laut | `&city=` | `MaritimeAdvisorDrawer` (inline, sektor `fishery`) — dok perairan di titik | ➖ SOP & kontak mitigasi |
 | `aviation-advisor` | Saran Penerbangan | `&city=&sector=` | `AviationAdvisorDrawer` (inline): `/api/aviation/metar` + `/api/aviation/taf` + `/api/aviation/sigmet` | ✅ METAR+TAF+SIGMET live; PIREP dihapus, SOP/kontak = panduan |
 | `land-activity` | Aktivitas Darat & Rute | `&city=&destLat=&destLng=` | `LandBasedActivities` (inline): `/api/weather/forecast` per titik rute (+ OSRM/Overpass/Nominatim) | ➖ tujuan contoh |
 | `around` | Detail Aktivitas Sekitar | `&city=` | `AroundActivityDrawer` (inline) — **tanpa request API**; satu aktivitas contoh di aplikasi | ➖ satu aktivitas contoh |
@@ -363,7 +364,7 @@ sebagai pemisah antar kolom.
 
 ### Kartu yang butuh pilihan pengunjung → pakai default
 
-`maritime-advisor`, `aviation-advisor`, `land-activity`, `around` dan `report` di
+`maritime-shipping`, `maritime-coastal`, `aviation-advisor`, `land-activity`, `around` dan `report` di
 dashboard hanya terbuka setelah pengunjung mengklik sesuatu (pilih sektor, pilih
 destinasi, buka form). Di embed belum ada jalur untuk mengoper pilihan itu, jadi
 dipakai nilai default yang paling wajar. Keterbatasan ini **dicatat di katalog**

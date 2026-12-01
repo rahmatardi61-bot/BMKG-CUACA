@@ -147,8 +147,8 @@ type Widget = {
 // Screenshot' di docs/bmkg-api-mapping.xlsx (sumber kebenaran).
 // 1 Des 2026: activity-aviation MOCK → LIVE (METAR+SPECI), aviation-advisor
 // MOCK → CAMPURAN (METAR/TAF/SIGMET live; SOP/kontak = panduan). PIREP dihapus.
-const alwaysMock = computed(() => WIDGETS.filter(w => ['major-cities', 'activity-air', 'transport', 'maritime-advisor', 'report'].includes(w.id)));
-const mixedData = computed(() => WIDGETS.filter(w => ['earthquake', 'activity-comfort', 'activity-land', 'activity-coastal', 'activity-shipping', 'aviation-advisor', 'land-activity', 'around'].includes(w.id)));
+const alwaysMock = computed(() => WIDGETS.filter(w => ['major-cities', 'activity-air', 'transport', 'report'].includes(w.id)));
+const mixedData = computed(() => WIDGETS.filter(w => ['earthquake', 'activity-comfort', 'activity-land', 'activity-coastal', 'activity-shipping', 'maritime-shipping', 'maritime-coastal', 'aviation-advisor', 'land-activity', 'around'].includes(w.id)));
 
 // Audit mencatat konten preview embed, bukan seluruh dashboard. Backticks menandai istilah teknis.
 const DATA_NOTES: Record<string, string[]> = {
@@ -176,7 +176,8 @@ const DATA_NOTES: Record<string, string[]> = {
   transport: ['Label `Aman`, `Waspada`, `Awas`, judul, dan narasi diambil dari data statis `transportStatusesMap` di `src/data/mockData.ts`.', 'Widget juga memuat cuaca kota melalui `GET /api/weather/current`, tetapi nilai cuaca itu tidak dipakai untuk mengubah status transportasi yang terlihat.', 'Artinya, status pada kartu ini bukan hasil API kondisi jalan, kereta, penerbangan, atau pelayaran, dan bukan laporan operator. Untuk penerbangan, data resmi ada di widget terpisah: `activity-aviation` (METAR) dan `aviation-advisor` (METAR/TAF/SIGMET).'],
   'port-tide': ['Pelabuhan terdekat dan pasut dimuat dari `dataweb.bmkg.go.id/maritim/fisp` — dok yang sama dengan halaman /maritim (`GET /api/marine/ports?lat&lon`).', 'Pasut tersedia per jam (`tides`, meter). Pasang tertinggi & surut terendah di kartu = `max`/`min` 24 titik hari ini — API maritim BMKG tidak menyediakan tabel pasut terpisah.', 'Jarak pandang memakai `visibility` yang satuannya KILOMETER (basis lama meter). Jika data tidak tersedia, widget menampilkan pesan kosong; tidak menggantinya dengan angka buatan.'],
   wave: ['Wilayah & kategori gelombang berasal dari `dataweb.bmkg.go.id/maritim/fisp`. Zona yang tampil = wilayah yang SEDANG BERPeringatan gelombang tinggi (`multi-api/wave-warning.json`, 1 request).', 'Wilayah tanpa peringatan tidak digambar — jadi peta kosong berarti "tidak ada peringatan", bukan "tidak ada data".', 'Angka angin pada peta dihitung aplikasi dari kategori gelombang (`wave × 6`); API maritim tidak menyediakan angin per wilayah.'],
-  'maritime-advisor': ['Embed memilih sektor awal `shipping`; sektor juga dapat dikirim lewat parameter `sector`.', 'Preview embed tidak meneruskan data maritim (`maritimLive=null`): parameter & advisori di preview masih panduan statis `maritimeAdvisorData.ts`.', 'Di dashboard kedua kartu membuka drawer berbeda (tanpa tab di dalam drawer) dan memakai dok API: "Pesisir & Laut" → drawer Pesisir dari dok PERAIRAN (gelombang, cuaca, suhu, kelembapan, arus); "Aktivitas Pelayaran" → drawer Pelayaran dari dok PELABUHAN terdekat (gelombang, angin+gust, arus, jarak pandang, rentang pasut).', 'Jarak pandang (km) & pasut hanya ada di dok pelabuhan. Rentang pasut = `max`/`min` `tides` hari ini, bukan tabel pasut resmi BMKG.', 'Tingkat risiko & skor = turunan aplikasi dari kategori resmi `wave_cat`, bukan penilaian BMKG. Drawer Migas/Wisata/Umum (hanya lewat parameter `sector` di embed), SOP checklist, dan kontak darurat tetap panduan statis (nomor belum diverifikasi).'],
+  'maritime-shipping': ['Satu widget = satu konteks: sektor `shipping`, tidak ada pemilih sektor di dalam drawer.', 'Widget memuat sendiri dok API untuk kota/koordinat pemasang (bukan panduan statis). Dok PELABUHAN terdekat (`/api/marine/ports`): gelombang, angin+gust, arus, jarak pandang (km), rentang pasut (`max`/`min` `tides` hari ini).', 'Jarak pandang & pasut hanya ada di dok pelabuhan; kalau titik tidak punya pelabuhan terdekat, nilainya `—` bukan angka karangan.', 'Tingkat risiko & skor = turunan aplikasi dari kategori resmi `wave_cat`, bukan penilaian BMKG. SOP checklist & kontak mitigasi statis (nomor belum diverifikasi).'],
+  'maritime-coastal': ['Satu widget = satu konteks: sektor `fishery`, tidak ada pemilih sektor di dalam drawer.', 'Widget memuat sendiri dok API untuk kota/koordinat pemasang (bukan panduan statis). Dok PERAIRAN di titik pemasang (`/api/marine/region`): gelombang pesisir, cuaca, suhu, kelembapan, arus per jam.', 'Tingkat risiko & skor = turunan aplikasi dari kategori resmi `wave_cat`, bukan penilaian BMKG. SOP checklist & kontak mitigasi statis (nomor belum diverifikasi).'],
   'aviation-advisor': [
     'Dua sektor: Komersial dan SIGMET. Tidak ada daftar kota statis — bandara dipilih dari koordinat kota, jadi kota yang ditambah di BE langsung terlayani.',
     'Komersial: METAR + TAF resmi BMKG (`web-aviation.bmkg.go.id`). SIGMET: bulletin yang berlaku, disaring per FIR bandara itu.',
@@ -360,13 +361,22 @@ const WIDGETS: Widget[] = [
     live: true
   },
   {
-    id: 'maritime-advisor',
-    name: 'Saran Maritim',
-    desc: 'Saran keselamatan pelayaran per sektor (pelayaran, perikanan, migas, wisata, publik) beserta SOP dan kontak mitigasi.',
+    id: 'maritime-shipping',
+    name: 'Saran Pelayaran',
+    desc: 'Keselamatan alur pelayaran: gelombang, angin+gust, arus, jarak pandang, rentang pasut pelabuhan terdekat, beserta SOP dan kontak mitigasi.',
     city: true,
     height: 640,
     live: true,
-    mockFallback: 'Widget tidak punya jalur untuk mengoper pilihan sektor dari halaman pemasang, jadi selalu memakai sektor default (shipping).'
+    mockFallback: 'SOP checklist & kontak mitigasi statis (panduan, nomor belum diverifikasi).'
+  },
+  {
+    id: 'maritime-coastal',
+    name: 'Saran Pesisir & Laut',
+    desc: 'Aktivitas pesisir & laut: gelombang pesisir, cuaca, suhu, kelembapan, arus perairan di titik pemasang, beserta SOP dan kontak mitigasi.',
+    city: true,
+    height: 640,
+    live: true,
+    mockFallback: 'SOP checklist & kontak mitigasi statis (panduan, nomor belum diverifikasi).'
   },
   {
     id: 'aviation-advisor',

@@ -37,7 +37,8 @@ const SIZE = {
   'current-detail':{r:'extra',d:[800,575],m:[358,700],where:'di dalam kartu "Kondisi Cuaca Saat Ini"'},
   'earthquake-params':{r:'extra',d:[384,434],m:[358,443],where:'sidebar di kartu "Gempa Bumi Terkini"'},
   wave:{r:'extra',d:[800,504],m:[358,536],where:'kartu peta maritim (pengganti radar yang dinonaktifkan)'},
-  'maritime-advisor':{r:'overlay',d:[900,997],m:[390,1056]},
+  'maritime-shipping':{r:'overlay',d:[900,997],m:[390,1056]},
+  'maritime-coastal':{r:'overlay',d:[900,997],m:[390,1056]},
   'aviation-advisor':{r:'overlay',d:[900,1029],m:[390,1083]},
   'land-activity':{r:'overlay',d:[900,674],m:[390,674]},
   around:{r:'overlay',d:[900,674],m:[390,674]},
@@ -53,7 +54,8 @@ const IX = {
   earthquake:{click:'item gempa / tombol peta',opens:'modal detail kejadian atau peta full-screen',chain:['klik item gempa','detail kejadian'],chain2:['klik peta','peta full-screen']},
   'nearby-places':{click:'kartu tempat',opens:'AroundActivityDrawer (inline di dalam kartu)',chain:['klik tempat','drawer detail tempat']},
   'land-activity':{click:'—',opens:'panel penuh (widget ini sendiri overlay)',chain:['render langsung']},
-  'maritime-advisor':{click:'—',opens:'drawer penuh (widget ini sendiri overlay)',chain:['render langsung']},
+  'maritime-shipping':{click:'—',opens:'drawer penuh (widget ini sendiri overlay)',chain:['render langsung']},
+  'maritime-coastal':{click:'—',opens:'drawer penuh (widget ini sendiri overlay)',chain:['render langsung']},
   'aviation-advisor':{click:'—',opens:'drawer penuh (widget ini sendiri overlay)',chain:['render langsung']},
   around:{click:'—',opens:'drawer detail tempat (langsung terbuka)',chain:['render langsung']},
   report:{click:'—',opens:'drawer form laporan (langsung terbuka)',chain:['render langsung']},
@@ -72,17 +74,17 @@ const SOURCE = {
 // web-aviation.bmkg.go.id; sektor PIREP + SOP/kontak tetap statis).
 const STATUS = {
   live: ['search','nearby-places','alerts','current','current-detail','forecast','satellite','marine','earthquake-params','port-tide','wave'],
-  mixed: ['major-cities','earthquake','activity-comfort','activity-land','activity-coastal','activity-shipping','activity-aviation','aviation-advisor','land-activity','around'],
-  mock: ['activity-air','transport','maritime-advisor','report'],
+  mixed: ['major-cities','earthquake','activity-comfort','activity-land','activity-coastal','activity-shipping','activity-aviation','maritime-shipping','maritime-coastal','aviation-advisor','land-activity','around'],
+  mock: ['activity-air','transport','report'],
 };
 
 // ambil katalog widget dari api/widget-catalog.js (satu sumber dengan runtime)
 const cat = readFileSync(join(UI, 'api/widget-catalog.js'), 'utf8');
 const ids = [...cat.matchAll(/\{ id: '([a-z-]+)', name: '([^']+)', needsCity: (\w+), live: (\w+), mock: ([^}]+?) \}/g)]
   .map(m => ({ id: m[1], name: m[2], needsCity: m[3] === 'true', live: m[4] === 'true', mock: m[5] === 'null' ? null : m[5].replace(/'/g, '') }));
-if (ids.length !== 25) throw new Error(`katalog: ${ids.length} widget, harusnya 25`);
+if (ids.length !== 26) throw new Error(`katalog: ${ids.length} widget, harusnya 26`);
 const mapped = [...STATUS.live, ...STATUS.mixed, ...STATUS.mock];
-if (mapped.length !== 25 || new Set(mapped).size !== 25) throw new Error('peta STATUS tidak lengkap/ganda');
+if (mapped.length !== 26 || new Set(mapped).size !== 26) throw new Error('peta STATUS tidak lengkap/ganda');
 for (const id of ids.map(x => x.id)) if (!mapped.includes(id)) throw new Error(`STATUS belum memuat: ${id}`);
 
 const widgets = ids.map(w => {
@@ -122,7 +124,7 @@ const blueprint = {
     { id: 'sidebar', span: 1, stack: 'space-y-8', sticky: 'top: 6rem', order: ['activity-comfort', 'activity-air', 'activity-land', 'activity-coastal', 'activity-shipping', 'activity-aviation', 'transport', 'port-tide'] },
   ],
   extraWidgets: ['search', 'nearby-places', 'current-detail', 'earthquake-params', 'wave'],
-  overlayWidgets: ['maritime-advisor', 'aviation-advisor', 'land-activity', 'around', 'report'],
+  overlayWidgets: ['maritime-shipping', 'maritime-coastal', 'aviation-advisor', 'land-activity', 'around', 'report'],
   excluded: { hero: 'tidak ada versi embed', downloadCta: 'tidak ada versi embed', news: 'tidak ada versi embed', radar: 'dinonaktifkan di dashboard' },
 };
 

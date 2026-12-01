@@ -6,10 +6,11 @@
 #   docs/screenshots/cards/*.png   — screenshot tiap component/card (Playwright)
 #   docs/screenshots/cards/dump.json — hasil window.__apiBox (card→API, URL, sample)
 #
-# Regenerate:
-#   1) npm run build && node server.mjs            (port 8080, data live)
+# Regenerate (urutan penting):
+#   1) npm run build && PORT=8080 node server.mjs   (data live, BUKAN dev server)
 #   2) node docs/scrapping_cuaca-bmkg-go-id/capture_card_screenshots.js
 #   3) python3 docs/artifacts/scripts/build_card_audit_sheet.py
+# Sheet "API Maritim" dibuat skrip lain: build_maritim_sheet.py
 # ═══════════════════════════════════════════════════════════════════════════
 import json
 import os

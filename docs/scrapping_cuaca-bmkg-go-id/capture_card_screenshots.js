@@ -159,6 +159,20 @@ for (const [id, url, opts] of REFILL) {
     console.error(`refill ${id} GAGAL: ${String(e).slice(0, 80)}`);
   }
 }
+// Halaman penuh (tab navigasi): /maritim & /penerbangan adalah RUTE, bukan
+// kartu di dashboard. Dijalankan SETELAH dump diambil (calls-nya akan dimulai
+// dari kosong) supaya data dashboard tidak hilang, lalu kembali ke Beranda.
+for (const [id, path] of [['maritim-page', '/maritim'], ['aviation-page', '/penerbangan']]) {
+  try {
+    await p.goto('http://localhost:8080' + path + '?apimarker=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await p.waitForTimeout(12000);
+    const main = p.locator(`[data-api-box="${id}"]`).first();
+    await main.waitFor({ state: 'attached', timeout: 10000 });
+    await main.screenshot({ path: join(OUT, `${id}.png`), animations: 'disabled' });
+    status[id] = 'ok';
+  } catch (e) { status[id] = 'page-fail: ' + String(e).slice(0, 60); }
+}
+
 fs.writeFileSync(join(OUT, 'dump.json'), JSON.stringify(dump, null, 1));
 console.log(JSON.stringify(status));
 await b.close();

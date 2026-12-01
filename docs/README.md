@@ -37,7 +37,7 @@ dipakai / belum dipakai / tersedia versi resminya.
 | `embed-examples.md` | Empat repo contoh **berdiri sendiri** (vanilla/Vue/React/Angular) di `../bmkg-embed-examples` | Membuktikan embed tidak terikat framework |
 | `team-notes.md` | Keputusan penyesuaian satuan (§1), endpoint tanpa slot UI (§2), temuan teknis (§3), **smoke test checklist** (§4) | Diskusi tim / QA manual |
 | `pages-original.md` | Peta route & section→API web original | Meniru perilaku UI original |
-| `bmkg-api-mapping.xlsx` | **SATU file xlsx, 10 sheet**: `API Mapping`, `Temuan API Resmi`, `Audit Content Card` (**per kartu: live/mock/estimasi + sumber**), `Audit Card + Screenshot`, `API Penerbangan` (**baru**: 6 endpoint Web Aviation, 13 temuan uji, 22 stasiun, ambang turunan), `Web`/`Mobile`, `Official Open Data`, `Sample Full` (respons utuh, dipecah per 30rb char = batas sel Excel), `Ringkasan` | Presentasi/rapat tim |
+| `bmkg-api-mapping.xlsx` | **SATU file xlsx, 21 sheet**: `API Mapping`, `Temuan API Resmi`, `Audit Content Card` (**per kartu: live/mock/estimasi + sumber**), `Audit Card + Screenshot` (**20 baris**: 17 kartu dashboard + halaman `/penerbangan` & `/maritim` + kartu basis lama), `API Penerbangan` (6 endpoint Web Aviation, 13 temuan uji, 22 stasiun, ambang turunan), `API Maritim` (**baru**: 9 endpoint dataweb, 23 temuan uji, 7 nilai turunan, pemetaan gateway), `Web`/`Mobile`, `Official Open Data`, `Sample Full` (respons utuh, dipecah per 30rb char = batas sel Excel), `Ringkasan` | Presentasi/rapat tim |
 | `scrapping_cuaca-bmkg-go-id/` | Data: baseline JSON, screenshot, teks UI, report + tooling Playwright (`capture/probe/api_probe/diff.mjs`) | Butuh data mentah / re-scrape |
 | `artifacts/` | Proposal (docx/pdf), `comparison.html`, screenshot, aset asli, + `scripts/` pembuatnya (`build_ai_docs.mjs` di sini) | Presentasi/rapat, regenerate artefak |
 
@@ -46,7 +46,12 @@ dipakai / belum dipakai / tersedia versi resminya.
 - **Markdown** = narasi & referensi (17 file konten + index ini). Baru menambah dokumen = pikir dua kali; masukkan ke file yang ada dulu.
 - **xlsx** = satu file `bmkg-api-mapping.xlsx`, di-edit **manual** (WPS/Excel) — kolom status & akses per endpoint; jangan membuat file xlsx baru.
 - **Data scraping** = output tool, jangan diedit manual; update via `node capture.mjs capture` / `node api_probe.mjs` di folder tooling (lihat `scrapping_cuaca-bmkg-go-id/README.md`).
-- **`artifacts/`** = non-kode (proposal/screenshot/aset desain). Script `artifacts/scripts/*` pakai path relatif ke `artifacts/` dan sudah `chdir` sendiri — jalankan dari mana saja.
+- **`artifacts/`** = non-kode (proposal/screenshot/aset desain). Script `artifacts/scripts/*` memakai path absolut ke repo root — jalankan dari mana saja.
+- **Regenerate sheet xlsx** (urutannya penting — tiap skrip menulis ulang sheet-nya sendiri):
+  1. `npm run build && PORT=8080 node server.mjs` (screenshot butuh data live, bukan dev server)
+  2. `node docs/scrapping_cuaca-bmkg-go-id/capture_card_screenshots.js` → `docs/screenshots/cards/*.png` + `dump.json`
+  3. `python3 docs/artifacts/scripts/build_card_audit_sheet.py` → sheet `Audit Card + Screenshot` + `Sample Full`
+  4. `python3 docs/artifacts/scripts/build_maritim_sheet.py` → sheet `API Maritim`
 - Semua ini **modal pencocokan data** — bukan API docs resmi. Kekurangan data resmi diisi dari scraping; begitu BMKG merilis docs resmi, dokumen internal mengalah.
 
 ## Alur kerja cepat

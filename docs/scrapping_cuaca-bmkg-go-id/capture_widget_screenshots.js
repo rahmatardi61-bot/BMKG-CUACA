@@ -12,6 +12,7 @@
 // Output: docs/screenshots/widgets/<judul>-<id>.png + dump.json
 // ═══════════════════════════════════════════════════════════════════════════
 import { chromium } from 'playwright';
+import { upstreamUrl } from './upstream-url.mjs';
 import fs from 'fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -45,16 +46,23 @@ await ctx.addInitScript(() => {
   window.__calls = [];
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url ?? '';
+    // dicatat SEGERA (sebelum body dibaca): kalau halaman ditutup saat body
+    // masih dibaca, request tetap muncul di sheet
+    const entry = { url, method: init?.method ?? 'GET', status: 0, sample: '', done: false };
+    window.__calls.push(entry);
     try {
       const res = await orig(input, init);
-      res.clone().text().then((body) => window.__calls.push({
-        url, method: init?.method ?? 'GET', status: res.status, sample: body.slice(0, 100_000),
-      })).catch(() => {});
+      entry.status = res.status;
+      res.clone().text()
+        .then((body) => { entry.sample = body.slice(0, 100_000); entry.done = true; })
+        .catch(() => { entry.done = true; });
       return res;
     } catch (e) {
       // CORS / offline: request gagal sebelum ada respons — tetap dicatat,
       // jangan sampai widget tampak "tidak memanggil API apa pun".
-      window.__calls.push({ url, method: init?.method ?? 'GET', status: 'GAGAL', sample: String(e) });
+      entry.status = 'GAGAL';
+      entry.sample = String(e);
+      entry.done = true;
       throw e;
     }
   };
@@ -83,13 +91,21 @@ for (const w of WIDGETS) {
     await p.waitForTimeout(1200); // biarkan peta/animasi tenang
     const h = await p.evaluate(() => document.documentElement.scrollHeight);
     await p.screenshot({ path: join(OUT, fileOf(w)), fullPage: true, animations: 'disabled' });
+    // tunggu semua body selesai dibaca (maks 6 dtk) — kalau tidak, sample kosong
+    await p.waitForFunction(() => (window.__calls || []).every((c) => c.done), null, { timeout: 6000 }).catch(() => {});
     const calls = await p.evaluate(() => window.__calls || []);
     dump.widgets[w.id] = {
       name: w.name, city: w.city, height: h,
       png: fileOf(w),
       calls: calls
         .filter((c) => !/\/api\/embed-token|\/api\/embed-verify/.test(c.url)) // token = gerbang, bukan data widget
-        .map((c) => ({ ...c, url: APP + c.url.startsWith('/') ? c.url : c.url })),
+        // `url` = yang dipanggil browser (route gateway kita)
+        // `upstream` = URL asli BMKG di balik route itu (dipetakan upstream-url.mjs)
+        .map((c) => {
+          const u = new globalThis.URL(c.url, APP);
+          const up = upstreamUrl(u.pathname, u.search);
+          return { ...c, url: APP + c.url.startsWith('/') ? c.url : c.url, upstream: up.url, proxied: up.proxied };
+        }),
       errors: errs,
     };
     console.log(`${w.id.padEnd(20)} ${h}px  ${calls.length} request  ${errs.length ? 'ERR ' + errs[0] : ''}`);

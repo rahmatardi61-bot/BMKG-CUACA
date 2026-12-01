@@ -19,6 +19,7 @@
 import json
 import os
 import re
+import subprocess
 from PIL import Image
 import openpyxl
 from openpyxl.drawing.image import Image as XLImage
@@ -30,7 +31,7 @@ BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 CARD_DIR = os.path.join(BASE, 'docs', 'screenshots', 'widgets')
 XLSX = os.path.join(BASE, 'docs', 'bmkg-api-mapping.xlsx')
 SHEET = 'Audit Card + Screenshot'
-G_BUDGET = 3600   # preview sample per baris (yang utuh ada di sheet 'Sample Full');
+G_BUDGET = 2200   # preview sample per baris (yang utuh ada di sheet 'Sample Full');
                   # lebih besar = baris mentok batas tinggi 409pt Excel
 
 # ── 1. daftar widget: satu sumber dengan /widgets ──────────────────────────
@@ -130,26 +131,29 @@ wrap = Alignment(wrap_text=True, vertical='top')
 head_fill = PatternFill('solid', fgColor='1F3864')
 head_font = Font(bold=True, color='FFFFFF', size=10)
 
-ws.merge_cells('A1:J1')
+ws.merge_cells('A1:K1')
 ws['A1'] = 'AUDIT WIDGET EMBED + SCREENSHOT — komponen, API yang dipakai, query, sample response'
 ws['A1'].font = Font(bold=True, size=13)
-ws.merge_cells('A2:J2')
+ws.merge_cells('A2:K2')
 ws['A2'] = ('Acuan: 25 widget di halaman /widgets — satu baris = satu widget, urutan sama. '
             'Daftar widget dibaca dari api/widget-catalog.js (sumber yang sama dengan /widgets & /api/widget-catalog), '
             'bukan diketik ulang di sheet ini. '
             f'Screenshot = iframe widget itu sendiri (docs/screenshots/widgets/), diambil {dump["at"][:10]} dari embed.html dengan kota {dump["city"]} '
             'dan data live. Kolom "Sample Response" = respons asli per endpoint yang dipanggil widget itu saat dimuat '
             '(utuh selama muat dalam satu sel; batas Excel 32.767 char — sisanya di sheet "Sample Full"). '
-            '*(proxy) merah = endpoint tidak bisa diakses langsung dari browser (CORS / header khusus) — harus lewat gateway/alias. '
+            'Kolom "URL asli BMKG" = alamat upstream sesungguhnya di balik route gateway kita (peta route: '
+            'docs/scrapping_cuaca-bmkg-go-id/upstream-url.mjs, satu sumber dengan skrip capture). '
+            'Kolom "Query / URL terakhir (gateway)" = yang benar-benar dipanggil browser; *(proxy) merah = endpoint tidak bisa diakses langsung (CORS / header khusus). '
             'Kolom "Field dipakai UI" = catatan Sumber data milik /widgets itu sendiri.')
 ws['A2'].font = Font(size=9, italic=True, color='555555')
-ws.merge_cells('A3:J3')
+ws.merge_cells('A3:K3')
 ws['A3'] = ('Status mengikuti badge di /widgets: ✅ LIVE = "API / SUMBER LIVE"  |  ⚠️ CAMPURAN = "CAMPURAN / OLAHAN"  '
             '|  🔌 MOCK = "MOCK / STATIS". Sumber: BMKG = angka/respons dari layanan BMKG; MOCOMM = data kota/tempat dari layanan internal (BE).')
 ws['A3'].font = Font(size=9, bold=True, color='555555')
 
 headers = ['No', 'Komponen', 'Screenshot', 'Status', 'Sumber', 'API dipakai (endpoint)',
-           'Query / URL terakhir', 'Sample Response (per endpoint, utuh selama muat di sel)',
+           'URL asli BMKG (upstream di balik gateway)', 'Query / URL terakhir (gateway kita)',
+           'Sample Response (per endpoint, utuh selama muat di sel)',
            'Field dipakai UI + penjelasan', 'Bagian statis / olahan']
 for c, h in enumerate(headers, 1):
     cell = ws.cell(row=4, column=c, value=h)
@@ -158,6 +162,45 @@ for c, h in enumerate(headers, 1):
 
 # endpoint gateway kita → tidak bisa dipanggil browser langsung (butuh Bearer) = proxy
 PROXIED = ('/api/',)
+
+def bare(url):
+    """http://localhost:5173/api/weather/current?lat=… → ('/api/weather/current', 'lat=…')"""
+    u = re.sub(r'^https?://[^/]+', '', url)
+    path, _, query = u.partition('?')
+    return path, query
+
+def build_upstream_map(urls):
+    """URL asli BMKG untuk tiap request gateway. Peta route-nya ada di
+    docs/scrapping_cuaca-bmkg-go-id/upstream-url.mjs — satu sumber dengan skrip
+    capture, jadi tidak ada tabel kedua yang bisa basi. Satu panggilan node
+    untuk semua URL (bukan satu proses per URL)."""
+    pairs = sorted({bare(u) for u in urls if '/api/' in bare(u)[0]})
+    if not pairs:
+        return {}
+    # pairs lewat env, bukan stdin: `node -e` tidak menjamin stdin terbaca sebagai skrip
+    js = ('import("./upstream-url.mjs").then(m => {'
+          'const a = JSON.parse(process.env.PAIRS);'
+          'process.stdout.write(JSON.stringify(a.map(([p, q]) => m.upstreamUrl(p, q))));'
+          '});')
+    try:
+        out = subprocess.run(['node', '-e', js], cwd=os.path.join(BASE, 'docs', 'scrapping_cuaca-bmkg-go-id'),
+                             env={**os.environ, 'PAIRS': json.dumps(pairs)},
+                             capture_output=True, text=True, timeout=60)
+        data = json.loads(out.stdout)
+        return {pair: d for pair, d in zip(pairs, data)}
+    except Exception as e:  # jangan gagalkan seluruh sheet gara-gara kolom ini
+        print(f'PERINGATAN: peta upstream gagal ({e}) — kolom "URL asli" dibiarkan kosong')
+        return {}
+
+UPSTREAM_MAP = build_upstream_map(
+    [c['url'] for w in WIDGETS for c in dw[w['id']]['calls']])
+
+def upstream_of(url):
+    path, query = bare(url)
+    if '/api/' not in path:
+        return url  # sudah URL asli (TEWS, satelit) atau file statis lokal
+    hit = UPSTREAM_MAP.get((path, query))
+    return (hit or {}).get('url') or '⚠ belum dipetakan di upstream-url.mjs'
 
 # loadCity() di src/composables/useBmkgWeather.ts menembak endpoint ini SERENTAK
 # untuk semua widget berkota — bukan pilihan per widget. Digabung jadi satu baris
@@ -211,10 +254,11 @@ for no, w in enumerate(WIDGETS, 1):
         key = u if u.startswith('http') and '/api/' not in u.split('?')[0] else u.split('?')[0]
         per_endpoint.setdefault(key, []).append(c)
 
-    e_lines, f_lines, g_blocks = [], [], []
+    e_lines, f_lines, g_blocks, up_lines = [], [], [], []
     if not per_endpoint:
         e_lines.append('— (tidak ada request API saat dimuat)')
         f_lines.append(('— (tidak ada request API)', False))
+        up_lines.append('— (tidak ada request API)')
     bundle = {ep for ep in per_endpoint if path_of(ep) in BUNDLE}
     eps_order = sorted(bundle, key=lambda e: BUNDLE_ORDER.index(path_of(e)) if path_of(e) in BUNDLE_ORDER else 99)
     for ep, calls in per_endpoint.items():
@@ -224,21 +268,27 @@ for no, w in enumerate(WIDGETS, 1):
         if ep in bundle:
             continue
         e_lines.append(f'▸ {name} ({len(calls)}×)')
+        up_lines.append(f"▸ {upstream_of(last['url'])}")
         f_lines.append((f"▸ [{last['status']}] {last['url']}", proxied))
         g_blocks.append((name, ' '.join((last.get('sample') or '').split())))
     if bundle:
         e_lines.append(f'▸ loadCity() — {len(bundle)} endpoint serentak')
-        f_lines.append(('▸ ' + ', '.join(path_of(ep) for ep in eps_order), False))
+        # satu baris per endpoint, urutan SAMA dengan kolom gateway di sebelahnya
+        # (biar bisa dibaca berpasangan tanpa menghitung koma)
+        for ep in eps_order:
+            last = per_endpoint[ep][-1]
+            up_lines.append(f"▸ {upstream_of(last['url'])}")
+            f_lines.append((f"▸ [{last['status']}] {last['url']}", 'localhost' in last['url']))
         # sample: 3 endpoint pertama saja — 10 sample sekaligus membuat baris
         # setinggi batas Excel tanpa menambah informasi (utuh di sheet "Sample Full")
         eps = sorted(bundle, key=lambda e: BUNDLE_ORDER.index(path_of(e)) if path_of(e) in BUNDLE_ORDER else 99)
         for ep in eps[:3]:
             last = per_endpoint[ep][-1]
-            g_blocks.append((path_of(ep), ' '.join((last.get('sample') or '').split())[:1200]))
+            g_blocks.append((path_of(ep), ' '.join((last.get('sample') or '').split())[:900]))
         if len(eps) > 3:
             g_blocks.append((f'(+{len(eps) - 3} endpoint lain dari loadCity())', ''))
 
-    shown = {n: min(500, len(r)) for n, r in g_blocks}
+    shown = {n: min(360, len(r)) for n, r in g_blocks}
     room = G_BUDGET - sum(len(n) + shown[n] + 8 for n, _ in g_blocks)
     for n, r in g_blocks:
         if room <= 0:
@@ -255,6 +305,7 @@ for no, w in enumerate(WIDGETS, 1):
         g_text.append(f'▸ {n}\n{r[:shown[n]]}' + (f' … [+{sisa} char — utuh di sheet "Sample Full"]' if sisa > 0 else ''))
 
     ws.cell(row=row, column=6, value='\n'.join(e_lines))
+    ws.cell(row=row, column=7, value='\n'.join(up_lines))
     if any(pr for _, pr in f_lines):
         fnt = InlineFont(rFont='Courier New', sz=8)
         red = InlineFont(rFont='Courier New', sz=8, b=True, color='FFCC0000')
@@ -263,33 +314,34 @@ for no, w in enumerate(WIDGETS, 1):
             rt.append(TextBlock(fnt, line if i == 0 else '\n' + line))
             if proxied:
                 rt.append(TextBlock(red, ' *(proxy)'))
-        ws.cell(row=row, column=7, value=rt)
+        ws.cell(row=row, column=8, value=rt)
     else:
-        ws.cell(row=row, column=7, value='\n'.join(l for l, _ in f_lines))
-    ws.cell(row=row, column=8, value='\n\n'.join(g_text) if g_text else '— (tidak ada response)')
+        ws.cell(row=row, column=8, value='\n'.join(l for l, _ in f_lines))
+    ws.cell(row=row, column=9, value='\n\n'.join(g_text) if g_text else '— (tidak ada response)')
 
-    # I: catatan Sumber data milik /widgets — sumber kebenaran, dipakai apa adanya
-    ws.cell(row=row, column=9, value='\n'.join(f'▸ {t}' for t in DATA_NOTES.get(wid, [])) or '—')
-    ws.cell(row=row, column=10, value=MOCK_FALLBACK.get(wid) or '—')
+    # J: catatan Sumber data milik /widgets — sumber kebenaran, dipakai apa adanya
+    ws.cell(row=row, column=10, value='\n'.join(f'▸ {t}' for t in DATA_NOTES.get(wid, [])) or '—')
+    ws.cell(row=row, column=11, value=MOCK_FALLBACK.get(wid) or '—')
 
-    for c in range(1, 11):
+    for c in range(1, 12):
         cell = ws.cell(row=row, column=c)
         cell.border = thin
-        if c in (2, 6, 7, 8, 9, 10):
+        if c in (2, 6, 7, 8, 9, 10, 11):
             cell.alignment = wrap
-        if c in (1, 2, 5, 6, 9, 10):
+        if c in (1, 2, 5, 6, 10, 11):
             cell.font = Font(size=9)
-        if c in (7, 8):
+        if c in (7, 8, 9):
             cell.font = Font(size=8, name='Courier New')
 
     def est_h_of(col, chars):
         txt = str(ws.cell(row=row, column=col).value or '')
         return sum(max(1, -(-len(seg) // chars)) for seg in txt.split('\n')) * 10.5 + 6
-    est_h = max(est_h_of(7, 52), est_h_of(8, 92), est_h_of(9, 56), est_h_of(10, 40))
+    est_h = max(est_h_of(7, 60), est_h_of(8, 46), est_h_of(9, 92), est_h_of(10, 56), est_h_of(11, 40))
     ws.row_dimensions[row].height = min(409, max(90, est_h, img_h * 0.75 + 8)) if img_h else min(409, max(90, est_h))
     row += 1
 
-for col, wd in {'A': 5, 'B': 28, 'C': 70, 'D': 14, 'E': 12, 'F': 32, 'G': 46, 'H': 92, 'I': 60, 'J': 34}.items():
+for col, wd in {'A': 5, 'B': 28, 'C': 70, 'D': 14, 'E': 12, 'F': 28,
+                'G': 58, 'H': 44, 'I': 88, 'J': 58, 'K': 32}.items():
     ws.column_dimensions[col].width = wd
 ws.freeze_panes = 'A5'
 
@@ -301,9 +353,10 @@ sf['A1'] = ('SAMPLE RESPONSE LENGKAP — respons asli utuh dari hasil fetch. '
             'Sel Excel maks 32.767 char → respons panjang dipecah per 30.000 char '
             '(kolom # = urutan potongan). Sumber: docs/screenshots/widgets/dump.json')
 sf['A1'].font = Font(bold=True, size=11)
-sf.merge_cells('A1:F1')
-for c, (h, wd) in enumerate(zip(['Widget', 'Endpoint', '#', 'Status', 'URL', 'Response (utuh, potongan 30rb char)'],
-                                [24, 34, 5, 8, 46, 180]), start=1):
+sf.merge_cells('A1:G1')
+for c, (h, wd) in enumerate(zip(['Widget', 'Endpoint', '#', 'Status', 'URL (gateway)', 'URL asli BMKG (upstream)',
+                                 'Response (utuh, potongan 30rb char)'],
+                                [22, 30, 5, 8, 42, 52, 160]), start=1):
     cell = sf.cell(row=2, column=c, value=h)
     cell.font = Font(bold=True, size=9)
     cell.border = thin
@@ -317,10 +370,11 @@ for w in WIDGETS:
         if not sample:
             continue
         for ci, ch in enumerate((sample[i:i + 30000] for i in range(0, len(sample), 30000)), start=1):
-            for col, v in enumerate([w['id'], c['url'].split('?')[0], ci, c['status'], c['url'], ch], start=1):
+            for col, v in enumerate([w['id'], c['url'].split('?')[0], ci, c['status'], c['url'],
+                                      upstream_of(c['url']), ch], start=1):
                 cell = sf.cell(row=r, column=col, value=v)
                 cell.border = thin
-                cell.font = Font(size=8, name='Courier New') if col == 6 else Font(size=9)
+                cell.font = Font(size=8, name='Courier New') if col == 7 else Font(size=9)
             sf.row_dimensions[r].height = 12
             r += 1
 sf.freeze_panes = 'A3'

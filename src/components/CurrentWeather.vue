@@ -225,7 +225,7 @@ onUnmounted(() => {
       <!-- Slide transition wrapper: overflow-hidden clips the outgoing/incoming cards -->
 
       <!-- Card 1: Suhu -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-3 md:col-span-2 lg:col-span-1 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-1 backdrop-blur-xl relative overflow-hidden group">
         <!-- 🌡️ Temperature Illustration: Village + sun/clouds + thermometer -->
         <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
@@ -295,7 +295,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Card 2: Angin -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-3 md:col-span-2 lg:col-span-1 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-1 backdrop-blur-xl relative overflow-hidden group">
         <!-- 💨 Wind Illustration: Turbines + hills + wind lines -->
         <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
@@ -350,7 +350,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Card 3: Arah Angin -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-3 md:col-span-2 lg:col-span-1 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-1 backdrop-blur-xl relative overflow-hidden group">
         <!-- 🧭 Compass Illustration: Compass rose + countryside -->
         <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
@@ -416,7 +416,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Card 4: Kelembapan -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-3 md:col-span-2 lg:col-span-1 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-1 backdrop-blur-xl relative overflow-hidden group">
         <!-- 💧 Humidity Illustration: Rainforest + water drops -->
         <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
@@ -465,7 +465,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Card 5: Indeks UV -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-3 md:col-span-2 lg:col-span-1 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-1 backdrop-blur-xl relative overflow-hidden group">
         <!-- ☀️ UV Illustration: Beach + palm + umbrella + intense sun -->
         <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
@@ -530,7 +530,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Card 6: Visibilitas -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-3 md:col-span-2 lg:col-span-1 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-1 backdrop-blur-xl relative overflow-hidden group">
         <!-- 👁️ Visibility Illustration: Mountain road -->
         <div class="card-illustration hidden md:block absolute inset-0 pointer-events-none select-none overflow-hidden opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 160" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax slice">

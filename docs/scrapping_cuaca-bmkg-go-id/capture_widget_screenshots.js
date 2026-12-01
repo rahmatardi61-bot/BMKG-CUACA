@@ -1,0 +1,104 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Screenshot 25 widget /widgets + rekam request API tiap widget
+// (untuk sheet "Audit Card + Screenshot" di docs/bmkg-api-mapping.xlsx).
+//
+// Acuan = halaman /widgets: satu baris sheet = satu widget, urutan sama.
+// Daftar id/urutan dibaca dari api/widget-catalog.js (sumber yang sama dengan
+// /widgets & /api/widget-catalog), bukan diketik ulang di sini.
+//
+// Prasyarat: dev server / deployment prod jalan di APP_URL (default :5173,
+// karena /api/embed-token hanya ada di server — baik dev maupun prod).
+// Jalankan dari root repo: node docs/scrapping_cuaca-bmkg-go-id/capture_widget_screenshots.js
+// Output: docs/screenshots/widgets/<judul>-<id>.png + dump.json
+// ═══════════════════════════════════════════════════════════════════════════
+import { chromium } from 'playwright';
+import fs from 'fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT = join(ROOT, 'docs', 'screenshots', 'widgets');
+const APP = process.env.APP_URL || 'http://localhost:5173';
+fs.mkdirSync(OUT, { recursive: true });
+
+// ── daftar widget: satu sumber dengan /widgets ─────────────────────────────
+const catalog = fs.readFileSync(join(ROOT, 'api', 'widget-catalog.js'), 'utf8');
+const WIDGETS = [...catalog.matchAll(/\{ id: '([a-z0-9-]+)', name: '([^']+)', needsCity: (\w+)/g)]
+  .map(([, id, name, needsCity]) => ({ id, name, city: needsCity === 'true' }));
+if (WIDGETS.length !== 25) throw new Error(`katalog widget ${WIDGETS.length}, bukan 25 — periksa api/widget-catalog.js`);
+
+// nama file = judul widget + id (mis. "peringatan-dini-cuaca-alerts.png")
+const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const fileOf = (w) => `${slug(w.name)}-${w.id}.png`;
+
+const CITY = process.env.CITY || 'DKI Jakarta';
+const token = (await (await fetch(`${APP}/api/embed-token`)).json()).token;
+if (!token) throw new Error('token kosong dari /api/embed-token — cek .env (KEYCLOAK_*)');
+
+const b = await chromium.launch({ channel: 'chrome' });
+// 420px = lebar maksimum widget (max-w-[400px] + padding); 2x supaya tajam di sel
+const ctx = await b.newContext({ viewport: { width: 420, height: 700 }, deviceScaleFactor: 2 });
+// rekam fetch tanpa v-api-marker: embed.html sengaja tidak memuat alat dev,
+// jadi window.fetch di-patch dari sini (URL + status + body per request).
+await ctx.addInitScript(() => {
+  const orig = window.fetch.bind(window);
+  window.__calls = [];
+  window.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url ?? '';
+    try {
+      const res = await orig(input, init);
+      res.clone().text().then((body) => window.__calls.push({
+        url, method: init?.method ?? 'GET', status: res.status, sample: body.slice(0, 100_000),
+      })).catch(() => {});
+      return res;
+    } catch (e) {
+      // CORS / offline: request gagal sebelum ada respons — tetap dicatat,
+      // jangan sampai widget tampak "tidak memanggil API apa pun".
+      window.__calls.push({ url, method: init?.method ?? 'GET', status: 'GAGAL', sample: String(e) });
+      throw e;
+    }
+  };
+});
+
+const dump = { at: new Date().toISOString(), city: CITY, widgets: {} };
+for (const w of WIDGETS) {
+  const p = await ctx.newPage();
+  const q = new URLSearchParams({ widget: w.id, theme: 'dark', token });
+  if (w.city) q.set('city', CITY);
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e).slice(0, 120)));
+  try {
+    await p.goto(`${APP}/embed.html?${q}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    // tunggu sampai tidak ada teks "Memuat…" lagi (maks 20 dtk) — token + data
+    for (let i = 0; i < 20; i++) {
+      await p.waitForTimeout(1000);
+      const busy = await p.evaluate(() => /Memuat/.test(document.body.innerText));
+      if (!busy && i >= 4) break;
+    }
+    // widget pencarian baru menembak API setelah pengunjung mengetik
+    if (w.id === 'search') {
+      await p.fill('input', 'sleman');
+      await p.waitForTimeout(2500);
+    }
+    await p.waitForTimeout(1200); // biarkan peta/animasi tenang
+    const h = await p.evaluate(() => document.documentElement.scrollHeight);
+    await p.screenshot({ path: join(OUT, fileOf(w)), fullPage: true, animations: 'disabled' });
+    const calls = await p.evaluate(() => window.__calls || []);
+    dump.widgets[w.id] = {
+      name: w.name, city: w.city, height: h,
+      png: fileOf(w),
+      calls: calls
+        .filter((c) => !/\/api\/embed-token|\/api\/embed-verify/.test(c.url)) // token = gerbang, bukan data widget
+        .map((c) => ({ ...c, url: APP + c.url.startsWith('/') ? c.url : c.url })),
+      errors: errs,
+    };
+    console.log(`${w.id.padEnd(20)} ${h}px  ${calls.length} request  ${errs.length ? 'ERR ' + errs[0] : ''}`);
+  } catch (e) {
+    console.log(`${w.id.padEnd(20)} GAGAL: ${String(e).slice(0, 100)}`);
+    dump.widgets[w.id] = { name: w.name, png: null, calls: [], errors: [String(e).slice(0, 200)] };
+  }
+  await p.close();
+}
+fs.writeFileSync(join(OUT, 'dump.json'), JSON.stringify(dump, null, 1));
+console.log(`OK — ${Object.keys(dump.widgets).length} widget → ${OUT}`);
+await b.close();

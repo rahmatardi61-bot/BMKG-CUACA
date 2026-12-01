@@ -12,6 +12,18 @@ Redesign website BMKG sebagai **Single Page Application (SPA)**. Stack: **Vue 3 
 > **Penerbangan sudah live** (1 Des 2026): METAR, SPECI, TAF, dan SIGMET resmi dari
 > `web-aviation.bmkg.go.id` — sumber, aturan, dan hasil uji di `aviation-api.md`;
 > urutan pengerjaan di `aviation-plan.md`. Ada juga halaman `/penerbangan` (22 bandara).
+> **PIREP dihapus** (1 Des 2026): BMKG tidak menerbitkan laporan pilot lewat API.
+> Sektor yang tersisa: Komersial & SIGMET; satu-satunya bagian statis adalah SOP
+> checklist & kontak darurat (`src/data/aviationGuidance.ts`, panduan bukan data cuaca).
+>
+> **Maritim** memakai basis resmi `dataweb.bmkg.go.id/maritim/fisp` (9 endpoint GET,
+> tanpa CORS → wajib lewat gateway `/api/marine/*`). Basis lama
+> `maritim.bmkg.go.id/public_api` sudah 302 ke `/apidoc`; yang masih hidup hanya
+> `maritime-weather/nearest`. Detail: `maritim-api.md`.
+>
+> **Sheet audit per widget** (`Audit Card + Screenshot`) acuannya halaman `/widgets`:
+> satu baris = satu widget, **25 baris**, urutan sama; sumbernya
+> `api/widget-catalog.js` + `WidgetsPage.vue`, bukan komponen dashboard.
 
 ---
 

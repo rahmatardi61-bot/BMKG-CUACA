@@ -249,33 +249,42 @@ dashboard kolom pencarian memang ada di header; tinggi awalnya 400 px supaya
 daftar hasil (maks 256 px, bisa di-scroll) langsung terlihat. Urutan yang sama dipakai
 `api/widget-catalog.js` dan daftar di `/widgets`.
 
+Kolom "Sumber data" bukan ingatan: ia hasil rekam `capture_widget_screenshots.js`
+yang membuka tiap widget satu per satu, jadi daftar endpoint di situ = request
+yang benar-benar terjadi. Widget berkota memakai `loadCity()`
+(`src/composables/useBmkgWeather.ts`), yang menembak **10 endpoint serentak**
+(forecast, current, sun-times, alerts, amendment, marine/ports,
+marine-weather/nearest, geo/region, nowcast, cyclones) — itu bundle, bukan
+pilihan per widget. Sheet `Audit Card + Screenshot` di
+`bmkg-api-mapping.xlsx` memakai sumber yang sama: **25 baris = 25 widget**.
+
 | ID | Nama | Query | Sumber data | Fallback MOCK |
 |---|---|---|---|---|
-| `search` | Pencarian Lokasi | — | `EmbedSearch` + `/api/widget-search` → **API BMKG** | ❌ |
-| `major-cities` | Kondisi Terkini | — | `MajorCitiesCarousel` + `AroundActivityPanel` (carousel tempat) | ✅ daftar kota & koordinat live (`GET /api/regions/highlights`, MOCOMM); ikon landmark aset lokal |
-| `nearby-places` | Aktivitas Sekitar (Tempat & Peta) | `&city=` | `AroundActivityPanel` + `AroundActivityDrawer` (inline) | ✅ tempat & foto live (`GET /api/venues/nearby`, MOCOMM) + cuaca per titik (BMKG); kosong = state kosong |
+| `search` | Pencarian Lokasi | — | `EmbedSearch` + `/api/widget-search` → **API BMKG** (1 request saat pengunjung mengetik/memilih) | ❌ |
+| `major-cities` | Kondisi Terkini | — | `MajorCitiesCarousel` + `AroundActivityPanel`; kota & koordinat `GET /api/regions/highlights` (**MOCOMM/BE**), tempat `/api/venues/nearby`, suhu per kota dari `loadCity()` | ✅ daftar kota & koordinat live (`GET /api/regions/highlights`, MOCOMM); ikon landmark aset lokal |
+| `nearby-places` | Aktivitas Sekitar (Tempat & Peta) | `&city=` | `AroundActivityPanel` + `AroundActivityDrawer` (inline); tempat & foto `GET /api/venues/nearby` (**MOCOMM/BE**) + cuaca per titik (BMKG) | ✅ tempat & foto live (`GET /api/venues/nearby`, MOCOMM) + cuaca per titik (BMKG); kosong = state kosong |
 | `alerts` | Peringatan Dini Cuaca | `&city=` | `loadCity()` → `AlertsPanel :alerts` | ❌ (kosong → "tidak ada peringatan") |
 | `current` | Kondisi Cuaca Saat Ini | `&city=` | `loadCity()` → `HeroWeatherCard` | ❌ |
 | `current-detail` | Rincian Kondisi Cuaca | `&city=` | `loadCity()` → `CurrentWeather` | ❌ |
 | `forecast` | Prakiraan Cuaca Per Jam | `&city=` | `loadCity()` → `ForecastPanel :forecasts` | ❌ (kosong → pesan jujur) |
-| `satellite` | Citra Satelit Himawari-9 | — | Tile API (mandiri, nol props) | ❌ |
-| `marine` | Peta Meteorologi Maritim | `&city=` | `MarineMap` (INAWAVES / Open Data live) | ❌ |
-| `earthquake` | Gempa Bumi Terkini | `&city=` | TEWS (`EarthquakeHistory` fetch sendiri) | ❌ |
-| `earthquake-params` | Laporan Parameter Gempa | `&city=` | TEWS autogempa (`EarthquakeParameterCard`) | ❌ (gagal → pesan jujur) |
-| `activity-comfort` | Indeks Kenyamanan | `&city=` | `WeatherActivity section="comfort"` | ➖ narasi dihitung sendiri |
-| `activity-air` | Kualitas Udara (ringkasan) | `&city=` | `WeatherActivity section="air"` | ✅ **selalu** MOCK |
-| `activity-land` | Aktivitas Darat | `&city=` | `WeatherActivity section="land"` | ➖ narasi dihitung sendiri |
-| `activity-coastal` | Aktivitas Pesisir & Laut | `&city=` | `WeatherActivity section="coastal"` | ➖ idem |
-| `activity-shipping` | Aktivitas Pelayaran | `&city=` | `WeatherActivity section="shipping"` | ➖ idem |
-| `activity-aviation` | Aktivitas Penerbangan | `&city=` | `WeatherActivity section="aviation"` | ✅ METAR + SPECI bandara terdekat |
-| `transport` | Transportasi & Rute | `&city=` | `TransportWeather :statuses` (`transportStatusesMap`) | ✅ **selalu** MOCK |
-| `port-tide` | Pasang Surut Pelabuhan | `&city=` | Open Data `getNearestPelabuhan()` → `PortTideCard` | ❌ (upstream down → pesan jujur) |
-| `wave` | Radar Tinggi Gelombang | `&city=` | `WaveRadarMap` (zona live BMKG) | ❌ |
-| `maritime-advisor` | Saran Maritim | `&city=&sector=` | `MaritimeAdvisorDrawer` (inline) | ➖ sektor default `shipping` |
-| `aviation-advisor` | Saran Penerbangan | `&city=&sector=` | `AviationAdvisorDrawer` (inline) | ✅ METAR+TAF+SIGMET live; PIREP dihapus, SOP/kontak = panduan |
-| `land-activity` | Aktivitas Darat & Rute | `&city=&destLat=&destLng=` | `LandBasedActivities` (inline) | ➖ tujuan contoh |
-| `around` | Detail Aktivitas Sekitar | `&city=` | `AroundActivityDrawer` (inline) | ➖ satu aktivitas contoh |
-| `report` | Lapor Cuaca | `&city=` | `EmbedWeatherReport` + `useWeatherReport` | ➖ laporan tidak dikirim |
+| `satellite` | Citra Satelit Himawari-9 | — | Tile API `satellite.bmkg.go.id/api22/modelrun` (mandiri, nol props) + fallback `<img>` inderaja | ❌ |
+| `marine` | Peta Meteorologi Maritim | `&city=` | `MarineMap`: `/api/marine/geo` (379 polygon) + `/api/marine/warnings`; layer angin & pin pelabuhan = snapshot lokal `data/sectors.json`, `data/ports.json` | ❌ |
+| `earthquake` | Gempa Bumi Terkini | `&city=` | TEWS `data.bmkg.go.id/DataMKG/TEWS/autogempa.json` + `gempadirasakan.json` (`EarthquakeHistory` fetch sendiri) | ❌ |
+| `earthquake-params` | Laporan Parameter Gempa | `&city=` | TEWS `autogempa.json` (`EarthquakeParameterCard`) | ❌ (gagal → pesan jujur) |
+| `activity-comfort` | Indeks Kenyamanan | `&city=` | `WeatherActivity section="comfort"` — `loadCity()` | ➖ narasi dihitung sendiri |
+| `activity-air` | Kualitas Udara (ringkasan) | `&city=` | `WeatherActivity section="air"` — `loadCity()` | ✅ **selalu** MOCK |
+| `activity-land` | Aktivitas Darat | `&city=` | `WeatherActivity section="land"` — `loadCity()` | ➖ narasi dihitung sendiri |
+| `activity-coastal` | Aktivitas Pesisir & Laut | `&city=` | `WeatherActivity section="coastal"` — `loadCity()` | ➖ idem |
+| `activity-shipping` | Aktivitas Pelayaran | `&city=` | `WeatherActivity section="shipping"` — `loadCity()` | ➖ idem |
+| `activity-aviation` | Aktivitas Penerbangan | `&city=` | `WeatherActivity section="aviation"` — `loadCity()` + `/api/aviation/metar` (METAR + SPECI bandara terdekat) | ✅ METAR + SPECI bandara terdekat |
+| `transport` | Transportasi & Rute | `&city=` | `TransportWeather :statuses` (`transportStatusesMap`) + `loadCity()` | ✅ **selalu** MOCK |
+| `port-tide` | Pasang Surut Pelabuhan | `&city=` | `/api/marine/ports` (pelabuhan + pasut/jam) → `PortTideCard`; `loadCity()` ikut jalan | ❌ (upstream down → pesan jujur) |
+| `wave` | Radar Tinggi Gelombang | `&city=` | `WaveRadarMap`: `/api/marine/geo` + `/api/marine/regions` + `/api/marine/warnings` | ❌ |
+| `maritime-advisor` | Saran Maritim | `&city=&sector=` | `MaritimeAdvisorDrawer` (inline) — **tanpa request API**; isi `maritimeAdvisorData.ts` | ➖ sektor default `shipping` |
+| `aviation-advisor` | Saran Penerbangan | `&city=&sector=` | `AviationAdvisorDrawer` (inline): `/api/aviation/metar` + `/api/aviation/taf` + `/api/aviation/sigmet` | ✅ METAR+TAF+SIGMET live; PIREP dihapus, SOP/kontak = panduan |
+| `land-activity` | Aktivitas Darat & Rute | `&city=&destLat=&destLng=` | `LandBasedActivities` (inline): `/api/weather/forecast` per titik rute (+ OSRM/Overpass/Nominatim) | ➖ tujuan contoh |
+| `around` | Detail Aktivitas Sekitar | `&city=` | `AroundActivityDrawer` (inline) — **tanpa request API**; satu aktivitas contoh di aplikasi | ➖ satu aktivitas contoh |
+| `report` | Lapor Cuaca | `&city=` | `EmbedWeatherReport` + `useWeatherReport` — laporan tidak dikirim ke server | ➖ laporan tidak dikirim |
 
 Tinggi kartu tidak lagi ditulis di tabel ini: sejak auto-resize, iframe
 menyesuaikan tinggi isinya (`bmkg-widget-height`). `data-height` hanya dipakai

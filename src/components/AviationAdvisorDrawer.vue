@@ -8,17 +8,18 @@ import {
   Sparkles,
   ArrowUpRight,
   Plane,
-  PackageOpen,
   Radio,
   FileText,
 } from 'lucide-vue-next';
-import { getAirportsDataForCity, getAirportsDataByCoordinates, type AirportAdvisor } from '../data/aviationAdvisorData';
+import {
+  UNSOURCED_SECTORS, contactsFor, sopFor,
+} from '../data/aviationGuidance';
 import { api } from '../services/bmkg/api';
 import { ageMinutes, deriveAviation, describeTaf, timeWib, timeWibDay } from '../../lib/aviation-derive.js';
 
 const props = defineProps<{
   isOpen: boolean;
-  initialSectorId?: 'commercial' | 'cargo' | 'sigmet' | 'pirep';
+  initialSectorId?: 'commercial' | 'sigmet' | 'pirep';
   selectedCity: string;
   /**
    * Koordinat KOTA yang dipilih (dari BE / daftar kota). Ini yang dipakai untuk
@@ -38,20 +39,92 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+/** Sektor yang ditampilkan drawer. Isinya dibangun saat drawer dibuka:
+ *  kerangka dari kode, angka dari METAR/TAF/SIGMET. Bukan lagi daftar statis. */
+type Sector = {
+  id: 'commercial' | 'sigmet' | 'pirep';
+  name: string;
+  title: string;
+  icao: string;
+  category: 'VFR' | 'MVFR' | 'IFR' | 'LIFR';
+  categoryLabel?: string;
+  riskScore: number;
+  riskLevel: 'Rendah' | 'Sedang' | 'Tinggi' | 'Bahaya';
+  riskColor: string;
+  glowColor: string;
+  textColor: string;
+  bgGradient: string;
+  description: string;
+  parameters: Array<{ label: string; value: string; status: 'aman' | 'waspada' | 'siaga' | 'bahaya' }>;
+  advisories: Array<{ status: 'safe' | 'warning' | 'danger' | 'info'; text: string }>;
+  sopSteps: Array<{ text: string; done: boolean }>;
+  emergencyContacts: Array<{ label: string; number: string }>;
+};
+
+/** Kerangka tampilan per sektor — warna & nama saja, tanpa angka. */
+const SECTOR_STYLE: Record<Sector['id'], Pick<Sector, 'name' | 'riskColor' | 'glowColor' | 'textColor' | 'bgGradient'>> = {
+  commercial: {
+    name: 'Penerbangan Komersial',
+    riskColor: 'from-indigo-500 to-violet-500',
+    glowColor: 'border-indigo-500/35 dark:border-indigo-400/30',
+    textColor: 'text-indigo-600 dark:text-indigo-400',
+    bgGradient: 'from-indigo-600/5 via-violet-600/5 to-transparent',
+  },
+  sigmet: {
+    name: 'SIGMET & AIRMET',
+    riskColor: 'from-amber-500 to-orange-500',
+    glowColor: 'border-amber-500/35 dark:border-amber-400/30',
+    textColor: 'text-amber-600 dark:text-amber-400',
+    bgGradient: 'from-amber-600/5 via-orange-600/5 to-transparent',
+  },
+  pirep: {
+    name: 'Laporan Pilot (PIREP)',
+    riskColor: 'from-slate-400 to-slate-500',
+    glowColor: 'border-slate-400/35 dark:border-slate-500/30',
+    textColor: 'text-slate-500 dark:text-slate-400',
+    bgGradient: 'from-slate-500/5 to-transparent',
+  },
+};
+
+/**
+ * Bangun daftar sektor dari kode saja. Semua angka di sini NETRAL — nilainya
+ * baru diisi METAR/TAF/SIGMET setelah permintaan selesai. Tidak ada angka
+ * contoh yang bisa lolos ke layar kalau API gagal.
+ */
+function buildSectors(icao: string, stationName: string): Sector[] {
+  const base = (id: Sector['id']): Sector => ({
+    id,
+    icao,
+    ...SECTOR_STYLE[id],
+    title: stationName ? `${stationName} (${icao})` : icao,
+    category: 'VFR',
+    riskScore: 0,
+    riskLevel: 'Rendah',
+    description: '',
+    parameters: [],
+    advisories: [],
+    sopSteps: sopFor(icao).map((text) => ({ text, done: false })),
+    emergencyContacts: contactsFor(icao),
+  });
+
+  return [
+    base('commercial'),
+    base('sigmet'),
+    base('pirep'),
+  ];
+}
+
 const activeSectorTab = ref<'status' | 'sop' | 'emergency' | 'rekomendasi'>('status');
 
 // ── METAR live (api/aviation/metar) ─────────────────────────────────────────
-// Sektor yang datanya bisa diambil dari METAR. Sektor lain (SIGMET, PIREP)
-// belum punya sumber live — ditandai "data contoh" di UI, bukan dibiarkan
-// tampak seperti kondisi nyata.
-const LIVE_SECTORS = new Set(['commercial', 'cargo']);
-/** Sektor yang datanya live dari sumber lain (SIGMET dari api/aviation/sigmet). */
-const OTHER_LIVE = new Set(['sigmet']);
+// Sektor yang angkanya berasal dari METAR (komersial & kargo). SIGMET punya
+// sumbernya sendiri; PIREP tidak punya sumber sama sekali (lihat aviationGuidance).
+const LIVE_SECTORS = new Set(['commercial']);
 
 type LiveState =
   | { state: 'idle' }
   | { state: 'loading' }
-  | { state: 'ok'; icao: string; name: string; observedAt: string | null; ageMin: number | null; wib: string | null }
+  | { state: 'ok'; icao: string; name: string; fir: string | null; observedAt: string | null; ageMin: number | null; wib: string | null }
   | { state: 'empty' | 'error'; reason: string };
 const live = ref<LiveState>({ state: 'idle' });
 
@@ -81,22 +154,43 @@ async function loadSigmet() {
       bulletins: res.bulletins,
       dropped: res.dropped,
     };
+    // FIR diambil dari stasiun bandara (data), bukan ditebak dari bujur.
+    // loadSigmet bisa selesai sebelum loadLive, jadi nilainya dibaca saat itu juga.
+    const fir = live.value.state === 'ok' ? live.value.fir : null;
     for (const sect of localSectors.value) {
-      if (sect.id === 'sigmet') Object.assign(sect, sigmetToSector(res));
+      if (sect.id === 'sigmet') Object.assign(sect, sigmetToSector(res, fir));
     }
   } catch (e) {
     sigmet.value = { state: 'error', reason: e instanceof Error ? e.message : 'Gagal mengambil SIGMET' };
   }
 }
 
+/**
+ * Terapkan SIGMET yang sudah diambil ke sektor SIGMET. Dipanggil dua kali:
+ * setelah SIGMET datang, dan setelah METAR datang (karena FIR baru diketahui
+ * dari stasiun, dan kedua permintaan berjalan bersamaan).
+ */
+function applySigmet() {
+  if (sigmet.value.state !== 'ok') return;
+  const fir = live.value.state === 'ok' ? live.value.fir : null;
+  for (const sect of localSectors.value) {
+    if (sect.id === 'sigmet') Object.assign(sect, sigmetToSector(sigmet.value as unknown as import('../types/api').ApiAviationSigmet, fir));
+  }
+}
+
 /** Susun isi sektor SIGMET dari bulletin yang berlaku — semuanya dari laporan. */
-function sigmetToSector(res: import('../types/api').ApiAviationSigmet) {
-  const n = res.count;
-  const perFir = res.fir.map((fir) => ({
+function sigmetToSector(res: import('../types/api').ApiAviationSigmet, myFir: string | null) {
+  // SIGMET terbit per FIR. Tampilkan FIR tempat bandara kota ini berada dulu,
+  // supaya pengguna Jakarta tidak membaca peringatan dari Papua.
+  const all = res.bulletins;
+  const relevant = myFir ? all.filter((b) => b.fir === myFir) : all;
+  const shown = relevant.length || !myFir ? relevant : all;
+  const n = shown.length;
+  const perFir = (myFir && shown.length ? [myFir] : res.fir).map((fir) => ({
     fir,
-    count: res.bulletins.filter((b) => b.fir === fir).length,
-  }));
-  const bahaya = res.bulletins.filter((b) => b.danger).length;
+    count: all.filter((b) => b.fir === fir).length,
+  })).filter((f) => f.count > 0);
+  const bahaya = shown.filter((b) => b.danger).length;
 
   return {
     // Sektor ini tidak punya "kategori penerbangan"; yang dipakai tingkat bahaya.
@@ -105,24 +199,28 @@ function sigmetToSector(res: import('../types/api').ApiAviationSigmet) {
     riskScore: bahaya ? 85 : n ? 55 : 10,
     riskLevel: (bahaya ? 'Tinggi' : n ? 'Sedang' : 'Rendah') as 'Rendah' | 'Sedang' | 'Tinggi' | 'Bahaya',
     description: n
-      ? `SIGMET yang berlaku saat ini di FIR Indonesia: ${res.bulletins.map((b) => `${b.fir} #${b.sequence} ${b.phenomenon}`).join('; ')}.`
-      : 'Tidak ada SIGMET yang berlaku untuk FIR Indonesia saat ini.',
+      ? `SIGMET yang berlaku saat ini${myFir ? ` di FIR ${myFir}` : ' di FIR Indonesia'}: ${shown.map((b) => `${b.fir} #${b.sequence} ${b.phenomenon}`).join('; ')}.`
+      : `Tidak ada SIGMET yang berlaku${myFir ? ` di FIR ${myFir}` : ' untuk FIR Indonesia'} saat ini.`,
     parameters: [
       { label: 'SIGMET Aktif', value: `${n} bulletin`, status: (bahaya ? 'bahaya' : n ? 'waspada' : 'aman') as 'aman' },
       ...perFir.map((f) => ({
         label: `FIR ${f.fir}`,
         value: `${f.count} bulletin`,
-        status: (res.bulletins.some((b) => b.fir === f.fir && b.danger) ? 'bahaya' : f.count ? 'waspada' : 'aman') as 'aman',
+        status: (shown.some((b) => b.fir === f.fir && b.danger) ? 'bahaya' : f.count ? 'waspada' : 'aman') as 'aman',
       })),
       { label: 'Diperiksa', value: timeWib(res.checkedAt.slice(0, 19).replace('T', ' ')) ?? '–', status: 'aman' as const },
       { label: 'Dibuang', value: `${res.dropped.cancelled} batal · ${res.dropped.expired} kedaluwarsa`, status: 'aman' as const },
     ],
     advisories: n
-      ? res.bulletins.map((b) => ({
+      ? shown.map((b) => ({
           status: (b.danger ? 'danger' : 'warning') as 'danger' | 'warning',
           text: `${b.fir} SIGMET ${b.sequence} — ${b.phenomenon}${b.levels.length ? ` (${b.levels.join(' – ')})` : ''} · berlaku sampai ${timeWib(b.validUntil) ?? b.validUntil}. ${b.text}`,
         }))
-      : [{ status: 'safe' as const, text: 'Tidak ada SIGMET yang berlaku saat ini untuk FIR Indonesia.' }],
+      : [{
+          status: 'safe' as const,
+          text: `Tidak ada SIGMET yang berlaku${myFir ? ` di FIR ${myFir}` : ' untuk FIR Indonesia'} saat ini.`
+            + (myFir && all.length ? ` (${all.length} bulletin aktif di FIR lain: ${[...new Set(all.map((b) => b.fir))].join(', ')})` : ''),
+        }],
   };
 }
 
@@ -142,6 +240,7 @@ const liveStale = (v: LiveState) => v.state === 'ok' && v.ageMin != null && v.ag
 
 async function loadLive(icao: string) {
   live.value = { state: 'loading' };
+  void icao;
   // Urutan sumber koordinat: kota terpilih → GPS pengunjung → kode ICAO sektor.
   // Kota dulu supaya drawer tidak menampilkan bandara dekat pengunjung saat
   // pengunjung sedang melihat kota lain (dulu: pilih Jakarta, muncul Adisutjipto).
@@ -164,12 +263,22 @@ async function loadLive(icao: string) {
       state: 'ok',
       icao: res.station.icao,
       name: res.station.name,
+      fir: (res.station as { fir?: string }).fir ?? null,
       observedAt,
       ageMin: ageMinutes(observedAt),
       wib: timeWib(observedAt),
     };
 
-    // Ganti angka contoh dengan angka METAR, hanya untuk sektor yang sumbernya METAR.
+    // Kode bandara baru diketahui sekarang (server yang memilih). Bangun ulang
+    // kerangka sektor dengan kode & nama stasiun yang benar, lalu isi angkanya.
+    const keepTab = activeSectorTab.value;
+    const keepId = activeAdvisorSector.value?.id;
+    localSectors.value = buildSectors(res.station.icao, res.station.name);
+    activeAdvisorSector.value =
+      localSectors.value.find((x) => x.id === keepId) ?? localSectors.value[0];
+    activeSectorTab.value = keepTab;
+
+    // Angka pengukuran dari METAR, hanya untuk sektor yang sumbernya METAR.
     const derived = deriveAviation(res.metar as never);
     if (derived) {
       for (const sect of localSectors.value) {
@@ -189,6 +298,23 @@ async function loadLive(icao: string) {
       };
       for (const sect of localSectors.value) {
         if (LIVE_SECTORS.has(sect.id)) sect.advisories = [note, ...sect.advisories];
+      }
+    }
+
+    // Sektor baru dibangun ulang dengan kode stasiun: SIGMET harus dihitung lagi
+    // supaya filternya memakai FIR yang benar.
+    applySigmet();
+
+    // Sektor tanpa sumber (PIREP): jangan biarkan tampak seperti laporan kosong.
+    for (const sect of localSectors.value) {
+      if (UNSOURCED_SECTORS.has(sect.id)) {
+        sect.categoryLabel = 'Tidak ada sumber';
+        sect.parameters = [];
+        sect.advisories = [{
+          status: 'warning',
+          text: 'BMKG tidak menerbitkan laporan PIREP lewat API. Bagian ini tidak diisi data apa pun — sengaja dikosongkan, bukan disamarkan.',
+        }];
+        sect.description = 'Laporan pilot (PIREP) tidak tersedia dari sumber resmi.';
       }
     }
 
@@ -218,8 +344,8 @@ async function loadLive(icao: string) {
 const nearestAirportInfo = ref<{ name: string; icao: string; distanceKm: number } | null>(null);
 
 // Replicate locally to allow SOP checklist mutation
-const localSectors = ref<AirportAdvisor[]>([]);
-const activeAdvisorSector = ref<AirportAdvisor | null>(null);
+const localSectors = ref<Sector[]>([]);
+const activeAdvisorSector = ref<Sector | null>(null);
 
 watch(
   () => [props.isOpen, props.selectedCity],
@@ -228,30 +354,24 @@ watch(
       document.body.classList.add('drawer-open');
       nearestAirportInfo.value = null;
 
-      // Coba match by city name dulu
-      const byName = getAirportsDataForCity(props.selectedCity);
-      const isDefaultFallback = byName.length === 1 && byName[0].icao === '----';
+      // Daftar sektor TIDAK lagi dari file statis per kota: tiga sektor selalu
+      // ada, kerangkanya dibangun dari kode. Bandara mana yang dipakai ditentukan
+      // server (koordinat kota → bandara terdekat), jadi kota BE yang bertambah
+      // tidak perlu didaftarkan di sini.
+      localSectors.value = buildSectors('', '');
+      nearestAirportInfo.value = null;
 
-      if (isDefaultFallback && props.userLat != null && props.userLng != null) {
-        // Fallback ke bandara terdekat berdasarkan GPS
-        const result = getAirportsDataByCoordinates(props.userLat, props.userLng);
-        localSectors.value = JSON.parse(JSON.stringify(result.data));
-        nearestAirportInfo.value = { name: result.nearestName, icao: result.nearestIcao, distanceKm: result.distanceKm };
-      } else {
-        localSectors.value = JSON.parse(JSON.stringify(byName));
-      }
-
-      // Default to first available sector or specified initial sector
-      activeAdvisorSector.value = (props.initialSectorId ? localSectors.value.find(s => s.id === props.initialSectorId) : null) || localSectors.value[0] || null;
+      activeAdvisorSector.value =
+        (props.initialSectorId ? localSectors.value.find((s) => s.id === props.initialSectorId) : null)
+        || localSectors.value[0]
+        || null;
       activeSectorTab.value = 'status';
 
       // Data live diambil sekali per buka drawer; tombol "Coba lagi" memanggil ulang.
       live.value = { state: 'idle' };
-      const code = activeAdvisorSector.value?.icao ?? '';
-      const punyaKota = props.regionLat != null && props.regionLng != null;
-      const punyaGps = props.userLat != null && props.userLng != null;
-      if (/^[A-Z]{4}$/.test(code) || punyaKota || punyaGps) void loadLive(code);
-      if (localSectors.value.some((sect) => sect.id === 'sigmet')) void loadSigmet();
+      tafInfo.value = null;
+      void loadLive('');
+      void loadSigmet();
     } else {
       document.body.classList.remove('drawer-open');
     }
@@ -266,7 +386,6 @@ onUnmounted(() => {
 const getSectorIcon = (id: string) => {
   switch (id) {
     case 'commercial': return Plane;
-    case 'cargo':      return PackageOpen;
     case 'sigmet':     return Radio;
     case 'pirep':      return FileText;
     default:           return Plane;
@@ -342,9 +461,9 @@ const getPulseClass = (status: string) => {
                   <span class="text-[8.5px] font-black uppercase tracking-[0.18em] text-indigo-500 dark:text-indigo-400 block">
                     {{ activeAdvisorSector.name }}
                     <span
-                      v-if="!LIVE_SECTORS.has(activeAdvisorSector.id) && !OTHER_LIVE.has(activeAdvisorSector.id)"
+                      v-if="UNSOURCED_SECTORS.has(activeAdvisorSector.id)"
                       class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-[7.5px] align-middle"
-                    >data contoh</span>
+                    >tanpa sumber</span>
                   </span>
                   <h3 class="text-[13px] font-black text-slate-800 dark:text-white leading-snug mt-0.5 tracking-tight">
                     {{ sectorTitle }}
@@ -398,7 +517,7 @@ const getPulseClass = (status: string) => {
               class="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-semibold text-amber-700 dark:text-amber-300 leading-normal"
             >
               <span class="font-black uppercase tracking-wider text-[9px]">Tanpa data live</span>
-              <div class="mt-0.5 opacity-90">{{ live.reason }} Angka di bawah berasal dari data contoh, bukan dari BMKG.</div>
+              <div class="mt-0.5 opacity-90">{{ live.reason }} Tidak ada angka pengganti: kartu dibiarkan kosong daripada menampilkan nilai contoh.</div>
               <button
                 class="mt-1.5 text-[9px] font-black uppercase tracking-wider underline underline-offset-2 cursor-pointer"
                 @click="loadLive(activeAdvisorSector?.icao ?? '')"
@@ -436,7 +555,7 @@ const getPulseClass = (status: string) => {
               class="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
             >
               <span class="font-black uppercase tracking-wider text-[9px]">Tanpa data live</span>
-              <div class="mt-0.5 opacity-90">{{ sigmet.reason }} Angka di bawah berasal dari data contoh.</div>
+              <div class="mt-0.5 opacity-90">{{ sigmet.reason }} Tidak ada angka pengganti.</div>
               <button class="mt-1.5 text-[9px] font-black uppercase tracking-wider underline underline-offset-2 cursor-pointer" @click="loadSigmet()">Coba lagi</button>
             </div>
 

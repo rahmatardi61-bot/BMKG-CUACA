@@ -178,7 +178,7 @@ const openMaritimeAdvisor = (sectorId?: string) => {
 };
 
 const isAviationDrawerOpen = ref(false);
-const activeAviationSector = ref<'commercial' | 'cargo' | 'sigmet' | 'pirep'>('commercial');
+const activeAviationSector = ref<'commercial' | 'sigmet' | 'pirep'>('commercial');
 
 const openAviationAdvisor = (sectorId?: string) => {
   if (sectorId && ['commercial', 'cargo', 'sigmet', 'pirep'].includes(sectorId)) {

@@ -178,10 +178,12 @@ const DATA_NOTES: Record<string, string[]> = {
   wave: ['Wilayah & kategori gelombang berasal dari `dataweb.bmkg.go.id/maritim/fisp`. Zona yang tampil = wilayah yang SEDANG BERPeringatan gelombang tinggi (`multi-api/wave-warning.json`, 1 request).', 'Wilayah tanpa peringatan tidak digambar — jadi peta kosong berarti "tidak ada peringatan", bukan "tidak ada data".', 'Angka angin pada peta dihitung aplikasi dari kategori gelombang (`wave × 6`); API maritim tidak menyediakan angin per wilayah.'],
   'maritime-advisor': ['Embed memilih sektor awal `shipping`; sektor juga dapat dikirim lewat parameter `sector`.', 'Cuaca dan aturan rekomendasi diproses aplikasi. Hasilnya bukan rekomendasi operasional resmi BMKG.'],
   'aviation-advisor': [
-    'Embed memilih sektor awal `commercial`; sektor juga dapat dikirim lewat parameter `sector`.',
-    'Sektor komersial & kargo memakai METAR + TAF resmi BMKG (`web-aviation.bmkg.go.id`), SIGMET memakai bulletin yang berlaku.',
-    'Sektor PIREP serta SOP/kontak darurat masih statis — BMKG tidak menyediakan endpoint PIREP.',
+    'Sektor dibangun dari kode: komersial, SIGMET, PIREP. Tidak ada daftar kota statis — bandara dipilih dari koordinat kota, jadi kota yang ditambah di BE langsung terlayani.',
+    'Komersial: METAR + TAF resmi BMKG (`web-aviation.bmkg.go.id`). SIGMET: bulletin yang berlaku, disaring per FIR bandara itu.',
+    'PIREP: BMKG tidak menerbitkan lewat API. Bagian ini dikosongkan dan dinyatakan begitu — tidak ada angka contoh.',
+    'SOP checklist & kontak darurat adalah panduan, bukan data cuaca (`src/data/aviationGuidance.ts`). Nomornya belum diverifikasi.',
     'Kategori VFR/MVFR/IFR/LIFR dan skor risiko dihitung aplikasi (ambang ICAO/FAA), bukan kategori resmi BMKG.',
+    'Embed memilih sektor awal lewat parameter `sector` (commercial | sigmet | pirep).',
   ],
   'land-activity': ['Titik awal, nama tujuan contoh `Taman Kota`, dan sejumlah atribut lokasi berasal dari preset yang tersimpan di aplikasi.', 'Rute jalan dicari lewat OSRM; daftar tempat memakai Overpass; pencarian alamat memakai Nominatim. Ketiganya layanan peta eksternal, bukan sumber BMKG.', 'Untuk cuaca di titik rute, aplikasi meminta `GET /api/weather/forecast` dengan koordinat `lat` dan `lon`. Suhu, kondisi, dan angin diambil dari `hours[].temp`, `condition`, dan `windSpeed`.', 'Jika forecast gagal, tabel cuaca dapat memakai `hourlyForecastsMap` contoh. Jika rute OSRM tidak memberi cukup alternatif, sebagian rute dibuat sebagai perkiraan geometris oleh aplikasi.'],
   around: ['Pada preview embed, nama tempat `Taman Kota`, jarak, kenyamanan, peringatan hujan/UV, dan prakiraan awal diisi dari objek contoh `AROUND_ACTIVITY` di aplikasi.', 'Koordinat tempat dibuat dengan menambahkan offset ke koordinat kota; bukan hasil pencarian lokasi atau API POI.', 'Tidak ada permintaan forecast BMKG dari jalur preview detail ini yang mengganti nilai contoh tersebut. Jadi nilai cuaca dan narasi yang terlihat pada kartu awal bukan data live BMKG.'],
@@ -373,7 +375,7 @@ const WIDGETS: Widget[] = [
     city: true,
     height: 640,
     live: true,
-    mockFallback: 'METAR/TAF/SIGMET live. Sektor PIREP + SOP/kontak statis; sektor default commercial belum bisa dioper dari halaman pemasang.'
+    mockFallback: 'SOP checklist & kontak darurat berupa panduan (bukan data cuaca); sektor PIREP tanpa sumber. Selebihnya METAR/TAF/SIGMET live.'
   },
   {
     id: 'land-activity',

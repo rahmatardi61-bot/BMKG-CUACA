@@ -225,9 +225,9 @@ onUnmounted(() => {
       <!-- Slide transition wrapper: overflow-hidden clips the outgoing/incoming cards -->
 
       <!-- Card 1: Suhu -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] p-3 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
         <!-- 🌡️ Temperature Illustration: Village + sun/clouds + thermometer -->
-        <div class="card-illustration absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
+        <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
             <defs>
               <linearGradient id="suhuBgGrad" x1="0" y1="0" x2="0" y2="1">
@@ -286,18 +286,18 @@ onUnmounted(() => {
             <Thermometer class="w-4 h-4" />
           </div>
         </div>
-        <div class="mt-2 relative z-20">
-          <p class="text-xl sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
+        <div class="mt-1.5 relative z-20">
+          <p class="text-lg sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
             {{ weatherData.temp }}<span class="text-xs font-semibold">°C</span>
           </p>
-          <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Suhu udara saat ini</p>
+          <p class="hidden sm:block text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Suhu udara saat ini</p>
         </div>
       </div>
 
       <!-- Card 2: Angin -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] p-3 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
         <!-- 💨 Wind Illustration: Turbines + hills + wind lines -->
-        <div class="card-illustration absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
+        <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
             <defs>
               <linearGradient id="anginBgGrad" x1="0" y1="0" x2="0" y2="1">
@@ -341,18 +341,18 @@ onUnmounted(() => {
             <Wind class="w-4 h-4" />
           </div>
         </div>
-        <div class="mt-2 relative z-20">
-          <p class="text-xl sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
+        <div class="mt-1.5 relative z-20">
+          <p class="text-lg sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
             {{ weatherData.windSpeed }}<span class="text-xs font-semibold">km/jam</span>
           </p>
-          <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Hembusan angin rata-rata</p>
+          <p class="hidden sm:block text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Hembusan angin rata-rata</p>
         </div>
       </div>
 
       <!-- Card 3: Arah Angin -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] p-3 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
         <!-- 🧭 Compass Illustration: Compass rose + countryside -->
-        <div class="card-illustration absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
+        <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
             <defs>
               <linearGradient id="arahBgGrad" x1="0" y1="0" x2="0" y2="1">
@@ -407,18 +407,18 @@ onUnmounted(() => {
             <Navigation class="w-4 h-4 transition-transform duration-700" :style="{ transform: `rotate(${additionalWeatherData.windAngle}deg)` }" />
           </div>
         </div>
-        <div class="mt-2 relative z-20">
-          <p class="text-xl sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
+        <div class="mt-1.5 relative z-20">
+          <p class="text-lg sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
             {{ additionalWeatherData.windDir }}
           </p>
-          <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Arah tiupan angin</p>
+          <p class="hidden sm:block text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Arah tiupan angin</p>
         </div>
       </div>
 
       <!-- Card 4: Kelembapan -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] p-3 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
         <!-- 💧 Humidity Illustration: Rainforest + water drops -->
-        <div class="card-illustration absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
+        <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
             <defs>
               <linearGradient id="humBgGrad" x1="0" y1="0" x2="0" y2="1">
@@ -456,18 +456,18 @@ onUnmounted(() => {
             <Droplets class="w-4 h-4" />
           </div>
         </div>
-        <div class="mt-2 relative z-20">
-          <p class="text-xl sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
+        <div class="mt-1.5 relative z-20">
+          <p class="text-lg sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
             {{ weatherData.humidity }}<span class="text-xs font-semibold">%</span>
           </p>
-          <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Normal &amp; nyaman</p>
+          <p class="hidden sm:block text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Normal &amp; nyaman</p>
         </div>
       </div>
 
       <!-- Card 5: Indeks UV -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] p-3 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
         <!-- ☀️ UV Illustration: Beach + palm + umbrella + intense sun -->
-        <div class="card-illustration absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
+        <div class="card-illustration hidden md:block absolute transition-opacity duration-500 bottom-0 left-0 right-0 h-full pointer-events-none select-none opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax meet">
             <defs>
               <linearGradient id="uvBgGrad" x1="0" y1="0" x2="0" y2="1">
@@ -514,8 +514,8 @@ onUnmounted(() => {
             <Sun class="w-4 h-4" />
           </div>
         </div>
-        <div class="mt-2 relative z-20">
-          <p class="text-xl sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
+        <div class="mt-1.5 relative z-20">
+          <p class="text-lg sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
             {{ weatherData.uvIndex }}
           </p>
           <span 
@@ -530,9 +530,9 @@ onUnmounted(() => {
       </div>
 
       <!-- Card 6: Visibilitas -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] p-3 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 backdrop-blur-xl relative overflow-hidden group">
         <!-- 👁️ Visibility Illustration: Mountain road -->
-        <div class="card-illustration absolute inset-0 pointer-events-none select-none overflow-hidden opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
+        <div class="card-illustration hidden md:block absolute inset-0 pointer-events-none select-none overflow-hidden opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 200 160" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax slice">
             <defs>
               <linearGradient id="visBgGrad" x1="0" y1="0" x2="0" y2="1">
@@ -569,18 +569,18 @@ onUnmounted(() => {
             <Eye class="w-4 h-4" />
           </div>
         </div>
-        <div class="mt-2 relative z-20">
-          <p class="text-xl sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
+        <div class="mt-1.5 relative z-20">
+          <p class="text-lg sm:text-2xl font-black text-slate-800 dark:text-white leading-tight">
             {{ weatherData.visibility }}<span class="text-xs font-semibold">km</span>
           </p>
-          <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Udara cerah bersih</p>
+          <p class="hidden sm:block text-[10px] text-slate-400 dark:text-slate-500 font-medium leading-normal mt-1">Udara cerah bersih</p>
         </div>
       </div>
 
       <!-- Card 7: Fase Bulan -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] p-3 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-3 lg:col-span-2 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-3 lg:col-span-2 backdrop-blur-xl relative overflow-hidden group">
         <!-- 🌙 Moon Illustration: Starry night + mountains + crescent moon -->
-        <div class="card-illustration absolute inset-0 pointer-events-none select-none overflow-hidden opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
+        <div class="card-illustration hidden md:block absolute inset-0 pointer-events-none select-none overflow-hidden opacity-55 group-hover:opacity-100 transition-opacity duration-500 ease-in-out z-0">
           <svg viewBox="0 0 320 160" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax slice">
             <defs>
               <linearGradient id="moonBgGradLight" x1="0" y1="0" x2="0" y2="1">
@@ -718,7 +718,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Card 8: Matahari -->
-      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] p-3 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-3 lg:col-span-2 backdrop-blur-xl relative overflow-hidden group">
+      <div class="weather-metric-card bg-white/80 dark:bg-brand-navy-900/75 border border-white/60 dark:border-white/[0.06] rounded-[4px] px-2.5 py-2.5 lg:p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 col-span-2 md:col-span-3 lg:col-span-2 backdrop-blur-xl relative overflow-hidden group">
         <!-- ☀️ Weather Illustration: Vibrant Golden Sunset / Ocean Bay / Bridge Artwork -->
         <div class="absolute inset-0 pointer-events-none select-none overflow-hidden z-0 opacity-55 group-hover:opacity-100 transition-opacity duration-700 ease-in-out">
           <svg viewBox="0 0 320 160" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" preserveAspectRatio="xMidYMax slice">

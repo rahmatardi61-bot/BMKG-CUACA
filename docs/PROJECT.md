@@ -111,7 +111,7 @@ lib/upstream.js                    host BMKG yang benar + header yang tak bisa
   ↓
 lib/normalize.js                   bentuk respons kita (temp, precipitation, hours[])
   ↓
-cuaca/www/publik/api/maritim.bmkg.go.id
+cuaca/www/publik/api/dataweb.bmkg.go.id (maritim)
 ```
 
 Aturannya: **dashboard dan widget memakai jalur ini**, bukan BMKG langsung. Kalau kontrak
@@ -122,7 +122,7 @@ Dua pengecualian yang memang tidak lewat gateway (alasannya di `api-contract.md`
 
 | Pemanggil | Langsung ke | Alasan |
 |---|---|---|
-| `openData.ts` (maritim) | `maritim.bmkg.go.id/public_api/*` | detail perairan + polygon belum diekspos |
+| `openData.ts` (maritim) | `/api/marine/*` (dataweb) | sudah lewat gateway; tidak ada akses langsung ke BMKG |
 | `SatelliteMap`, peta | `satellite.bmkg.go.id`, `inderaja.bmkg.go.id` | gambar publik, tanpa token, tanpa CORS |
 
 Dev vs produksi: `npm run dev` melayani `api/` lewat plugin di `vite.config.ts`;

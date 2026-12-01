@@ -1,17 +1,18 @@
 // BMKG Open Data resmi (11 Sep 2026) — knowledge base partner:
-//   - maritim.bmkg.go.id/public_api/*  → CORS * (direct dari browser)
+//   - dataweb.bmkg.go.id/maritim/fisp → lewat gateway /api/marine/* (TANPA CORS)
 //   - publik.bmkg.go.id/event/source/dwt/* → tanpa CORS (lewat proxy: dev vite /event,
 //     prod /api-bmkg?path=event%2F… — lihat bmkgProxied di api.ts)
 // Semua fetch module-cached; dipakai TransportWeather/LandBased/WaveRadar/MarineMap/Advisor.
 
 import { api } from './api';
 
-// Maritim masih direct ke maritim.bmkg.go.id (CORS `*`): endpoint gateway-nya
-// (/api/marine/waves, /api/marine/ports) sudah ada, tapi detail perairan +
-// polygon belum diekspos. DWT sudah lewat /api/geo/district-weather.
-const MARITIM = 'https://maritim.bmkg.go.id/public_api';
-
-const CACHE_TTL = 30 * 60 * 1000; // 30 menit (slot maritim per 3 jam, DWT per jam)
+// Maritim: SELURUH data lewat gateway (/api/marine/*). Basis lama
+// maritim.bmkg.go.id/public_api hanya menjawab 302 ke /apidoc sejak 1 Des 2026;
+// basis resminya sekarang dataweb.bmkg.go.id/maritim/fisp (lihat docs/maritim-api.md).
+// Cache 30 menit di memori browser DIPERTAHANKAN hanya untuk dok prakiraan
+// (data, bukan kredensial) — tapi TTL-nya pendek supaya perubahan upstream cepat
+// terlihat, dan dok yang sama tidak diambil ulang saat halaman berpindah tab.
+const CACHE_TTL = 10 * 60 * 1000;
 const cache = new Map<string, { data: unknown; at: number }>();
 
 async function cached<T>(key: string, load: () => Promise<T>): Promise<T | null> {
@@ -26,104 +27,100 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T | null>
   }
 }
 
-// ── MARITIM public_api ──────────────────────────────────────────────────────
+// ── MARITIM (lewat gateway) ────────────────────────────────────────────────
 
-export interface PerairanSlot {
-  valid_from?: string;
-  valid_to?: string;
-  time_desc?: string;    // 'Hari ini' | 'Besok' | 'H+2' | 'H+3'
-  weather?: string;
-  weather_desc?: string;
-  warning_desc?: string; // 'NIL' = tanpa peringatan
-  wind_from?: string;
-  wind_speed_min?: number;
-  wind_speed_max?: number;
-  wave_cat?: string;     // 'Tenang' | 'Rendah' | 'Sedang' | 'Tinggi' | ...
-  wave_desc?: string;    // '0.5 - 1.25 m'
+export interface MarineSlot {
+  time: string;
+  weather: string;
+  temp: number | null;
+  humidity: number | null;
+  windFrom: string;
+  windSpeed: number | null;
+  windGust: number | null;
+  waveCat: string;
+  waveHeight: number | null;
+  currentTo: string;
+  currentSpeed: number | null;
+  /** pelabuhan saja — pasut per jam, meter */
+  tides?: number | null;
+  /** pelabuhan saja — jarak pandang, KILOMETER */
+  visibilityKm?: number | null;
 }
 
-export interface PerairanDoc {
-  code?: string;
-  name?: string;
-  issued?: string;
-  wilpel?: string;
-  slots?: PerairanSlot[];
-  /** array slot dari API resmi (4 slot: Hari ini/Besok/H+2/H+3) */
-  data?: PerairanSlot[];
-  [k: string]: unknown;
+export interface MarineDoc {
+  code: string;
+  name: string;
+  nameEn: string;
+  kind: 'perairan' | 'pelabuhan';
+  issued: string;
+  validFrom: string;
+  validTo: string;
+  forecaster: string | null;
+  hourly: MarineSlot[];
+  threeHourly: MarineSlot[];
 }
 
-/** daftar file perairan: 'F.09_Teluk Jakarta.json' … (code = prefix sebelum '_') */
-export async function getPerairanFiles(): Promise<string[] | null> {
-  return cached<string[]>(`${MARITIM}/perairan_list`, async () => {
-    const res = await fetch(`${MARITIM}/perairan_list`);
-    if (!res.ok) throw new Error(`perairan list ${res.status}`);
-    const json = (await res.json()) as { files?: { name?: string }[] };
-    return (json.files ?? []).map(f => String(f.name)).filter(Boolean);
-  });
+/** daftar 379 wilayah perairan (kode baru M.01 / P.J.03) */
+export async function getPerairanList(): Promise<Array<{ code: string; name: string; region: string }> | null> {
+  return cached('maritim:perairan:list', async () => (await api.marineRegions()).regions ?? []);
 }
 
-/** doc perairan terkini untuk satu kode wilayah (mis. 'F.09'), cached 30 menit */
-export async function getPerairanByCode(code: string): Promise<PerairanDoc | null> {
-  const files = await getPerairanFiles();
-  if (!files?.length) return null;
-  const file = files.find(f => f.startsWith(code));
-  if (!file) return null;
-  return cached<PerairanDoc>(`${MARITIM}/perairan/${file}`, async () => {
-    const res = await fetch(`${MARITIM}/perairan/${encodeURIComponent(file)}`);
-    if (!res.ok) throw new Error(`perairan ${res.status}`);
-    return res.json();
-  });
+/** dok prakiraan satu wilayah perairan, per jam */
+export async function getPerairanByCode(code: string): Promise<MarineDoc | null> {
+  if (!code) return null;
+  return cached(`maritim:perairan:${code}`, async () => (await api.marineRegion(code)).region);
 }
 
-export async function getOverviewGelombang(): Promise<Record<string, unknown> | null> {
-  return cached(`${MARITIM}/overview/gelombang.json`, async () => {
-    const res = await fetch(`${MARITIM}/overview/gelombang.json`);
-    if (!res.ok) throw new Error(`overview ${res.status}`);
-    return res.json();
-  });
+/** wilayah perairan untuk satu titik (memuat titik itu, atau terdekat) */
+export async function perairanAt(lat: number, lng: number): Promise<{ code: string; name: string } | null> {
+  try {
+    const r = await api.marineRegionAt(lat, lng);
+    return r.region ? { code: r.region.code, name: r.region.name } : null;
+  } catch {
+    return null;
+  }
 }
 
-/** geojson 232 polygon wilayah perairan (cached sesi penuh) */
-let wilayahGeo: unknown | null = null;
-export async function getWilayahPerairanGeo(): Promise<unknown | null> {
-  if (wilayahGeo) return wilayahGeo;
-  // ponytail: path benar ada di /static/wilayah_perairan.json — versi `.geojson`
-  // selalu 404 (bug lama), sehingga overlay peta maritim tidak pernah muncul.
-  const data = await cached(`${MARITIM}/static/wilayah_perairan.json`, async () => {
-    const res = await fetch(`${MARITIM}/static/wilayah_perairan.json`);
-    if (!res.ok) throw new Error(`wilayah ${res.status}`);
-    return res.json();
-  });
-  wilayahGeo = data;
-  return data;
-}
-
-/** kode wilayah ('U.04') & nama ('Samudera Hindia selatan Banten') dari properties geojson resmi */
-export interface WilayahPerairanFeature {
-  type: 'Feature';
-  properties: { WP_1?: string; WP_IMM?: string; WilPel?: string; simbol?: string };
-  geometry: unknown;
-}
-
-/** kategori gelombang per kode wilayah: { 'U.04': { issued, today, tomorrow, h2, h3 } } */
+/**
+ * Kategori gelombang per kode wilayah ('P.J.03').
+ * ponytail: basis lama punya SATU bulk (`overview/gelombang.json` → today/h2/h3);
+ * dataweb tidak punya padanannya — kategori kini menempel per dok, jadi peta
+ * harus mengambil dok per wilayah yang terlihat.
+ */
 export interface WaveOverviewEntry {
-  issued?: string;
-  today?: string;
-  tomorrow?: string;
-  h2?: string;
-  h3?: string;
+  waveCat?: string;
+  waveHeight?: number;
 }
 
 export async function getOverviewGelombangTyped(): Promise<Record<string, WaveOverviewEntry> | null> {
-  const raw = await getOverviewGelombang();
-  return (raw as Record<string, WaveOverviewEntry>) ?? null;
+  return null; // diisi per wilayah oleh MarineMap (lihat loadWaveFor)
 }
 
-/** parse '0.5 - 1.25 m' → {min, max} */
-export function parseWaveRange(desc: string | undefined): { min: number; max: number } | null {
-  const nums = (desc || '').match(/[\d.,]+/g)?.map(n => parseFloat(n.replace(',', '.'))) ?? [];
-  return nums.length >= 2 ? { min: nums[0], max: nums[1] } : null;
+/** geojson gabungan: 379 polygon perairan + 676 Point pelabuhan */
+export async function getWilayahPerairanGeo(): Promise<{ features: Array<{ type: string; geometry: { type: string; coordinates: unknown }; properties: Record<string, unknown> }> } | null> {
+  return cached('maritim:geo', () => api.marineGeo());
+}
+
+/**
+ * Kategori gelombang per kode wilayah — SATU request.
+ * ponytail: kategori per wilayah ada di dok masing-masing, jadi "semua wilayah"
+ * berarti 379 request. Yang diambil di sini hanya wilayah BERPERINGATAN
+ * (wave-warning.json, 1 request, resmi) — itu juga yang berguna di peta.
+ * Wilayah tanpa peringatan tidak diwarnai (abu netral), bukan dianggap tenang.
+ */
+export async function getWaveCats(): Promise<Record<string, string>> {
+  return (await cached('maritim:wave-warning', () => api.marineWarnings()))?.wave?.regions
+    ?.flatMap((r) => r.warnings.flatMap((tier) =>
+      tier.areas.map((a) => [a.code, tierLabel(tier.tier)] as const)))
+    .reduce<Record<string, string>>((acc, [code, cat]) => {
+      if (code && cat) acc[code] = cat;
+      return acc;
+    }, {}) ?? {};
+}
+
+/** tier dataweb (sedang|tinggi|sangat_tinggi|ekstrem) → label kategori glosarium */
+export function tierLabel(tier: string): string {
+  return ({ sedang: 'Sedang', tinggi: 'Tinggi', sangat_tinggi: 'Sangat tinggi', ekstrem: 'Ekstrem' })[tier] ?? '';
 }
 
 export const WAVE_CAT_MID: Record<string, number> = {
@@ -131,83 +128,46 @@ export const WAVE_CAT_MID: Record<string, number> = {
   'sangat tinggi': 5.0, 'ekstrem': 7.5, 'sangat ekstrem': 10.0,
 };
 
-/**
- * slot perairan "hari ini" (slot terawal yang masih berlaku).
- * ponytail: API resmi mengirim array di `data` (bukan `slots`) — dulu bug di sini
- * membuat seluruh integrasi maritim live tidak pernah kepakai (selalu null).
- */
-export function currentSlot(doc: PerairanDoc | null): PerairanSlot | null {
-  const slots = doc?.data || doc?.slots || (doc as { slot?: PerairanSlot[] } | null)?.slot || [];
-  return slots[0] ?? null;
+/** slot "hari ini" dok maritim: titik terdekat ke sekarang, atau titik pertama */
+export function currentSlot(doc: MarineDoc | null): MarineSlot | null {
+  const slots = doc?.hourly ?? [];
+  return slots.find((s) => Date.parse(s.time) >= Date.now() - 3600_000) ?? slots[0] ?? null;
 }
 
-// ─ MARITIM pelabuhan (public_api, 294 pelabuhan) ───────────────────────────
+// ─ MARITIM pelabuhan (680 baris, 676 berkoordinat) ─────────────────────────
 
-/** satu baris dari `pelabuhan_list` — sudah ada koordinat, jadi tidak perlu fetch detail utk cari terdekat */
 export interface PelabuhanInfo {
-  file: string;
-  portname: string;
-  type?: string;
-  lat: number;
-  lon: number;
-}
-
-/** slot pelabuhan: semua field perairan + arus, pasut, suhu/kelembapan, jarak pandang */
-export interface PelabuhanSlot extends PerairanSlot {
-  current_from?: string;
-  current_speed_min?: number;
-  current_speed_max?: number;
-  visibility?: number; // meter
-  rh_min?: number;
-  rh_max?: number;
-  temp_min?: number;
-  temp_max?: number;
-  low_tide?: number;
-  low_tide_time?: string;
-  high_tide?: number;
-  high_tide_time?: string;
-}
-
-export interface PelabuhanDoc {
-  port_id?: string;
-  name?: string;
-  latitude?: number;
-  longitude?: number;
-  type?: string;
-  data?: PelabuhanSlot[];
+  code: string;
+  name: string;
+  region: string;
+  lat: number | null;
+  lon: number | null;
 }
 
 export async function getPelabuhanList(): Promise<PelabuhanInfo[] | null> {
-  return cached<PelabuhanInfo[]>(`${MARITIM}/pelabuhan_list`, async () => {
-    const res = await fetch(`${MARITIM}/pelabuhan_list`);
-    if (!res.ok) throw new Error(`pelabuhan list ${res.status}`);
-    const json = (await res.json()) as { files?: Array<{ name?: string; portname?: string; type?: string; coor?: [number, number] }> };
-    return (json.files ?? [])
-      .filter(f => f.name && Array.isArray(f.coor))
-      .map(f => ({ file: String(f.name), portname: String(f.portname ?? ''), type: f.type, lat: f.coor![0], lon: f.coor![1] }));
-  });
+  return cached('maritim:pelabuhan:list', async () =>
+    ((await api.marinePorts()).ports ?? []).map((p) => ({
+      code: p.code,
+      name: p.name,
+      region: p.region,
+      lat: p.lat ?? null,
+      lon: p.lon ?? null,
+    })));
 }
 
-/** doc pelabuhan terkini dari nama file (mis. '0088_Sintete.json') */
-export async function getPelabuhanByFile(file: string): Promise<PelabuhanDoc | null> {
-  return cached<PelabuhanDoc>(`${MARITIM}/pelabuhan/${file}`, async () => {
-    const res = await fetch(`${MARITIM}/pelabuhan/${encodeURIComponent(file)}`);
-    if (!res.ok) throw new Error(`pelabuhan ${res.status}`);
-    return res.json();
-  });
+/** dok pelabuhan: SATU-SATUNYA sumber pasut (`tides`, meter) di API maritim */
+export async function getPelabuhanByCode(code: string): Promise<MarineDoc | null> {
+  if (!code) return null;
+  return cached(`maritim:pelabuhan:${code}`, async () => (await api.marinePort(code)).port);
 }
 
-/** pelabuhan terdekat dari satu titik (cari di list dulu, baru fetch detailnya) */
-export async function getNearestPelabuhan(lat: number, lon: number): Promise<PelabuhanDoc | null> {
-  const list = await getPelabuhanList();
-  if (!list?.length) return null;
-  let best: PelabuhanInfo | null = null;
-  let bestD = Infinity;
-  for (const p of list) {
-    const d = (p.lat - lat) ** 2 + (p.lon - lon) ** 2;
-    if (d < bestD) { bestD = d; best = p; }
+/** pelabuhan terdekat dari satu titik (koordinat dari geojson Point) */
+export async function getNearestPelabuhan(lat: number, lon: number): Promise<MarineDoc | null> {
+  try {
+    return (await api.marinePortNearby(lat, lon)).port ?? null;
+  } catch {
+    return null;
   }
-  return best ? getPelabuhanByFile(best.file) : null;
 }
 
 // ── DWT (angin/cuaca per kecamatan & stasiun kereta) ────────────────────────

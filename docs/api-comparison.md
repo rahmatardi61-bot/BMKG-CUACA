@@ -28,7 +28,7 @@ sudah memakai data live — rincian per kartu ada di sheet **Audit Content Card*
 | Yang sudah LIVE | Sumber |
 |---|---|
 | Dashboard cuaca (sekarang, per jam, 10 hari), warning/nowcast, sunset, gempa, berita | internal `df`/`public`/`presentwx` + RSS nowcast resmi |
-| Peta maritim — gelombang **232 wilayah perairan resmi** + popup detail | `maritim.bmkg.go.id/public_api` (DIRECT) |
+| Peta maritim — **379 wilayah perairan resmi** + popup detail | `dataweb.bmkg.go.id/maritim/fisp` (lewat gateway sejak 1 Des 2026) |
 | Kartu pelabuhan terdekat + pasut | `public_api/pelabuhan_list` + `pelabuhan/{file}.json` |
 | Transportasi (DWT jalan/kereta, maritim perairan), advisor maritim, forecast per titik rute | campuran internal + public_api |
 | Aktivitas darat (POI: nilai cuaca live per titik) | `df/forecast/coord` per lat-lng POI |
@@ -120,7 +120,7 @@ Di network tab devtools, request tetap tampil dengan **path identik upstream** (
 endpoint `/api/v1/*` lainnya yang auth-nya hanya `X-API-KEY` (maps metadata, sus/modelrun,
 tourism.json, maritim/route, water-area, impact list), plus service eksternal (spartan,
 bmkg-sus, circlegeo), `api.bmkg.go.id/publik/*` (Open Data, CORS `*`), seluruh
-`maritim.bmkg.go.id/public_api/*` (echo Origin), dan redesign-only (Nominatim/Overpass/OSRM/TEWS).
+`dataweb.bmkg.go.id/maritim/fisp` (tanpa CORS), dan redesign-only (Nominatim/Overpass/OSRM/TEWS).
 
 Kolom **"Akses (dev)"** di `bmkg-api-mapping.xlsx` (sheet API Mapping) dan kolom **"Akses di Dev"** di
 `catatan-dev-team.xlsx` (sheet Web) sudah menandai ini per baris.

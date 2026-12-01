@@ -16,6 +16,7 @@ const MainDashboard = defineAsyncComponent({
 const Footer = defineAsyncComponent(() => import('./components/Footer.vue'));
 const LoginView = defineAsyncComponent(() => import('./pages/LoginView.vue'));
 const UnderMaintenance = defineAsyncComponent(() => import('./pages/UnderMaintenance.vue'));
+const MaritimPage = defineAsyncComponent(() => import('./pages/MaritimPage.vue'));
 const AviationPage = defineAsyncComponent(() => import('./pages/AviationPage.vue'));
 
 
@@ -42,7 +43,8 @@ const selectedCity = ref('Mencari lokasi...');
 // Active selected tab state
 // Deep link: /penerbangan langsung membuka tab Penerbangan (App.vue tetap
 // memegang header, pencarian, dan tema).
-const activeTab = ref(window.location.pathname === '/penerbangan' ? 'Penerbangan' : 'Beranda');
+const DEEP_LINK: Record<string, string> = { '/penerbangan': 'Penerbangan', '/maritim': 'Maritim' };
+const activeTab = ref(DEEP_LINK[window.location.pathname] ?? 'Beranda');
 
 // Reactive list of cities for navigation tabs
 const cities = ref(['Mencari lokasi...', ...citiesList.slice(1)]);
@@ -51,8 +53,8 @@ import { useBmkgWeather, CITY_COORDS } from './composables/useBmkgWeather';
 import { api } from './services/bmkg/api';
 import { initDwtWindStations } from './utils/gfsWindGrid';
 import {
-  dwtWeatherAt, dwtKeretaAt, getPerairanByCode, currentSlot,
-  kodeToStatus, parseWaveRange,
+  dwtWeatherAt, dwtKeretaAt, getPerairanByCode, currentSlot, perairanAt,
+  kodeToStatus,
 } from './services/bmkg/openData';
 import type { TransportStatus } from './types/weather';
 const bmkgWeather = useBmkgWeather();
@@ -138,21 +140,20 @@ async function refreshTransportStatuses(): Promise<void> {
         description: `Koridor stasiun terdekat (${k.kecamatan}) ${k.temp}°C, ${k.humidity}%. Rel ${st === 'Aman' ? 'kering dan normal' : 'perlu kewaspadaan cuaca'}.` });
     }));
 
-    // Maritim: doc perairan kode terdekat (dari maritim/nearest-location v1)
-    const code = bmkgWeather.maritimNearest.value?.code;
-    const wilpel = bmkgWeather.maritimNearest.value?.wilpel ?? '';
-    if (code) jobs.push(getPerairanByCode(code).then(doc => {
-      if (!doc) return;
+    // Maritim: wilayah perairan untuk titik ini (gateway dataweb) → 24 titik/jam
+    jobs.push(perairanAt(c.lat, c.lon).then(async (wilayah) => {
+      if (!wilayah) return;
+      const doc = await getPerairanByCode(wilayah.code);
       const slot = currentSlot(doc);
-      if (!slot) return;
-      const wave = parseWaveRange(slot.wave_desc);
-      const cat = (slot.wave_cat || '').toLowerCase();
-      const warn = slot.warning_desc && slot.warning_desc !== 'NIL';
-      const st = warn ? 'Awas' : (cat.includes('sedang') || cat.includes('tinggi')) ? 'Waspada' : 'Aman';
-      const wdesc = wave ? `Gelombang ${wave.min}–${wave.max} m` : (slot.wave_desc || 'Gelombang terpantau');
-      maritimLive.value = { waveDesc: slot.wave_desc ?? '', waveCat: slot.wave_cat ?? '', warningDesc: slot.warning_desc ?? '', wilpel };
+      if (!doc || !slot) return;
+      const cat = slot.waveCat || '';
+      const wave = slot.waveHeight != null ? `Gelombang ${slot.waveHeight} m` : 'Gelombang terpantau';
+      // status: kategori resmi wave_cat (bukan ambang karangan baru)
+      const st = /ekstrem|sangat tinggi|tinggi/i.test(cat) ? 'Awas'
+        : /sedang/i.test(cat) ? 'Waspada' : 'Aman';
+      maritimLive.value = { waveDesc: wave, waveCat: cat, warningDesc: '', wilpel: wilayah.name };
       upsertLive({ type: 'maritime', title: 'Maritim', status: st, statusClass: STATUS_CLASS[st],
-        description: `${wdesc} — ${slot.weather_desc ?? 'cuaca perairan terpantau'}.${warn ? ` PERINGATAN: ${slot.warning_desc}.` : ' Aktivitas pelayaran lokal ' + (st === 'Aman' ? 'kondusif.' : 'ikuti arahan aparat.')}` });
+        description: `${wave} (${cat || 'tanpa kategori'}) — ${slot.weather || 'cuaca perairan terpantau'}, angin ${slot.windSpeed ?? '-'} knot dari ${slot.windFrom || '-'}. Wilayah ${wilayah.name}. Aktivitas pelayaran lokal ${st === 'Aman' ? 'kondusif.' : 'ikuti arahan aparat.'}` });
     }));
 
     await Promise.all(jobs);
@@ -787,6 +788,8 @@ onMounted(() => {
       />
 
       <AviationPage v-else-if="activeTab === 'Penerbangan'" />
+
+      <MaritimPage v-else-if="activeTab === 'Maritim'" :selected-city="selectedCity" :user-lat="userLat" :user-lng="userLng" />
 
       <UnderMaintenance
         v-else

@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import { fetchMarineSectors, fetchMarinePorts } from '../data/indonesiaMapData';
 import type { IndonesiaMarineSector, MarinePort } from '../data/indonesiaMapData';
 import { getCityCoordinates } from '../data/earthquakeData';
-import { getWilayahPerairanGeo, getOverviewGelombangTyped, getPerairanByCode, WAVE_CAT_MID, type WaveOverviewEntry } from '../services/bmkg/openData';
+import { getWilayahPerairanGeo, getPerairanByCode, getPelabuhanByCode, getWaveCats, WAVE_CAT_MID } from '../services/bmkg/openData';
 
 const props = withDefaults(defineProps<{
   selectedCity?: string;
@@ -36,29 +36,24 @@ const activeLayer = defineModel<'gelombang' | 'cuaca' | 'angin'>('activeLayer', 
 const hoursAhead = defineModel<number>('hoursAhead', { default: 0 });
 
 // ── Layer gelombang LIVE ─────────────────────────────────────────────────────
-// Sumber: maritim.bmkg.go.id/public_api (resmi, CORS *)
-//  • geometri + nama + KODE wilayah : /static/wilayah_perairan.json (232 polygon)
-//  • kategori gelombang per hari    : /overview/gelombang.json (Hari ini/Besok/H+2/H+3)
-//  • detail per wilayah (klik)      : /perairan/{file}.json (wave_desc, angin, peringatan)
-// ponytail: endpoint bulk hanya menyediakan KATEGORI gelombang → tinggi angkanya
-// memakai titik tengah rentang resmi (WAVE_CAT_MID); label menampilkan kategori asli.
-const LIVE_SLOTS = ['today', 'tomorrow', 'h2', 'h3'] as const;
-const LIVE_SLOT_LABELS = ['Hari ini', 'Besok', 'H+2', 'H+3'];
-const liveSlotIdx = computed(() => Math.min(hoursAhead.value, LIVE_SLOTS.length - 1));
-const liveSlotLabel = computed(() => LIVE_SLOT_LABELS[liveSlotIdx.value]);
-const liveWave = ref<Record<string, WaveOverviewEntry>>({});
+// Sumber: dataweb.bmkg.go.id/maritim/fisp lewat gateway (/api/marine/*)
+//  • geometri + nama + KODE wilayah : /api/marine/geo (379 polygon + 676 Point)
+//  • kategori gelombang per wilayah  : /api/marine/region?code=… (kategori titik
+//                                      per jam; diambil per wilayah yang tampil)
+//  • detail per wilayah (klik)      : dok yang sama — gelombang, angin, arus
+// ponytail: dataweb TIDAK punya bulk kategori harian seperti basis lama, jadi
+// label peta memakai kategori titik "sekarang". Tinggi angkanya tetap titik
+// tengah rentang resmi (WAVE_CAT_MID); label menampilkan kategori asli.
+const liveWave = ref<Record<string, string>>({});
 const liveLabelPoints = ref<Array<{ center: [number, number]; text: string }>>([]);
 let liveOverlay: L.GeoJSON | null = null;
 let liveOverlayCenters: Array<{ center: [number, number]; code: string }> = [];
 
-const liveCategoryOf = (code: string): string | null => {
-  const cat = liveWave.value[code]?.[LIVE_SLOTS[liveSlotIdx.value]];
-  return typeof cat === 'string' && cat ? cat : null;
-};
+const liveCategoryOf = (code: string): string | null => liveWave.value[code] || null;
 
 /** style polygon wilayah resmi: warna = kategori gelombang live (fallback abu) */
 const liveOverlayStyle = (feature?: unknown): L.PathOptions => {
-  const code = String((feature as { properties?: { WP_1?: string } })?.properties?.WP_1 ?? '');
+  const code = codeOfProps((feature as { properties?: Record<string, unknown> })?.properties);
   const cat = code ? liveCategoryOf(code) : null;
   const mid = cat ? WAVE_CAT_MID[cat.toLowerCase()] : undefined;
   return {
@@ -69,6 +64,12 @@ const liveOverlayStyle = (feature?: unknown): L.PathOptions => {
     fillOpacity: mid != null ? (isDark.value ? 0.5 : 0.62) : 0.12,
   };
 };
+
+/** code & name dari properti geojson dataweb (bukan WP_1/WP_IMM lagi). */
+const codeOfProps = (p?: Record<string, unknown>): string =>
+  String((p?.ID_MAR as string) ?? (p?.code as string) ?? '');
+const nameOfProps = (p?: Record<string, unknown>): string =>
+  String(((p?.perairan as { id?: string } | undefined)?.id) ?? ((p?.name as { id?: string } | undefined)?.id) ?? (p?.Met_Area as string) ?? 'Wilayah Perairan');
 
 /** label peta = kategori gelombang resmi untuk slot hari yang sedang dipilih */
 const refreshLiveLabels = () => {
@@ -82,27 +83,25 @@ const refreshLiveLabels = () => {
 
 /** klik wilayah → popup berisi data RESMI: kategori hari terpilih + detail perairan (cached) */
 const openLivePopup = async (code: string, name: string, wilpel: string | undefined, layer: L.Polygon) => {
-  const idx = liveSlotIdx.value;
-  const ov = liveWave.value[code];
-  const cat = ov?.[LIVE_SLOTS[idx]] ?? '-';
+  const cat = liveWave.value[code] ?? '-';
   const row = (label: string, value: string) =>
     `<div style="display:flex;justify-content:space-between;gap:10px;margin-top:3px;"><span style="color:#94a3b8;">${label}</span><span style="font-weight:700;">${value}</span></div>`;
   let html = `<div style="min-width:200px;font-size:11px;">
     <div style="font-weight:800;font-size:12px;">${name}</div>
     <div style="font-size:9px;color:#94a3b8;margin-bottom:5px;">Kode ${code}${wilpel ? ` · ${wilpel}` : ''}</div>`;
-  html += row(`Gelombang ${liveSlotLabel.value}`, String(cat));
+  html += row('Kategori gelombang', String(cat));
 
-  const doc = await getPerairanByCode(code);
-  const slot = doc?.data?.[idx] ?? doc?.data?.[0];
+  // Dok bisa perairan atau pelabuhan (geojson memuat Point pelabuhan juga).
+  const doc = code.startsWith('X') ? await getPelabuhanByCode(code) : await getPerairanByCode(code);
+  const slot = doc?.hourly[0];
   if (slot) {
-    html += row('Rentang', slot.wave_desc || '-');
-    html += row('Angin', `${slot.wind_speed_min ?? '-'}–${slot.wind_speed_max ?? '-'} knot${slot.wind_from ? ` ${slot.wind_from}` : ''}`);
-    html += row('Cuaca', slot.weather || '-');
-    if (slot.warning_desc && slot.warning_desc.toUpperCase() !== 'NIL') {
-      html += `<div style="margin-top:5px;font-size:10px;font-weight:700;color:#fbbf24;">⚠ ${slot.warning_desc}</div>`;
-    }
+    html += row('Gelombang', slot.waveHeight != null ? `${slot.waveHeight} m (${slot.waveCat})` : (slot.waveCat || '-'));
+    html += row('Angin', `${slot.windSpeed ?? '-'} knot${slot.windFrom ? ` ${slot.windFrom}` : ''}${slot.windGust != null ? ` · gust ${slot.windGust}` : ''}`);
+    html += row('Arus', `${slot.currentSpeed ?? '-'} knot ke ${slot.currentTo || '-'}`);
+    html += row('Cuaca', `${slot.weather || '-'}${slot.temp != null ? ` · ${slot.temp}°C` : ''}`);
+    if (slot.tides != null) html += row('Pasut', `${slot.tides} m`);
   }
-  html += `<div style="margin-top:6px;font-size:9px;color:#64748b;">Sumber: BMKG Open Data${ov?.issued ? ` · rilis ${ov.issued}` : ''}</div></div>`;
+  html += `<div style="margin-top:6px;font-size:9px;color:#64748b;">Sumber: BMKG dataweb${doc?.issued ? ` · rilis ${doc.issued}` : ''}</div></div>`;
 
   layer.bindPopup(html, { className: 'bmkg-marine-popup' }).openPopup();
 };
@@ -449,13 +448,10 @@ const stopPlay = () => {
 
 // Time label helper
 const getFormattedTime = (hours: number) => {
-  // Layer gelombang = data RESMI per hari (Hari ini/Besok/H+2/H+3), bukan per jam.
+  // Layer gelombang = kategori RESMI terkini per wilayah (dataweb tidak punya
+  // bulk harian seperti basis lama), bukan prakiraan per hari.
   if (activeLayer.value === 'gelombang' && liveLabelPoints.value.length) {
-    const i = Math.min(hours, LIVE_SLOTS.length - 1);
-    return {
-      label: LIVE_SLOT_LABELS[i],
-      subtitle: i === 0 ? 'Rilis terbaru BMKG' : `Prakiraan ${LIVE_SLOT_LABELS[i].toLowerCase()}`,
-    };
+    return { label: 'Sekarang', subtitle: 'Kategori gelombang rilis terbaru BMKG' };
   }
   const now = new Date();
   const targetDate = new Date(now.getTime() + hours * 3600 * 1000);
@@ -670,25 +666,36 @@ onMounted(() => {
     // Overlay WILAYAH PERAIRAN RESMI (geojson maritim, CORS *) + kategori gelombang LIVE.
     // ponytail: path geojson-nya dulu 404 & nama properti salah (name/code vs WP_IMM/WP_1)
     // → overlay resmi tidak pernah muncul dan popup selalu "Wilayah Perairan".
-    void Promise.all([getWilayahPerairanGeo(), getOverviewGelombangTyped()]).then(([geo, overview]) => {
-      if (overview) liveWave.value = overview;
+    void getWilayahPerairanGeo().then((geo) => {
       if (!geo || !map) return;
       liveOverlay = L.geoJSON(geo as never, {
         style: liveOverlayStyle as never,
         onEachFeature: (f: never, l: L.Layer) => {
-          const p = ((f as { properties?: Record<string, string> }).properties ?? {});
-          const code = String(p.WP_1 ?? '');
-          const name = String(p.WP_IMM ?? 'Wilayah Perairan');
-          const bounds = (l as L.Polygon).getBounds();
-          if (bounds.isValid()) {
-            const ctr = bounds.getCenter();
-            liveOverlayCenters.push({ center: [ctr.lat, ctr.lng], code });
+          const p = ((f as { properties?: Record<string, unknown> }).properties ?? {});
+          const code = codeOfProps(p);
+          const name = nameOfProps(p);
+          const isPort = (f as { geometry?: { type?: string } }).geometry?.type === 'Point';
+          if (isPort) {
+            (l as L.Marker).bindTooltip?.(name, { direction: 'top' });
+          } else {
+            const bounds = (l as L.Polygon).getBounds();
+            if (bounds.isValid()) {
+              const ctr = bounds.getCenter();
+              liveOverlayCenters.push({ center: [ctr.lat, ctr.lng], code });
+            }
           }
-          (l as L.Path).on('click', () => { void openLivePopup(code, name, p.WilPel, l as L.Polygon); });
+          (l as L.Path).on('click', () => { void openLivePopup(code, name, '', l as L.Polygon); });
         },
       });
       refreshLiveLabels();
       renderLayers();
+      // Kategori: dataweb tidak punya bulk kategori. Ambil peringatan gelombang
+      // (1 request) → hanya wilayah berperingatan yang berwarna.
+      void getWaveCats().then((cats) => {
+        liveWave.value = cats;
+        if (liveOverlay) liveOverlay.setStyle(liveOverlayStyle as never);
+        refreshLiveLabels();
+      });
     });
     canvasLandRenderer   = L.canvas({ padding: 0.1, pane: 'landPane' });
 

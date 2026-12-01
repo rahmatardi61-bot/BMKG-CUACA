@@ -22,7 +22,7 @@ const activeModeInfo = computed(() => modes.find(m => m.id === activeMode.value)
 
 // Zona perairan Indonesia — awal mock, di-overlay data LIVE maritim public_api
 // (centroid geojson wilayah + kategori gelombang overview). Angin mode tetap mock.
-import { getWilayahPerairanGeo, getOverviewGelombang, getPerairanFiles, geoCentroid, WAVE_CAT_MID } from '../services/bmkg/openData';
+import { getWilayahPerairanGeo, getPerairanList, getWaveCats, geoCentroid, WAVE_CAT_MID } from '../services/bmkg/openData';
 
 interface Zone { name: string; lat: number; lng: number; wave: number; wind: number; }
 
@@ -30,25 +30,29 @@ interface Zone { name: string; lat: number; lng: number; wave: number; wind: num
  *  Wind mode: overview tak punya angin per-wilayah → angka ilustratif (mid ×6). */
 async function loadLiveZones(): Promise<Zone[] | null> {
   try {
-    const [geo, overview, files] = await Promise.all([
-      getWilayahPerairanGeo(), getOverviewGelombang(), getPerairanFiles(),
-    ]);
-    if (!geo || !overview || !files?.length) return null;
-    const names = new Map<string, string>();
-    for (const n of files.map(String)) {
-      names.set(n.split('_')[0], n.replace(/^[^.]+_/, '').replace(/\.json$/, ''));
-    }
-    const live: Zone[] = [];
-    for (const f of (geo as { features: { properties: Record<string, unknown>; geometry: unknown }[] }).features) {
-      // ponytail: properti geojson resmi = WP_1 (kode) / WP_IMM (nama) — versi lama
-      // membaca `code`/`kode` yang tidak ada, sehingga semua zona kosong.
-      const code = String(f.properties?.WP_1 ?? f.properties?.code ?? f.properties?.kode ?? '');
+    const [geo, list, cats] = await Promise.all([getWilayahPerairanGeo(), getPerairanList(), getWaveCats()]);
+    if (!geo || !list?.length) return null;
+    const names = new Map(list.map((r) => [r.code, r.name]));
+
+    // Zona = polygon perairan saja (geojson gabungan juga memuat Point pelabuhan).
+    const polys = (geo.features ?? []).filter((f) => f.geometry?.type !== 'Point');
+    const codes: string[] = [];
+    const base: Array<{ code: string; name: string; lat: number; lng: number }> = [];
+    for (const f of polys) {
+      const code = String(f.properties?.ID_MAR ?? '');
       const cen = geoCentroid(f as never);
-      const ov = (overview as Record<string, Record<string, string>>)[code];
-      if (!cen || !ov) continue;
-      const cat = String(ov.today || '').toLowerCase();
+      if (!code || !cen) continue;
+      codes.push(code);
+      base.push({ code, name: names.get(code) || String((f.properties?.perairan as { id?: string })?.id ?? code), lat: cen.lat, lng: cen.lng });
+    }
+
+    // Kategori: dari wave-warning (1 request) → zona berperingatan saja yang tampil.
+    const live: Zone[] = [];
+    for (const z of base) {
+      const cat = String(cats[z.code] ?? '').toLowerCase();
+      if (!cat) continue;
       const wave = Object.entries(WAVE_CAT_MID).find(([k]) => cat.includes(k))?.[1] ?? 1;
-      live.push({ name: names.get(code) || String(f.properties?.WP_IMM ?? code), lat: cen.lat, lng: cen.lng, wave, wind: wave * 6 });
+      live.push({ name: z.name, lat: z.lat, lng: z.lng, wave, wind: wave * 6 });
     }
     return live.length >= 20 ? live : null;
   } catch { return null; }

@@ -426,7 +426,8 @@ Angka ini juga tampil di halaman `/widgets` supaya bisa dipakai sebagai bahan di
 | Jalur | Host | Konsekuensi | Dipakai widget |
 |---|---|---|---|
 | API internal BMKG (via proxy) | `cuaca.bmkg.go.id` | CORS ditutup → wajib proxy same-origin `/api/bmkg`; header `Referer`/`Origin`, `X-API-KEY`, dan `x-public-token` (diambil ulang tiap ~25 menit) | cuaca, prakiraan, peringatan |
-| Open Data BMKG (CORS terbuka) | `publik.bmkg.go.id`, `maritim.bmkg.go.id` | Bisa dipanggil langsung; dipakai sebagai fallback prakiraan dan sumber data maritim | pasut, gelombang, peta maritim |
+| Open Data BMKG (CORS terbuka) | `publik.bmkg.go.id` | Bisa dipanggil langsung; dipakai sebagai fallback prakiraan | — |
+| Maritim (TANPA CORS) | `dataweb.bmkg.go.id` | Wajib lewat gateway `/api/marine/*` | pasut, gelombang, peta maritim |
 | Tile & gambar (tanpa CORS) | `satellite.bmkg.go.id`, `inderaja.bmkg.go.id` | Satelit = tile JSON (CORS `*`). inderaja tanpa CORS → hanya lewat `<img>`, tidak bisa dibaca sebagai data | satelit |
 | Scraping halaman publik | `www.bmkg.go.id`, situs berita | Tidak ada API resmi; rapuh — struktur halaman bisa berubah tanpa pemberitahuan | berita, gempa (TEWS) |
 | Data contoh (MOCK) | `src/data/mockData.ts` | Nilai dihitung sendiri/dari data contoh; widget SELALU berlabel MOCK | kualitas udara, transportasi |
@@ -489,7 +490,7 @@ Angular, dan WordPress/HTML statis. Untuk konten dinamis (SPA): panggil
   refresh dipicu pada sisa ≤60 dtk), **iframe tidak di-remount** (dataset penanda
   bertahan) → tidak ada kedip.
 - `port-tide` sempat tampil "Data pasut tidak tersedia" — **bukan bug**: saat diuji
-  `maritim.bmkg.go.id/public_api` memang 503. Empty state jujur.
+  `dataweb.bmkg.go.id/maritim/fisp` dipanggil lewat gateway. Bila gagal, empty state jujur.
 - `wave`: basemap CARTO memunculkan watermark "API KEY REQUIRED" → diganti Esri Dark Gray.
 - `transport` & `major-cities`: komponen aslinya tanpa padding (di dashboard dibungkus
   kolom) → dibungkus `p-4` di embed agar tidak menempel tepi iframe.

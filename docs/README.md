@@ -20,6 +20,8 @@ dipakai / belum dipakai / tersedia versi resminya.
 | File | Isi | Kapan dibaca |
 |---|---|---|
 | `PROJECT.md` | Gambaran aplikasi: stack, cara jalan, struktur `src/`, status data per komponen | Pertama kali buka repo |
+| `maritim-api.md` | API maritim BMKG setelah pindah ke `dataweb.bmkg.go.id/maritim/fisp`: 9 endpoint, bentuk per jam, 4 klaim dokumentasi BMKG yang keliru, daftar 379 perairan & 680 pelabuhan, peringatan gelombang + banjir rob | Kerja di widget/peta/halaman maritim |
+| `maritim-plan.md` | Catatan implementasi maritim: apa yang diambil dari dataweb, keputusan bentuk gateway, halaman `/maritim`, dan yang sengaja tidak dibuat | Sebelum mengubah perilaku maritim |
 | `api-contract.md` | **Kontrak API gateway** (`/api/*`): aturan yang mengikat (auth wajib, tanpa data contoh, error `{error,code,reason}`, tanpa versi di URL), dua jebakan (`precipitation` = intensitas; `derived` = bukan BMKG), tabel 17 endpoint + bentuk `region`/`hours`, sumber upstream, status upstream mati, cara uji (`node lib/normalize.check.js`), riwayat perubahan | Sebelum menyentuh `api/` atau `lib/normalize.js` |
 | `widget-embed.md` | Widget embed: 25 widget, iframe + loader, `/widgets`, token (POC), status & batasan, syarat naik produksi | Kerja di `src/embed/` atau katalog widget |
 | `ai-consume.md` | Dokumen untuk **agen AI**: cara memasang widget, urutan layout, manifest `/ai/widgets.json` | Membangun dashboard dari widget kita |
@@ -76,7 +78,8 @@ dipakai / belum dipakai / tersedia versi resminya.
 - ⏸️ **Tidak dipasang**: `WaveRadarMap` (duplikat peta maritim), `WeatherRadarMap`
   (blok komentari di dashboard), widget `radar` & `air-quality` (dihapus dari katalog
   `dae95a2`; penggantinya `earthquake-params` + `nearby-places` sehingga tetap 25).
-- ⚠️ **Upstream sedang mati** (diuji 25 Nov): `maritim.bmkg.go.id/public_api/*` 503
+- ✅ **Maritim sudah pindah basis** (1 Des): `maritim.bmkg.go.id/public_api/*` → 302 ke `/apidoc`; penggantinya `dataweb.bmkg.go.id/maritim/fisp` (379 perairan, 680 pelabuhan, per jam). Lihat `maritim-api.md`.
+- ⚠️ **Upstream sedang mati** (diuji 25 Nov): `publik.bmkg.go.id/.../manifest_times.json` 404 (`geo/district-weather`)
   (`marine/ports`, `marine/waves`), `publik.bmkg.go.id/.../manifest_times.json` 404
   (`geo/district-weather`), `blog/wp-json/wp/v2/posts` 502 (`news.posts` kosong + `warnings`).
 - 📦 **Unit deploy** = `bmkg-service-isdp` (image registry, `docker compose`), bukan Vercel.

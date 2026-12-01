@@ -164,8 +164,11 @@ Di sini sudah diratakan jadi `hours[]` dan diurutkan naik menurut `date`+`time`.
 | `weather/cyclones` | `cuaca.bmkg.go.id/api/v1/tcwc/cyclone/all` |
 | `weather/sun-times` | `cuaca.bmkg.go.id/api/v1/sunset/json` |
 | `marine/nearest` | `cuaca.bmkg.go.id/api/v1/public/maritim/nearest-location` |
-| `marine/ports` | `maritim.bmkg.go.id/public_api/pelabuhan_list` |
-| `marine/waves` | `maritim.bmkg.go.id/public_api/overview/gelombang.json` |
+| `marine/regions` · `marine/region` | `dataweb.bmkg.go.id/maritim/fisp/multi-api/wipro_id-en.json` + `perairan/{code}.json` |
+| `marine/ports` · `marine/port` | `.../port_id-en.json` + `pelabuhan/{code}.json` |
+| `marine/geo` | `.../wilpro_wport_en-id.json` |
+| `marine/warnings` | `.../wave-warning.json` + `api/warning/banjirrob/banjirrob_combine.json` |
+| `marine-weather/nearest` | `cuaca.bmkg.go.id/api/v1/public/maritim/nearest-location` (basis lama, kode lama) |
 | `geo/region` | `cuaca.bmkg.go.id/api/df/v1/adm/coord` |
 | `aviation/metar` | `web-aviation.bmkg.go.id/api/v1/metar-speci/{icao}` (host & token terpisah; METAR + SPECI sekaligus) |
 | `aviation/summary` | `web-aviation.bmkg.go.id/api/v1/metar-speci/{22 ICAO dipisah koma}` (1 permintaan) |
@@ -238,7 +241,7 @@ Yang masih memanggil di luar gateway, beserta alasannya:
 
 | Pemanggil | Masih memanggil | Alasan |
 |---|---|---|
-| `openData.ts` (maritim) | `maritim.bmkg.go.id/public_api/*` langsung | detail perairan + polygon belum diekspos (`/api/marine/{waves,ports}` sudah ada, tapi upstream 503) |
+| `openData.ts` (maritim) | — (lewat `/api/marine/*`) | sudah dipindah 1 Des 2026; tidak ada akses langsung |
 | `satellite.bmkg.go.id`, `inderaja.bmkg.go.id` | langsung dari widget | tile gambar publik, tanpa token, tanpa CORS — bukan data yang perlu dinormalkan |
 
 Semua ke `cuaca.bmkg.go.id`, `www.bmkg.go.id`, `publik.bmkg.go.id`, dan
@@ -252,7 +255,7 @@ Semua ke `cuaca.bmkg.go.id`, `www.bmkg.go.id`, `publik.bmkg.go.id`, dan
 |---|---|---|
 | `presentwx`, `forecast`, `adm`, `warning`, `weekly-temperature`, `sunset`, `cyclone`, `video-latest` | 200 | normal |
 | `alerts/nowcast/id` (RSS) | 200 | normal |
-| `maritim.bmkg.go.id/public_api/*` | **503** | `marine/ports`, `marine/waves` → 502 |
+| `maritim.bmkg.go.id/public_api/*` | **302 → /apidoc** | sudah tidak dipakai; diganti `dataweb.bmkg.go.id/maritim/fisp` (lihat `maritim-api.md`) |
 | `publik.bmkg.go.id/event/source/dwt/…/manifest_times.json` | **404** | `geo/district-weather` → 502 |
 | `blog/wp-json/wp/v2/posts` | **502** | `news.posts` kosong + `warnings` |
 

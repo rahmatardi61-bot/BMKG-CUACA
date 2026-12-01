@@ -42,14 +42,15 @@ const API_DEFS: (ApiDef & { match: RegExp })[] = [
   { id: 'df-amandemen', short: 'amandemen', name: 'DF Amandemen: update peringatan', urlHint: '…/api/df/v1/amandemen/coord', match: /amandemen\/coord|\/api\/weather\/amendment/ },
   { id: 'presentwx', short: 'present', name: 'Present Weather: cuaca saat ini', urlHint: '…/api/presentwx/coord?lat&lon', match: /api\/presentwx\/coord|\/api\/weather\/current/ },
   { id: 'sunset', short: 'sunset', name: 'API v1: waktu matahari terbit/terbenam', urlHint: '…/api/v1/sunset/json', match: /api\/v1\/sunset\/json|\/api\/(sky|weather)\/sun-times/ },
-  { id: 'maritim-nearest', short: 'maritim-ish', name: 'ISDP v1: wilayah laut terdekat', urlHint: '…/api/v1/public/maritim/nearest-location', match: /api\/v1\/public\/maritim\/nearest-location|\/api\/marine\/nearest/ },
+  { id: 'maritim-nearest', short: 'maritim-ish', name: 'Cuaca BMKG: wilayah laut terdekat (basis lama)', urlHint: '…/api/v1/public/maritim/nearest-location', match: /\/maritime-weather\/nearest|\/marine-weather\/nearest/ },
   { id: 'tcwc-cyclone', short: 'tcwc', name: 'TCWC: siklon tropis', urlHint: '…/api/v1/tcwc/cyclone/all', match: /tcwc\/cyclone|\/api\/weather\/cyclones/ },
   { id: 'tews', short: 'tews', name: 'Open Data: gempa (TEWS)', urlHint: 'data.bmkg.go.id/DataMKG/TEWS/…', match: /DataMKG\/TEWS/ },
-  { id: 'maritim-overview', short: 'ov-gel', name: 'Maritim: overview tinggi gelombang (232 wilayah)', urlHint: 'maritim.bmkg.go.id/public_api/overview/gelombang.json', match: /overview\/gelombang/ },
-  { id: 'maritim-wilayah', short: 'wil-perairan', name: 'Maritim: polygon 232 wilayah perairan', urlHint: 'maritim.bmkg.go.id/public_api/static/wilayah_perairan.json', match: /static\/wilayah_perairan/ },
-  { id: 'maritim-perairan', short: 'perairan', name: 'Maritim: detail cuaca/gelombang perairan', urlHint: 'maritim.bmkg.go.id/public_api/perairan/{file}.json', match: /public_api\/perairan\// },
-  { id: 'maritim-pelabuhan-list', short: 'pl-list', name: 'Maritim: daftar pelabuhan (294)', urlHint: 'maritim.bmkg.go.id/public_api/pelabuhan_list', match: /pelabuhan_list/ },
-  { id: 'maritim-pelabuhan', short: 'pelabuhan', name: 'Maritim: detail pelabuhan + pasut', urlHint: 'maritim.bmkg.go.id/public_api/pelabuhan/{file}.json', match: /public_api\/pelabuhan\// },
+  { id: 'maritim-regions', short: 'wil-perairan', name: 'Maritim: daftar/pencarian 379 wilayah perairan', urlHint: 'dataweb.bmkg.go.id/maritim/fisp/multi-api/wipro_id-en.json', match: /\/api\/marine\/regions/ },
+  { id: 'maritim-region', short: 'perairan', name: 'Maritim: prakiraan per jam satu wilayah', urlHint: '…/multi-api/perairan/{code}.json', match: /\/api\/marine\/region/ },
+  { id: 'maritim-ports', short: 'pl-list', name: 'Maritim: daftar 680 pelabuhan', urlHint: '…/multi-api/port_id-en.json', match: /\/api\/marine\/ports/ },
+  { id: 'maritim-port', short: 'pelabuhan', name: 'Maritim: pelabuhan + pasut per jam', urlHint: '…/multi-api/pelabuhan/{code}.json', match: /\/api\/marine\/port/ },
+  { id: 'maritim-geo', short: 'geo-maritim', name: 'Maritim: 379 polygon + 676 titik pelabuhan', urlHint: '…/multi-api/wilpro_wport_en-id.json', match: /\/api\/marine\/geo/ },
+  { id: 'maritim-warnings', short: 'peringatan', name: 'Maritim: gelombang tinggi + banjir rob', urlHint: '…/multi-api/wave-warning.json + banjirrob_combine.json', match: /\/api\/marine\/warnings/ },
   { id: 'dwt', short: 'dwt', name: 'DWT: cuaca kecamatan/stasiun (jalan+kereta)', urlHint: 'dwt.bmkg.go.id/event/source/dwt/apiDF_*', match: /dwt\/apiDF_/ },
   { id: 'blog-wp', short: 'berita', name: 'Berita WordPress BMKG (WP REST)', urlHint: 'cuaca.bmkg.go.id/blog/wp-json/wp/v2/…', match: /\/blog\/wp-json|\/api\/news/ },
   { id: 'overpass', short: 'overpass', name: 'Overpass API: POI OpenStreetMap', urlHint: 'overpass-api.de/api/interpreter', match: /overpass-api\.de/ },
@@ -126,7 +127,7 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     kind: 'mock', apis: [], parts: [{ type: 'mock', label: 'Kartu statis: landmark + nama kota (auto-geser & fetch sengaja dimatikan, 16 Sep)' }],
   },
   transport: {
-    kind: 'mixed', apis: ['dwt', 'maritim-nearest', 'maritim-perairan'],
+    kind: 'mixed', apis: ['dwt', 'maritim-regions', 'maritim-region'],
     parts: [
       { type: 'live', label: 'Jalan Raya: DWT kecamatan terdekat' },
       { type: 'live', label: 'Kereta: DWT stasiun terdekat (178 stasiun)' },
@@ -135,7 +136,7 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     ],
   },
   'weather-activity': {
-    kind: 'mixed', apis: ['df-forecast', 'maritim-nearest', 'maritim-perairan', 'aviation-metar', 'aviation-taf'],
+    kind: 'mixed', apis: ['df-forecast', 'maritim-regions', 'maritim-region', 'aviation-metar', 'aviation-taf'],
     parts: [
       { type: 'live', label: 'Aktivitas umum: forecast live' },
       { type: 'live', label: 'Aktivitas penerbangan: METAR + SPECI bandara terdekat, prakiraan dari TAF' },
@@ -145,15 +146,15 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     ],
   },
   'marine-map': {
-    kind: 'mixed', apis: ['maritim-overview', 'maritim-wilayah', 'maritim-perairan', 'dwt'],
+    kind: 'mixed', apis: ['maritim-geo', 'maritim-warnings', 'maritim-region', 'dwt'],
     parts: [
-      { type: 'live', label: 'Gelombang: 232 wilayah resmi (warna/legend live), klik → detail live' },
-      { type: 'mock', label: 'Layer angin/cuaca: SNAPSHOT statis (sectors.json)' },
-      { type: 'mock', label: 'Mode Pelabuhan: snapshot ports.json (294) — hanya pelabuhan TERDEKAT yang live' },
+      { type: 'live', label: 'Gelombang: 379 polygon resmi (warna = wilayah berperingatan), klik → detail live' },
+      { type: 'mock', label: 'Layer angin/cuaca: SNAPSHOT statis (sectors.json) — API maritim tidak punya angin per wilayah' },
+      { type: 'mock', label: 'Mode Pelabuhan: snapshot ports.json (13) — hanya pelabuhan TERDEKAT yang live (680 di API)' },
     ],
   },
   'port-tide': {
-    kind: 'live', apis: ['maritim-pelabuhan-list', 'maritim-pelabuhan'],
+    kind: 'live', apis: ['maritim-ports', 'maritim-port'],
     note: 'Pasut null di sebagian pelabuhan → blok disembunyikan. Kolom arus di-skip (satuan ambigu).',
   },
   'around-activity': {
@@ -167,7 +168,7 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     note: 'Forecast per titik rute live; fallback mock saat API gagal.',
   },
   'maritime-advisor': {
-    kind: 'mixed', apis: ['maritim-nearest', 'maritim-perairan'],
+    kind: 'mixed', apis: ['maritim-regions', 'maritim-region'],
     parts: [{ type: 'mock', label: 'Sisa konten drawer (jenis aktivitas, tabel): statis maritimeAdvisorData.ts' }],
     note: 'Parameter gelombang resmi di-inject ke drawer.',
   },

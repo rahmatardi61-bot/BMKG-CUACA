@@ -241,6 +241,94 @@ export interface ApiAviationSigmet {
   source: string;
 }
 
+// ── Maritim (dataweb.bmkg.go.id/maritim/fisp) ────────────────────────────────
+export interface ApiMarineEntry {
+  code: string;
+  name: string;
+  nameEn: string;
+  region: string;
+  kind: 'perairan' | 'pelabuhan';
+  /** hanya pada daftar pelabuhan: dari geojson Point (4 pelabuhan tidak punya) */
+  lat?: number | null;
+  lon?: number | null;
+}
+
+export interface ApiMarineSlot {
+  /** ISO UTC, mis. 2026-11-29T00:00:00Z */
+  time: string;
+  weather: string;
+  temp: number | null;
+  humidity: number | null;
+  windFrom: string;
+  windSpeed: number | null;
+  windGust: number | null;
+  waveCat: string;
+  waveHeight: number | null;
+  currentTo: string;
+  currentSpeed: number | null;
+  /** hanya pelabuhan — pasut per jam, meter */
+  tides?: number | null;
+  /** hanya pelabuhan — jarak pandang, KILOMETER (bukan meter) */
+  visibilityKm?: number | null;
+}
+
+export interface ApiMarineDoc {
+  code: string;
+  name: string;
+  nameEn: string;
+  kind: 'perairan' | 'pelabuhan';
+  issued: string;
+  validFrom: string;
+  validTo: string;
+  forecaster: string | null;
+  letterNumber: string | null;
+  station: { name: string; address: string; phone: string; email: string } | null;
+  units: Record<string, string>;
+  /** 24 titik per jam (hari ini) */
+  hourly: ApiMarineSlot[];
+  /** 17 titik per 3 jam (hari ke-4 hanya 00:00) */
+  threeHourly: ApiMarineSlot[];
+}
+
+export interface ApiMarineRegions {
+  count?: number;
+  regions?: ApiMarineEntry[];
+  region?: { code: string; name: string; exact: boolean } | null;
+}
+
+export interface ApiMarinePorts {
+  count?: number;
+  ports?: ApiMarineEntry[];
+  port?: ApiMarineDoc;
+  distanceKm?: number;
+}
+
+export interface ApiMarineWarnings {
+  wave: {
+    title: string;
+    subtitle: string;
+    regions: Array<{
+      region: string;
+      synoptic: string;
+      validFrom: string | null;
+      validUntil: string | null;
+      timeZone: string;
+      warnings: Array<{ tier: string; areas: Array<{ code: string; name: string }> }>;
+    }>;
+  };
+  rob: {
+    title: string;
+    condition: string;
+    recommendation: string;
+    validity: { start: string; end: string } | null;
+    provinces: Array<{ code: string; name: string }>;
+    days: Array<{
+      date: string;
+      areas: Array<{ districtCode: string; district: string; regency: string; province: string }>;
+    }>;
+  };
+}
+
 export interface ApiError {
   error: string;
   code: 'UNAUTHORIZED' | 'BAD_REQUEST' | 'UPSTREAM_ERROR' | 'NOT_FOUND';

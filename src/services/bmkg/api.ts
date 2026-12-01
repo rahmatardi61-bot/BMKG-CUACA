@@ -3,7 +3,7 @@
 // - /api/public/* + /api/v1/public/* WAJIB proxy: 401 tanpa x-public-token, dan token
 //   hanya bisa diekstrak server-side dari HTML upstream (diblok CORS di browser)
 // - /blog/wp-json/* + /alerts (RSS www.bmkg.go.id) WAJIB proxy: tanpa CORS
-// - /api/presentwx/*, /api/v1/sunset, /api/v1/tcwc/*, maritim.bmkg.go.id, api.bmkg.go.id
+// - /api/presentwx/*, /api/v1/sunset, /api/v1/tcwc/*, api.bmkg.go.id
 //   → direct (ACAO *), sudah diverifikasi
 
 // Mode akses via env VITE_BMKG_PROXY (build-time):
@@ -156,7 +156,7 @@ import type {
   ApiCurrent,
   ApiCyclones,
   ApiForecast,
-  ApiMarineNearest,
+  ApiMarineNearest, ApiMarineRegions, ApiMarinePorts, ApiMarineDoc, ApiMarineWarnings,
   ApiNews,
   ApiNowcast,
   ApiRegionHighlights,
@@ -200,7 +200,25 @@ export const api = {
   cyclones: () => apiGet<ApiCyclones>('/api/weather/cyclones'),
   amendment: (lat: number, lon: number) => apiGet<ApiAmendment>('/api/weather/amendment', { lat, lon }),
   sunTimes: (lat: number, lon: number) => apiGet<ApiSunTimes>('/api/weather/sun-times', { lat, lon }),
-  marineNearest: (lat: number, lon: number) => apiGet<ApiMarineNearest>('/api/marine/nearest', { lat, lon }),
+  marineNearest: (lat: number, lon: number) => apiGet<ApiMarineNearest>('/api/marine-weather/nearest', { lat, lon }),
+
+  // ── Maritim (dataweb.bmkg.go.id/maritim/fisp) ──────────────────────────
+  /** Daftar 379 wilayah perairan, atau `q` untuk mencari. Tanpa argumen: semua. */
+  marineRegions: (p: { q?: string } = {}) => apiGet<ApiMarineRegions>('/api/marine/regions', p),
+  /** Wilayah perairan untuk satu titik (memuat titik itu, atau terdekat). */
+  marineRegionAt: (lat: number, lon: number) => apiGet<ApiMarineRegions>('/api/marine/regions', { lat, lon }),
+  /** Prakiraan per jam satu wilayah perairan. */
+  marineRegion: (code: string) => apiGet<{ region: ApiMarineDoc }>('/api/marine/region', { code }),
+  /** Daftar 680 pelabuhan, atau `q` untuk mencari. */
+  marinePorts: (p: { q?: string } = {}) => apiGet<ApiMarinePorts>('/api/marine/ports', p),
+  /** Pelabuhan terdekat + dok penuh (pasut & jarak pandang). */
+  marinePortNearby: (lat: number, lon: number) => apiGet<ApiMarinePorts>('/api/marine/ports', { lat, lon }),
+  /** Satu pelabuhan (pasut hanya ada di sini). */
+  marinePort: (code: string) => apiGet<{ port: ApiMarineDoc }>('/api/marine/port', { code }),
+  /** Peringatan gelombang tinggi + banjir rob. */
+  marineWarnings: () => apiGet<ApiMarineWarnings>('/api/marine/warnings'),
+  /** GeoJSON 379 polygon perairan + 676 Point pelabuhan (satu koleksi). */
+  marineGeo: () => apiGet<{ type: string; features: Array<{ type: string; geometry: { type: string; coordinates: unknown }; properties: Record<string, unknown> }> }>('/api/marine/geo'),
   news: () => apiGet<ApiNews>('/api/news'),
   regionHighlights: () => apiGet<ApiRegionHighlights>('/api/regions/highlights'),
   /** METAR terakhir: pilih stasiun lewat `icao`, atau `lat`/`lon` (bandara terdekat). */

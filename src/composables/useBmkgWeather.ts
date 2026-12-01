@@ -14,18 +14,22 @@ import {
 } from '../services/bmkg/adapters';
 import {
   getNearestPelabuhan,
-  type PelabuhanSlot,
+  currentSlot,
+  type MarineSlot,
 } from '../services/bmkg/openData';
 import type { HourlyForecast, NewsArticle, WarningAlert, WeatherData } from '../types/weather';
 import type { AdditionalWeatherInfo } from '../data/weatherHelpers';
 
 /** pelabuhan terdekat + slot prakiraan resmi (termasuk pasut) */
+/** pelabuhan terdekat, bentuk gateway (dok maritim per jam) */
 export interface PortInfo {
   portId: string;
   name: string;
   lat: number;
   lon: number;
-  slot: PelabuhanSlot | null;
+  slot: MarineSlot | null;
+  /** 24 titik per jam hari ini → dipakai kartu pasut (tertinggi/terendah) */
+  hours: MarineSlot[];
 }
 
 // koordinat kota bawaan (dipakai kalau tidak ada GPS) — sama dengan citiesList mockData
@@ -100,11 +104,13 @@ export function useBmkgWeather() {
       const doc = await getNearestPelabuhan(lat, lon);
       if (!doc?.name) { livePort.value = null; return; }
       livePort.value = {
-        portId: String(doc.port_id ?? ''),
+        portId: doc.code,
         name: doc.name,
-        lat: Number(doc.latitude ?? lat),
-        lon: Number(doc.longitude ?? lon),
-        slot: doc.data?.[0] ?? null,
+        // koordinat tidak ada di dok pelabuhan → pakai titik acuan
+        lat,
+        lon,
+        slot: currentSlot(doc),
+        hours: doc.hourly ?? [],
       };
     } catch {
       livePort.value = null;

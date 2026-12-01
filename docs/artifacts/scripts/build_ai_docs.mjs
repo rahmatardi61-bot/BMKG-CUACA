@@ -64,7 +64,9 @@ const SOURCE = {
   'aviation-advisor':'BMKG Web Aviation', 'activity-aviation':'BMKG Web Aviation + BMKG',
 };
 
-// status sama dengan sheet "Audit Card + Screenshot" (11 live / 10 mixed / 4 mock).
+// status sama dengan sheet "Audit Card + Screenshot" (12 live / 9 mixed / 4 mock).
+// 1 Des 2026: activity-aviation ⚠️ → ✅ (METAR/SPECI live), aviation-advisor 🔌 → ⚠️
+// (METAR/TAF/SIGMET live; PIREP + SOP/kontak statis).
 // Katalog runtime hanya tahu live|mock, jadi peta ini yang dipakai dokumen.
 // 1 Des 2026: aviation-advisor pindah mock → mixed (METAR/TAF/SIGMET live dari
 // web-aviation.bmkg.go.id; sektor PIREP + SOP/kontak tetap statis).

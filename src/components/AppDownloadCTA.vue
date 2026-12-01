@@ -19,7 +19,7 @@ import logoSvg from '../assets/logo.svg';
       src="/app-download-bg.webp"
       alt=""
       aria-hidden="true"
-      class="cta-photo absolute bottom-0 right-0 max-w-[150px] w-auto h-auto object-contain object-bottom pointer-events-none select-none"
+      class="cta-photo absolute bottom-0 right-0 max-w-[200px] w-auto h-auto object-contain object-bottom pointer-events-none select-none"
       draggable="false"
     />
 

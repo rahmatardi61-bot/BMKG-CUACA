@@ -196,9 +196,9 @@ watch(anchor, () => {
 </script>
 
 <template>
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-8 flex-grow" v-api-marker:maritim-page>
+  <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-8 flex-grow min-w-0" v-api-marker:maritim-page>
     <!-- Judul + sumber -->
-    <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <div class="flex flex-wrap items-end justify-between gap-3 mb-4 pr-0 sm:pr-[110px]">
       <div>
         <h1 class="text-lg font-black tracking-tight text-slate-800 dark:text-white">Cuaca Maritim</h1>
         <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -229,7 +229,7 @@ watch(anchor, () => {
     </div>
 
     <!-- Pemilih wilayah (379 baris, filter di klien) -->
-    <div v-if="showList" class="mb-4 rounded-[4px] border border-slate-200/60 dark:border-brand-navy-800 p-3">
+    <div v-if="showList" class="mb-4 rounded-[4px] border border-slate-200/60 dark:border-brand-navy-800 p-3 min-w-0">
       <input
         v-model="q"
         type="text"
@@ -250,7 +250,7 @@ watch(anchor, () => {
     </div>
 
     <!-- Pemilih pelabuhan (680 baris) -->
-    <div v-if="showPorts" class="mb-4 rounded-[4px] border border-slate-200/60 dark:border-brand-navy-800 p-3">
+    <div v-if="showPorts" class="mb-4 rounded-[4px] border border-slate-200/60 dark:border-brand-navy-800 p-3 min-w-0">
       <input
         v-model="portQ"
         type="text"
@@ -332,7 +332,7 @@ watch(anchor, () => {
       <!-- Strip per jam: 24 titik hari ini, geser horizontal -->
       <div class="rounded-[4px] border border-slate-200/60 dark:border-brand-navy-800 bg-white dark:bg-brand-navy-950/60 p-3 mb-4">
         <p class="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-2">Prakiraan per jam (UTC+7)</p>
-        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 w-full min-w-0">
           <div
             v-for="slot in strip"
             :key="slot.time"
@@ -401,7 +401,7 @@ watch(anchor, () => {
         <!-- Deret pasut 8 jam pertama (meter) -->
         <div v-if="portAgg.series.some((s) => s.tide != null)" class="mt-3">
           <p class="text-[9.5px] font-black uppercase tracking-wider text-slate-500 mb-1">Pasut per jam (m)</p>
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar w-full min-w-0">
             <div
               v-for="s in portAgg.series"
               :key="s.time"

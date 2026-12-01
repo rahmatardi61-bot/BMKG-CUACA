@@ -148,7 +148,7 @@ const isMock = ref(false);
 // Alasan MOCK berbeda per widget — jangan menyalahkan "layanan mati" untuk data
 // yang memang tidak pernah ada (ISPU, status transportasi, medan sintetis).
 const MOCK_NOTE: Record<string, string> = {
-  'nearby-places': 'Data contoh (MOCK) — daftar tempat masih kurasi statis',
+  'nearby-places': 'Data contoh (MOCK) — daftar tempat masih kurasi mock',
   transport: 'Data contoh (MOCK) — status transportasi tidak tersedia resmi',
   news: 'Data contoh (MOCK) — berita BMKG sedang tidak dapat dimuat',
 };
@@ -519,7 +519,7 @@ window.addEventListener('message', (ev: MessageEvent) => {
         <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300">{{ city }}</span>
         <span class="ml-auto text-[9px] font-bold tracking-wider text-slate-500">BMKG</span>
       </div>
-      <!-- Badge MOCK: widget yang bisa jatuh ke data statis wajib jujur soal sumbernya -->
+      <!-- Badge MOCK: widget yang bisa jatuh ke data mock wajib jujur soal sumbernya -->
       <div
         v-if="isMock"
         class="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 border-b border-amber-500/25 text-amber-600 dark:text-amber-400"

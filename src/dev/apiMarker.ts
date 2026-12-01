@@ -13,7 +13,7 @@
 // Border:
 //  - merah    = nilai kartu dari API live
 //  - amber    = campuran (ada child/nilai yang pakai API, ada yang mock/statis)
-//  - abu-abu  = MOCK (data statis/estimasi, tanpa API live)
+//  - abu-abu  = MOCK (data mock/estimasi, tanpa API live)
 // ═══════════════════════════════════════════════════════════════════════════
 import type { Directive } from 'vue';
 
@@ -62,7 +62,7 @@ const API_DEFS: (ApiDef & { match: RegExp })[] = [
   { id: 'aviation-metar', short: 'METAR', name: 'Web Aviation: METAR + SPECI terakhir per bandara', urlHint: 'web-aviation.bmkg.go.id/api/v1/metar-speci/{icao}', match: /\/api\/aviation\/metar/ },
   { id: 'aviation-taf', short: 'TAF', name: 'Web Aviation: prakiraan terminal (TAF) per periode', urlHint: 'web-aviation.bmkg.go.id/api/v1/taf/{icao}', match: /\/api\/aviation\/taf/ },
   { id: 'aviation-sigmet', short: 'SIGMET', name: 'Web Aviation: SIGMET aktif (CNL & kedaluwarsa disaring)', urlHint: 'web-aviation.bmkg.go.id/api/v1/sigmet', match: /\/api\/aviation\/sigmet/ },
-  { id: 'local-json', short: 'lokal', name: 'File statis lokal (snapshot/aset)', urlHint: '/data/*.json', match: /^\/(data|sectors|ports)\.json/ },
+  { id: 'local-json', short: 'lokal', name: 'File mock lokal (snapshot/aset)', urlHint: '/data/*.json', match: /^\/(data|sectors|ports)\.json/ },
 ];
 
 function matchApiId(url: string): string {
@@ -121,10 +121,10 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
   earthquake: { kind: 'live', apis: ['tews'], note: 'autogempa + gempadirasakan, 2 endpoint TEWS.' },
   satellite: {
     kind: 'live', apis: ['satellite-modelrun', 'satelit'],
-    note: 'Peta Leaflet interaktif + tile Himawari (satellite.bmkg.go.id/api22, CORS *, 18 frame @10 mnt; modelrun terekam fetch, tile dimuat Leaflet via <img> → tak tampak di patch). Fallback statis: inderaja PNG.',
+    note: 'Peta Leaflet interaktif + tile Himawari (satellite.bmkg.go.id/api22, CORS *, 18 frame @10 mnt; modelrun terekam fetch, tile dimuat Leaflet via <img> → tak tampak di patch). Fallback mock: inderaja PNG.',
   },
   'major-cities': {
-    kind: 'mock', apis: [], parts: [{ type: 'mock', label: 'Kartu statis: landmark + nama kota (auto-geser & fetch sengaja dimatikan, 16 Sep)' }],
+    kind: 'mock', apis: [], parts: [{ type: 'mock', label: 'Kartu mock: landmark + nama kota (auto-geser & fetch sengaja dimatikan, 16 Sep)' }],
   },
   transport: {
     kind: 'mixed', apis: ['dwt', 'maritim-regions', 'maritim-region'],
@@ -143,7 +143,7 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
       { type: 'live', label: 'Pesisir & Laut: gelombang, cuaca, suhu, kelembapan, arus — dok PERAIRAN wilayah titik ini' },
       { type: 'live', label: 'Pelayaran: gelombang, angin+gust, arus — dok PERAIRAN + pelabuhan terdekat' },
       { type: 'est', label: 'ISPU/AQI: ESTIMASI sintetis (tidak ada sumber resmi)' },
-      { type: 'mock', label: 'Indeks kenyamanan: label statis' },
+      { type: 'mock', label: 'Indeks kenyamanan: label mock' },
     ],
   },
   'marine-map': {
@@ -152,7 +152,7 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
       { type: 'live', label: 'Batas 379 polygon resmi dari geojson (Point pelabuhan difilter — dulu 676 pin menutupi peta)' },
       { type: 'live', label: 'Warna & label HANYA wilayah yang masuk wave-warning (dataweb tidak punya bulk kategori)' },
       { type: 'live', label: 'Klik polygon → dok prakiraan per jam wilayah itu (1 request per klik)' },
-      { type: 'mock', label: 'Layer angin/cuaca: SNAPSHOT statis (sectors.json) — API maritim tidak punya angin per wilayah' },
+      { type: 'mock', label: 'Layer angin/cuaca: SNAPSHOT mock (sectors.json) — API maritim tidak punya angin per wilayah' },
       { type: 'mock', label: 'Mode Pelabuhan: snapshot ports.json (13) — hanya pelabuhan TERDEKAT yang live (680 di API)' },
     ],
   },
@@ -167,12 +167,12 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
   },
   'around-activity': {
     kind: 'mixed', apis: ['df-forecast', 'overpass'],
-    parts: [{ type: 'mock', label: 'Daftar POI: kurasi statis (cityLandmarks)' }],
+    parts: [{ type: 'mock', label: 'Daftar POI: kurasi mock (cityLandmarks)' }],
     note: 'Nilai cuaca per titik POI live (1 request df/coord per POI).',
   },
   'land-based': {
     kind: 'mixed', apis: ['df-forecast', 'dwt', 'overpass', 'nominatim', 'osrm'],
-    parts: [{ type: 'mock', label: 'Pilihan lokasi awal: daftar statis' }],
+    parts: [{ type: 'mock', label: 'Pilihan lokasi awal: daftar mock' }],
     note: 'Forecast per titik rute live; fallback mock saat API gagal.',
   },
   'maritime-advisor': {
@@ -182,7 +182,7 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
       { type: 'live', label: 'Drawer Pelayaran: gelombang, angin+gust, arus, jarak pandang, rentang pasut (dok PELABUHAN terdekat)' },
       { type: 'live', label: 'Drawer Pesisir: gelombang pesisir, cuaca, suhu, kelembapan, arus (dok PERAIRAN wilayah titik ini)' },
       { type: 'live', label: 'Status cuaca: kalimat disusun dari nilai dok, bukan narasi tetap' },
-      { type: 'mock', label: 'Drawer Migas/Wisata/Umum (dibuka lewat parameter embed): parameter & advisori masih statis' },
+      { type: 'mock', label: 'Drawer Migas/Wisata/Umum (dibuka lewat parameter embed): parameter & advisori masih mock' },
       { type: 'mock', label: 'SOP checklist & kontak darurat: panduan, bukan data cuaca (nomor belum diverifikasi)' },
     ],
     note: 'Tanpa tab: satu drawer = satu sektor. "Pesisir & Laut" → drawer Pesisir, "Aktivitas Pelayaran" → drawer Pelayaran. Jarak pandang & pasut hanya ada di dok pelabuhan; rentang pasut = max/min tides hari ini (bukan tabel pasut resmi).',

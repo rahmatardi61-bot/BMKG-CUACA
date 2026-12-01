@@ -142,7 +142,7 @@ type Widget = {
   mockFallback?: string;
 };
 
-/** Widget yang seluruh konten datanya mock/statis, berbeda dari data campuran. */
+/** Widget yang seluruh konten datanya mock, berbeda dari data campuran. */
 // Klasifikasi status konten preview. Disamakan dengan sheet 'Audit Card +
 // Screenshot' di docs/bmkg-api-mapping.xlsx (sumber kebenaran).
 // 1 Des 2026: activity-aviation MOCK → LIVE (METAR+SPECI), aviation-advisor
@@ -155,14 +155,14 @@ const DATA_NOTES: Record<string, string[]> = {
   search: ['Nama wilayah dan hasil pencarian diminta ke `GET /api/widget-search`.', 'Nama, kode wilayah, dan koordinat berasal dari hasil yang dikembalikan endpoint; teks label yang terlihat dirapikan oleh antarmuka.', 'Layanan ini hasil penelusuran endpoint publik yang dapat diakses, bukan API pencarian yang diberikan melalui dokumentasi resmi BMKG.'],
   alerts: ['Data peringatan dicari dari `GET /api/weather/nowcast` (feed RSS BMKG) dan `GET /api/weather/alerts`.', 'Judul, uraian, wilayah, dan tingkat peringatan berasal dari `title`, `description`, `region`, dan `severity` pada hasil yang telah dinormalisasi.', 'Untuk RSS, tingkat peringatan diperkirakan aplikasi dari kata-kata pada judul; itu bukan field tingkat bahaya yang disediakan feed.', 'Jika tidak ada peringatan yang cocok, widget menyatakan tidak ada data peringatan aktif—bukan membuat peringatan contoh.'],
   current: ['Suhu, kondisi cuaca, kelembapan, angin, dan jarak pandang berasal dari `GET /api/weather/current`, masing-masing dari `observation.temp`, `condition`, `humidity`, `windSpeed`, dan `visibility`.', 'Suhu terasa (`observation.derived.feelLike`) dan indeks UV (`observation.derived.uvIndex`) dihitung oleh gateway, bukan dikirim BMKG; keduanya perkiraan sederhana.', 'Suhu minimum/maksimum dihitung aplikasi dari prakiraan hari ini (`hours[].temp`). Ikon cuaca dipilih aplikasi dari teks `condition`.', 'Jika sumber gagal, kartu menampilkan bahwa data tidak tersedia; tidak ada angka cuaca pengganti.'],
-  'major-cities': ['Nama kota dan landmark berasal dari daftar statis aplikasi, bukan API cuaca.', 'Kartu ini tidak memuat prakiraan cuaca.'],
-  'current-detail': ['Suhu, kondisi, kelembapan, angin, dan jarak pandang berasal dari `GET /api/weather/current`, pada properti `observation.temp`, `condition`, `humidity`, `windSpeed`, dan `visibility`.', 'Arah angin memakai `observation.windDirection` dan `observation.windDirectionDeg`. Waktu matahari/bulan berasal dari `GET /api/weather/sun-times`; bila gagal, aplikasi memakai jalur statis lokal.', 'Gateway mengubah jarak pandang BMKG dari meter ke kilometer. Jika BMKG tidak mengirim nilainya, hasilnya kosong—bukan berarti jarak pandang nol.'],
+  'major-cities': ['Nama kota dan landmark berasal dari daftar mock aplikasi, bukan API cuaca.', 'Kartu ini tidak memuat prakiraan cuaca.'],
+  'current-detail': ['Suhu, kondisi, kelembapan, angin, dan jarak pandang berasal dari `GET /api/weather/current`, pada properti `observation.temp`, `condition`, `humidity`, `windSpeed`, dan `visibility`.', 'Arah angin memakai `observation.windDirection` dan `observation.windDirectionDeg`. Waktu matahari/bulan berasal dari `GET /api/weather/sun-times`; bila gagal, aplikasi memakai jalur mock lokal.', 'Gateway mengubah jarak pandang BMKG dari meter ke kilometer. Jika BMKG tidak mengirim nilainya, hasilnya kosong—bukan berarti jarak pandang nol.'],
   forecast: ['Prakiraan utama diambil dari `GET /api/weather/forecast`. Jika hasilnya kosong, aplikasi mencoba `GET /api/weather/forecast-official` menggunakan kode wilayah desa.', 'Setiap jam menampilkan `hours[].date`, `time`, `temp`, `condition`, `precipitation`, `humidity`, dan `windSpeed` dari respons gateway.', 'Ikon cuaca dipilih aplikasi dari teks `condition`. Nilai `precipitation` gateway adalah intensitas hujan yang diturunkan dari curah hujan, bukan peluang hujan.', 'Jika kedua sumber gagal atau tidak punya prakiraan, widget menampilkan pesan tidak tersedia; angka tidak diganti data contoh.'],
   satellite: ['Waktu pengamatan dan citra diambil dari `satellite.bmkg.go.id`.', 'Peta dasar berasal dari ArcGIS, bukan BMKG.', 'Jika citra gagal dimuat, peta tidak menampilkan citra; tidak diganti data cuaca buatan.'],
   marine: ['Batas 379 wilayah perairan berasal dari `dataweb.bmkg.go.id/maritim/fisp` (basis resmi sejak 1 Des 2026; basis lama `maritim.bmkg.go.id/public_api` sudah 302 ke /apidoc).', 'Kategori gelombang tidak tersedia sebagai satu bulk seperti basis lama: hanya wilayah yang masuk `wave-warning` yang diwarnai & diberi label; sisanya abu netral — bukan berarti tenang.', 'Klik satu polygon → prakiraan per jam wilayah itu (`tides`, gelombang, angin, arus). Layer angin/cuaca dan pin pelabuhan pada peta masih snapshot lokal (`sectors.json`/`ports.json`).'],
   earthquake: ['Daftar gempa terbaru dan gempa dirasakan diminta langsung dari `https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json` dan `gempadirasakan.json`.', 'Angka magnitudo, kedalaman, waktu, lokasi, dan koordinat dibaca dari properti seperti `Magnitude`, `Kedalaman`, `Jam`, `Wilayah`, dan `Coordinates` pada respons BMKG.', 'Jarak dari kota pilihan dihitung aplikasi menggunakan koordinat gempa dan koordinat kota; jarak bukan field jarak dari BMKG.', 'Jika permintaan gagal, kode memiliki fallback data lokal. Karena itu hasil fallback tidak boleh dianggap data gempa terbaru.'],
   'earthquake-params': ['Data diambil dari `https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json`, sumber yang sama dengan widget Gempa Bumi Terkini.', 'Kekuatan, kedalaman, waktu, episentrum, potensi tsunami, dan daftar MMI dibaca dari properti respons BMKG (`Magnitude`, `Kedalaman`, `Tanggal`, `Jam`, `Wilayah`, `Potensi`, `Dirasakan`).', 'Jarak dihitung aplikasi dari koordinat gempa dan koordinat kota; bukan field jarak dari BMKG.', 'Jika respons gagal, kartu menyatakan data belum tersedia; tidak memakai gempa contoh.'],
-  'nearby-places': ['Daftar tempat berasal dari kurasi statis aplikasi (`GolfCourse`/taman kota), bukan API POI BMKG.', 'Saat satu tempat dipilih, peta Leaflet memakai ubin OpenStreetMap dan koordinat tempat contoh.', 'Tidak ada prakiraan cuaca per titik pada jalur ini; nilai cuaca yang muncul mengikuti data kota bila tersedia.'],
+  'nearby-places': ['Daftar tempat berasal dari kurasi mock aplikasi (`GolfCourse`/taman kota), bukan API POI BMKG.', 'Saat satu tempat dipilih, peta Leaflet memakai ubin OpenStreetMap dan koordinat tempat contoh.', 'Tidak ada prakiraan cuaca per titik pada jalur ini; nilai cuaca yang muncul mengikuti data kota bila tersedia.'],
   'activity-comfort': ['Suhu dan kelembapan masukan berasal dari `GET /api/weather/current`, yaitu `observation.temp` dan `observation.humidity`.', 'Kategori kenyamanan, warna, dan saran dihitung aplikasi melalui aturan lokal (`getComfortIndex`); bukan angka indeks yang dikirim BMKG.', 'Suhu terasa yang mungkin ditampilkan memakai `observation.derived.feelLike`, hasil perhitungan gateway dan bukan pengukuran BMKG.'],
   'activity-air': ['Nilai kualitas udara/ISPU pada ringkasan dihitung aplikasi dari cuaca kota; bukan hasil sensor.', 'Tidak ada endpoint kualitas udara yang digunakan untuk kartu ini. Angka AQI dan polutan adalah estimasi/contoh, bukan pengukuran resmi.'],
   'activity-land': ['Masukan cuaca seperti suhu, kondisi, dan angin berasal dari `GET /api/weather/current` (`observation.temp`, `condition`, `windSpeed`).', 'Narasi aktivitas dan kategori kenyamanan dibuat aplikasi dari data cuaca tersebut; bukan advisori resmi BMKG.', 'Sebagian hasil turunan dapat memakai indeks UV perkiraan dari `observation.derived.uvIndex`, bukan pengukuran UV.'],
@@ -173,13 +173,13 @@ const DATA_NOTES: Record<string, string[]> = {
     'Kalimat ringkasan disusun aplikasi dari METAR itu — bukan kiriman BMKG.',
     'Bila tidak ada bandara dalam 100 km, widget memakai cuaca kota dan menyebutkannya.',
   ],
-  transport: ['Label `Aman`, `Waspada`, `Awas`, judul, dan narasi diambil dari data statis `transportStatusesMap` di `src/data/mockData.ts`.', 'Widget juga memuat cuaca kota melalui `GET /api/weather/current`, tetapi nilai cuaca itu tidak dipakai untuk mengubah status transportasi yang terlihat.', 'Artinya, status pada kartu ini bukan hasil API kondisi jalan, kereta, penerbangan, atau pelayaran, dan bukan laporan operator. Untuk penerbangan, data resmi ada di widget terpisah: `activity-aviation` (METAR) dan `aviation-advisor` (METAR/TAF/SIGMET).'],
+  transport: ['Label `Aman`, `Waspada`, `Awas`, judul, dan narasi diambil dari data mock `transportStatusesMap` di `src/data/mockData.ts`.', 'Widget juga memuat cuaca kota melalui `GET /api/weather/current`, tetapi nilai cuaca itu tidak dipakai untuk mengubah status transportasi yang terlihat.', 'Artinya, status pada kartu ini bukan hasil API kondisi jalan, kereta, penerbangan, atau pelayaran, dan bukan laporan operator. Untuk penerbangan, data resmi ada di widget terpisah: `activity-aviation` (METAR) dan `aviation-advisor` (METAR/TAF/SIGMET).'],
   'port-tide': ['Pelabuhan terdekat dan pasut dimuat dari `dataweb.bmkg.go.id/maritim/fisp` — dok yang sama dengan halaman /maritim (`GET /api/marine/ports?lat&lon`).', 'Pasut tersedia per jam (`tides`, meter). Pasang tertinggi & surut terendah di kartu = `max`/`min` 24 titik hari ini — API maritim BMKG tidak menyediakan tabel pasut terpisah.', 'Jarak pandang memakai `visibility` yang satuannya KILOMETER (basis lama meter). Jika data tidak tersedia, widget menampilkan pesan kosong; tidak menggantinya dengan angka buatan.'],
   wave: ['Wilayah & kategori gelombang berasal dari `dataweb.bmkg.go.id/maritim/fisp`. Zona yang tampil = wilayah yang SEDANG BERPeringatan gelombang tinggi (`multi-api/wave-warning.json`, 1 request).', 'Wilayah tanpa peringatan tidak digambar — jadi peta kosong berarti "tidak ada peringatan", bukan "tidak ada data".', 'Angka angin pada peta dihitung aplikasi dari kategori gelombang (`wave × 6`); API maritim tidak menyediakan angin per wilayah.'],
-  'maritime-shipping': ['Satu widget = satu konteks: sektor `shipping`, tidak ada pemilih sektor di dalam drawer.', 'Widget memuat sendiri dok API untuk kota/koordinat pemasang (bukan panduan statis). Dok PELABUHAN terdekat (`/api/marine/ports`): gelombang, angin+gust, arus, jarak pandang (km), rentang pasut (`max`/`min` `tides` hari ini).', 'Jarak pandang & pasut hanya ada di dok pelabuhan; kalau titik tidak punya pelabuhan terdekat, nilainya `—` bukan angka karangan.', 'Tingkat risiko & skor = turunan aplikasi dari kategori resmi `wave_cat`, bukan penilaian BMKG. SOP checklist & kontak mitigasi statis (nomor belum diverifikasi).'],
-  'maritime-coastal': ['Satu widget = satu konteks: sektor `fishery`, tidak ada pemilih sektor di dalam drawer.', 'Widget memuat sendiri dok API untuk kota/koordinat pemasang (bukan panduan statis). Dok PERAIRAN di titik pemasang (`/api/marine/region`): gelombang pesisir, cuaca, suhu, kelembapan, arus per jam.', 'Tingkat risiko & skor = turunan aplikasi dari kategori resmi `wave_cat`, bukan penilaian BMKG. SOP checklist & kontak mitigasi statis (nomor belum diverifikasi).'],
+  'maritime-shipping': ['Satu widget = satu konteks: sektor `shipping`, tidak ada pemilih sektor di dalam drawer.', 'Widget memuat sendiri dok API untuk kota/koordinat pemasang (bukan panduan mock). Dok PELABUHAN terdekat (`/api/marine/ports`): gelombang, angin+gust, arus, jarak pandang (km), rentang pasut (`max`/`min` `tides` hari ini).', 'Jarak pandang & pasut hanya ada di dok pelabuhan; kalau titik tidak punya pelabuhan terdekat, nilainya `—` bukan angka karangan.', 'Tingkat risiko & skor = turunan aplikasi dari kategori resmi `wave_cat`, bukan penilaian BMKG. SOP checklist & kontak mitigasi mock (nomor belum diverifikasi).'],
+  'maritime-coastal': ['Satu widget = satu konteks: sektor `fishery`, tidak ada pemilih sektor di dalam drawer.', 'Widget memuat sendiri dok API untuk kota/koordinat pemasang (bukan panduan mock). Dok PERAIRAN di titik pemasang (`/api/marine/region`): gelombang pesisir, cuaca, suhu, kelembapan, arus per jam.', 'Tingkat risiko & skor = turunan aplikasi dari kategori resmi `wave_cat`, bukan penilaian BMKG. SOP checklist & kontak mitigasi mock (nomor belum diverifikasi).'],
   'aviation-advisor': [
-    'Dua sektor: Komersial dan SIGMET. Tidak ada daftar kota statis — bandara dipilih dari koordinat kota, jadi kota yang ditambah di BE langsung terlayani.',
+    'Dua sektor: Komersial dan SIGMET. Tidak ada daftar kota mock — bandara dipilih dari koordinat kota, jadi kota yang ditambah di BE langsung terlayani.',
     'Komersial: METAR + TAF resmi BMKG (`web-aviation.bmkg.go.id`). SIGMET: bulletin yang berlaku, disaring per FIR bandara itu.',
     'Sektor PIREP sudah dihapus: BMKG tidak menerbitkan laporan pilot lewat API, jadi tidak ada yang bisa ditampilkan.',
     'SOP checklist & kontak darurat adalah panduan, bukan data cuaca (`src/data/aviationGuidance.ts`). Nomornya belum diverifikasi.',
@@ -216,7 +216,7 @@ const WIDGETS: Widget[] = [
     city: true,
     height: 700,
     live: false,
-    mockFallback: 'Daftar tempat masih kurasi statis; peta memakai Leaflet.'
+    mockFallback: 'Daftar tempat masih kurasi mock; peta memakai Leaflet.'
   },
   {
     id: 'alerts',
@@ -367,7 +367,7 @@ const WIDGETS: Widget[] = [
     city: true,
     height: 640,
     live: true,
-    mockFallback: 'SOP checklist & kontak mitigasi statis (panduan, nomor belum diverifikasi).'
+    mockFallback: 'SOP checklist & kontak mitigasi mock (panduan, nomor belum diverifikasi).'
   },
   {
     id: 'maritime-coastal',
@@ -376,7 +376,7 @@ const WIDGETS: Widget[] = [
     city: true,
     height: 640,
     live: true,
-    mockFallback: 'SOP checklist & kontak mitigasi statis (panduan, nomor belum diverifikasi).'
+    mockFallback: 'SOP checklist & kontak mitigasi mock (panduan, nomor belum diverifikasi).'
   },
   {
     id: 'aviation-advisor',
@@ -385,7 +385,7 @@ const WIDGETS: Widget[] = [
     city: true,
     height: 640,
     live: true,
-    mockFallback: 'Hanya SOP checklist & kontak darurat yang statis — itu panduan, bukan data cuaca. Selebihnya METAR/TAF/SIGMET live.'
+    mockFallback: 'Hanya SOP checklist & kontak darurat yang mock — itu panduan, bukan data cuaca. Selebihnya METAR/TAF/SIGMET live.'
   },
   {
     id: 'land-activity',
@@ -762,8 +762,8 @@ async function copy(text: string, key: string) {
             <div class="flex items-center gap-1.5 shrink-0">
               <span
                 :class="['text-[10px] font-bold px-1.5 py-0.5 rounded border',
-                  alwaysMock.some(x => x.id === w.id) ? 'bg-rose-500/10 text-rose-600 border-rose-500/30' : mixedData.some(x => x.id === w.id) ? 'bg-amber-500/10 text-amber-600 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30']"
-              >{{ alwaysMock.some(x => x.id === w.id) ? 'MOCK / STATIS' : mixedData.some(x => x.id === w.id) ? 'CAMPURAN / OLAHAN' : 'API / SUMBER LIVE' }}</span>
+                  alwaysMock.some(x => x.id === w.id) ? 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/30' : mixedData.some(x => x.id === w.id) ? 'bg-amber-500/10 text-amber-600 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30']"
+              >{{ alwaysMock.some(x => x.id === w.id) ? 'MOCK' : mixedData.some(x => x.id === w.id) ? 'CAMPURAN / OLAHAN' : 'API / SUMBER LIVE' }}</span>
               <button
                 @click="selectTab(w.id, 'code')"
                 :class="['text-[10px] font-bold px-2 py-1 rounded border', (detailTab[w.id] ?? 'code') === 'code' ? 'bg-brand-cyan/10 border-brand-cyan/40 text-brand-cyan' : 'border-slate-200 dark:border-slate-700 text-slate-500']"
@@ -821,7 +821,7 @@ async function copy(text: string, key: string) {
                 <template v-for="(part, j) in noteParts(note)" :key="j"><code v-if="part.startsWith('`')" class="font-mono text-[10.5px] rounded bg-slate-200/70 dark:bg-slate-800 px-1 py-0.5">{{ part.slice(1, -1) }}</code><template v-else>{{ part }}</template></template>
               </li>
             </ul>
-            <p class="text-[10px] text-slate-500 mt-2">Catatan ini menjelaskan nilai pada preview yang terlihat. “Dari API” berarti field respons digunakan aplikasi; nilai yang dihitung ulang, diperkirakan, atau diisi statis ditandai terpisah. Pemetaan ini hasil penelusuran dan pengujian kami atas sumber publik, bukan kontrak atau konfirmasi resmi BMKG.</p>
+            <p class="text-[10px] text-slate-500 mt-2">Catatan ini menjelaskan nilai pada preview yang terlihat. “Dari API” berarti field respons digunakan aplikasi; nilai yang dihitung ulang, diperkirakan, atau diisi mock ditandai terpisah. Pemetaan ini hasil penelusuran dan pengujian kami atas sumber publik, bukan kontrak atau konfirmasi resmi BMKG.</p>
           </div>
 
           <!-- Preview live — hanya di tab kode agar daftar tetap ringkas -->
@@ -860,7 +860,7 @@ async function copy(text: string, key: string) {
           <AlertTriangle class="w-3.5 h-3.5" /> Tentang data contoh (MOCK)
         </h3>
         <p class="text-[11.5px] text-slate-700 dark:text-slate-300 leading-relaxed">
-          Label daftar membedakan data statis/mock dari widget campuran (API, hasil olahan aplikasi, dan/atau bagian statis). Buka tab “Sumber data” pada tiap widget untuk melihat rincian. Kode dan preview tetap menjadi tampilan default.
+          Label daftar membedakan data mock/mock dari widget campuran (API, hasil olahan aplikasi, dan/atau bagian mock). Buka tab “Sumber data” pada tiap widget untuk melihat rincian. Kode dan preview tetap menjadi tampilan default.
         </p>
         <ul class="text-[11px] text-slate-600 dark:text-slate-400 space-y-1 leading-relaxed list-disc list-inside">
           <li><strong class="text-slate-800 dark:text-slate-200">Kualitas udara</strong> — AQI/polutan dihitung di aplikasi; bukan hasil pengukuran sensor/API ISPU.</li>
@@ -885,8 +885,8 @@ async function copy(text: string, key: string) {
             <p class="text-[10.5px] text-slate-500 mt-1 leading-tight">widget siap di-embed</p>
           </div>
           <div class="rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2">
-            <p class="text-lg font-black text-rose-500 leading-none">{{ alwaysMock.length }}</p>
-            <p class="text-[10.5px] text-slate-500 mt-1 leading-tight">widget selalu mock / statis</p>
+            <p class="text-lg font-black text-slate-500 leading-none">{{ alwaysMock.length }}</p>
+            <p class="text-[10.5px] text-slate-500 mt-1 leading-tight">widget selalu mock</p>
           </div>
           <div class="rounded-lg border border-orange-500/25 bg-orange-500/5 px-3 py-2">
             <p class="text-lg font-black text-orange-500 leading-none">{{ mixedData.length }}</p>

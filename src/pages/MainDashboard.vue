@@ -25,6 +25,7 @@ const WeatherActivity = defineAsyncComponent({
 // ── Lighter components — lazy loaded without skeleton (loads fast enough) ─────
 const TransportWeather = defineAsyncComponent(() => import('../components/TransportWeather.vue'));
 const AlertsPanel = defineAsyncComponent(() => import('../components/AlertsPanel.vue'));
+import type { MaritimLive } from '../services/bmkg/openData';
 const MaritimeAdvisorDrawer = defineAsyncComponent(() => import('../components/MaritimeAdvisorDrawer.vue'));
 const AviationAdvisorDrawer = defineAsyncComponent(() => import('../components/AviationAdvisorDrawer.vue'));
 const LandBasedActivities = defineAsyncComponent(() => import('../components/LandBasedActivities.vue'));
@@ -74,7 +75,7 @@ const props = defineProps<{
   userLat?: number | null;
   userLng?: number | null;
   additionalInfo?: AdditionalWeatherInfo;
-  maritimLive?: { waveDesc: string; waveCat: string; warningDesc: string; wilpel: string } | null;
+  maritimLive?: MaritimLive | null;
   port?: PortInfo | null;
   portLoading?: boolean;
 }>();

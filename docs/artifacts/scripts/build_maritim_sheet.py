@@ -114,6 +114,7 @@ TURUNAN = [
     ('Wilayah untuk satu titik', 'Titik-dalam-poligon (379 polygon). Bila tidak ada yang memuat titik → centroid terdekat, exact=false. Ini pengganti nearest-location yang kode lamanya tidak bisa dijembatani.'),
     ('Warna peta', 'Hanya wilayah yang masuk wave-warning diberi warna & label. Abu netral = TIDAK ADA PERINGATAN, bukan "tenang".'),
     ('Cache', 'Gateway: daftar & geojson 6 jam (statis); dok prakiraan TIDAK di-cache. Browser: 10 menit per kode (dulu 30).'),
+    ('Isi drawer advisor', 'Kartu "Pesisir & Laut" → tab Pesisir memakai dok PERAIRAN (gelombang, cuaca, suhu, kelembapan, arus). Kartu "Aktivitas Pelayaran" → tab Pelayaran memakai dok PELABUHAN (gelombang, angin+gust, arus, jarak pandang, rentang pasut). Jarak pandang & pasut tidak ada di dok perairan.'),
 ]
 
 wb = openpyxl.load_workbook(XLSX)

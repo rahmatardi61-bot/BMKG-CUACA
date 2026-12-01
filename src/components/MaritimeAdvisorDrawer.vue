@@ -13,14 +13,15 @@ import {
   Palmtree, 
   Users 
 } from 'lucide-vue-next';
-import { getSectorsDataForCity, type SectorAdvisor } from '../data/maritimeAdvisorData';
+import { getSectorsDataForCity, type SectorAdvisor, type AdvisorParameter, type AdvisorAdvisory } from '../data/maritimeAdvisorData';
 import { WAVE_CAT_MID } from '../services/bmkg/openData';
+import type { MaritimLive } from '../services/bmkg/openData';
 
 const props = defineProps<{
   isOpen: boolean;
   initialSectorId?: 'shipping' | 'fishery' | 'oilgas' | 'tourism' | 'public';
   selectedCity: string;
-  maritimLive?: { waveDesc: string; waveCat: string; warningDesc: string; wilpel: string } | null;
+  maritimLive?: MaritimLive | null;
   /** true = dirender di dalam halaman (widget embed), bukan overlay penuh */
   inline?: boolean;
 }>();
@@ -29,29 +30,107 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
-// Replicate sectors locally to allow checklist mutation (toggling SOP checklist)
-// Patch data maritim LIVE (public_api perairan) ke sector shipping/fishery:
-// parameter 'Tinggi Gelombang' + narasi risiko mengikuti wave_cat/warning resmi.
+// ── Parameter & advisori dari respons API maritim (bukan angka karangan) ──
+// shipping = alur pelayaran (gelombang, angin+gust, arus, jarak pandang, pasut)
+// fishery  = pesisir & laut (gelombang pecah, cuaca, suhu, kelembapan, arus)
+
+/** "Sangat Tinggi" juga cocok dengan "tinggi" → ambil kunci terpanjang. */
+const waveMid = (cat: string | undefined): number => {
+  const c = (cat || '').toLowerCase();
+  const hit = Object.entries(WAVE_CAT_MID).sort((a, b) => b[0].length - a[0].length).find(([k]) => c.includes(k));
+  return hit?.[1] ?? 0.3;
+};
+
+const waveStatus = (mid: number): AdvisorParameter['status'] =>
+  mid >= 5 ? 'bahaya' : mid >= 3 ? 'siaga' : mid >= 1.2 ? 'waspada' : 'aman';
+
+const num = (v: number | null | undefined, unit: string, digits = 1): string =>
+  v == null ? '—' : `${v.toFixed(digits)} ${unit}`;
+
+const wibHour = (iso: string): string => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—'
+    : d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
+};
+
+function liveParams(sectorId: SectorAdvisor['id'], live: MaritimLive): { params: AdvisorParameter[]; advisories: AdvisorAdvisory[]; riskLevel: SectorAdvisor['riskLevel']; riskScore: number } | null {
+  const r = live.region;
+  const p = live.port;
+  // pesisir → dok PERAIRAN (laut sekitar); pelayaran → dok PELABUHAN (alur masuk).
+  const slot = sectorId === 'shipping' ? (p?.slot ?? r) : r;
+  if (!slot) return null;
+
+  const mid = waveMid(slot.waveCat);
+  const st = waveStatus(mid);
+  const wave = `${num(slot.waveHeight, 'm')} (${slot.waveCat || 'tanpa kategori'})`;
+  const wind = `${num(slot.windSpeed, 'kt', 0)} dari ${slot.windFrom || '—'}`
+    + (slot.windGust != null ? ` · gust ${slot.windGust} kt` : '');
+  const current = `${num(slot.currentSpeed, 'kt', 2)} ke ${slot.currentTo || '—'}`;
+  const vis = p?.slot.visibilityKm;
+  const tide = p?.tideMin != null && p?.tideMax != null
+    ? `${num(p.tideMin, 'm', 2)} … ${num(p.tideMax, 'm', 2)}` : null;
+  const clock = wibHour(slot.time);
+  const riskLevel: SectorAdvisor['riskLevel'] =
+    st === 'bahaya' ? 'Bahaya' : st === 'siaga' ? 'Tinggi' : st === 'waspada' ? 'Sedang' : 'Rendah';
+  const riskScore = { aman: 20, waspada: 50, siaga: 75, bahaya: 95 }[st];
+
+  if (sectorId === 'shipping') {
+    return {
+      riskLevel, riskScore,
+      params: [
+        { label: 'Tinggi Gelombang', value: wave, status: st },
+        { label: 'Angin', value: wind, status: (slot.windGust ?? 0) >= 25 ? 'waspada' : 'aman' },
+        { label: 'Arus Permukaan', value: current, status: (slot.currentSpeed ?? 0) >= 2 ? 'waspada' : 'aman' },
+        { label: 'Jarak Pandang', value: num(vis, 'km'), status: vis != null && vis < 5 ? 'waspada' : 'aman' },
+        { label: 'Rentang Pasut', value: tide ?? '—', status: 'aman' },
+      ],
+      advisories: [
+        st !== 'aman'
+          ? { status: 'warning', text: `Gelombang ${wave} dengan angin ${wind} di ${live.wilpel}. Pertimbangkan menunda keberangkatan kapal kecil & periksa draft di alur masuk.` }
+          : { status: 'safe', text: `Gelombang ${wave} dan angin ${wind} di ${live.wilpel} — alur pelayaran terpantau kondusif.` },
+        p
+          ? { status: 'info', text: `Pelabuhan terdekat ${p.name} (${p.code}): jarak pandang ${num(vis, 'km')}${tide ? `, rentang pasut ${tide}` : ''}.` }
+          : { status: 'info', text: 'Tidak ada dok pelabuhan untuk titik ini — jarak pandang & pasut tidak tersedia.' },
+        { status: 'info', text: `Prakiraan jam ${clock} WIB, arus ${current}.` },
+      ],
+    };
+  }
+
+  if (sectorId === 'fishery') {
+    const badWeather = /hujan|petir|kabur/i.test(slot.weather || '');
+    return {
+      riskLevel, riskScore,
+      params: [
+        { label: 'Gelombang Pesisir', value: wave, status: st },
+        { label: 'Cuaca', value: slot.weather || '—', status: badWeather ? 'waspada' : 'aman' },
+        { label: 'Suhu Udara', value: num(slot.temp, '°C', 0), status: (slot.temp ?? 0) >= 33 ? 'waspada' : 'aman' },
+        { label: 'Kelembapan', value: slot.humidity == null ? '—' : `${slot.humidity} %`, status: (slot.humidity ?? 0) >= 90 ? 'waspada' : 'aman' },
+        { label: 'Arus Permukaan', value: current, status: (slot.currentSpeed ?? 0) >= 2 ? 'waspada' : 'aman' },
+      ],
+      advisories: [
+        st !== 'aman'
+          ? { status: 'warning', text: `Gelombang pesisir ${wave} di ${live.wilpel}. Tunda aktivitas pantai, perahu nelayan kecil, dan wisata air sampai kondisi membaik.` }
+          : { status: 'safe', text: `Gelombang pesisir ${wave} di ${live.wilpel} — aman untuk perahu nelayan kecil dan aktivitas pantai.` },
+        { status: badWeather ? 'warning' : 'info', text: `Cuaca ${slot.weather || 'terpantau'}, suhu ${num(slot.temp, '°C', 0)}, kelembapan ${slot.humidity ?? '—'}% (prakiraan jam ${clock} WIB).` },
+      ],
+    };
+  }
+
+  return null;
+}
+
 function applyLiveMaritim(sectors: SectorAdvisor[]): void {
   const live = props.maritimLive;
-  if (!live?.waveDesc) return;
-  const cat = (live.waveCat || '').toLowerCase();
-  const mid = Object.entries(WAVE_CAT_MID).find(([k]) => cat.includes(k))?.[1] ?? 1;
-  const paramStatus = live.warningDesc !== 'NIL' && live.warningDesc ? 'bahaya'
-    : mid >= 3 ? 'siaga' : mid >= 1.2 ? 'waspada' : 'aman';
-  const risk = live.warningDesc && live.warningDesc !== 'NIL' ? 'Bahaya'
-    : mid >= 3 ? 'Tinggi' : mid >= 1.2 ? 'Sedang' : 'Rendah';
+  if (!live) return;
   for (const s of sectors) {
-    if (s.id !== 'shipping' && s.id !== 'fishery') continue;
-    const p = s.parameters.find(x => /gelombang/i.test(x.label));
-    if (p) { p.value = live.waveDesc; p.status = paramStatus as never; }
-    s.riskLevel = risk as never;
-    if (s.advisories.length) {
-      s.advisories[0] = { status: risk === 'Rendah' ? 'info' : risk === 'Bahaya' ? 'danger' : 'warning',
-        text: live.warningDesc && live.warningDesc !== 'NIL'
-          ? `${live.warningDesc} — wilayah ${live.wilpel || s.name}.`
-          : `Kategori gelombang ${live.waveCat} (${live.waveDesc}) di ${live.wilpel || s.name} per rilis terakhir BMKG.` };
-    }
+    // Hanya dua sektor yang punya padanan kartu; sisanya (migas/wisata/umum)
+    // tetap panduan statis.
+    const next = liveParams(s.id, live);
+    if (!next) continue;
+    s.parameters = next.params;
+    s.advisories = next.advisories;
+    s.riskLevel = next.riskLevel;
+    s.riskScore = next.riskScore;
   }
 }
 
@@ -76,6 +155,18 @@ watch(
     }
   },
   { immediate: true }
+);
+
+// Data live bisa datang SETELAH drawer dibuka (App.vue memuat async): terapkan
+// ulang tanpa mengembalikan tab ke initialSectorId pilihan pengguna.
+watch(
+  () => props.maritimLive,
+  (live) => {
+    if (!props.isOpen || !live || !localSectors.value.length) return;
+    applyLiveMaritim(localSectors.value);
+    const currentId = activeAdvisorSector.value?.id;
+    activeAdvisorSector.value = localSectors.value.find((s) => s.id === currentId) ?? localSectors.value[0];
+  }
 );
 
 onUnmounted(() => {
@@ -121,7 +212,7 @@ const getPulseClass = (status: string) => {
 const getSectorLabel = (id: string) => {
   switch (id) {
     case 'shipping': return 'Pelayaran';
-    case 'fishery': return 'Perikanan';
+    case 'fishery': return 'Pesisir';
     case 'oilgas': return 'Migas';
     case 'tourism': return 'Wisata';
     case 'public': return 'Umum';

@@ -136,11 +136,12 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     ],
   },
   'weather-activity': {
-    kind: 'mixed', apis: ['df-forecast', 'maritim-regions', 'maritim-region', 'aviation-metar', 'aviation-taf'],
+    kind: 'mixed', apis: ['df-forecast', 'maritim-regions', 'maritim-region', 'maritim-ports', 'aviation-metar', 'aviation-taf'],
     parts: [
       { type: 'live', label: 'Aktivitas umum: forecast live' },
       { type: 'live', label: 'Aktivitas penerbangan: METAR + SPECI bandara terdekat, prakiraan dari TAF' },
-      { type: 'live', label: 'Aktivitas pelayaran: gelombang perairan resmi' },
+      { type: 'live', label: 'Pesisir & Laut: gelombang, cuaca, suhu, kelembapan, arus — dok PERAIRAN wilayah titik ini' },
+      { type: 'live', label: 'Pelayaran: gelombang, angin+gust, arus — dok PERAIRAN + pelabuhan terdekat' },
       { type: 'est', label: 'ISPU/AQI: ESTIMASI sintetis (tidak ada sumber resmi)' },
       { type: 'mock', label: 'Indeks kenyamanan: label statis' },
     ],
@@ -175,9 +176,16 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     note: 'Forecast per titik rute live; fallback mock saat API gagal.',
   },
   'maritime-advisor': {
-    kind: 'mixed', apis: ['maritim-regions', 'maritim-region'],
-    parts: [{ type: 'mock', label: 'Sisa konten drawer (jenis aktivitas, tabel): statis maritimeAdvisorData.ts' }],
-    note: 'Parameter gelombang resmi di-inject ke drawer.',
+    kind: 'mixed', apis: ['maritim-regions', 'maritim-region', 'maritim-ports'],
+    parts: [
+      { type: 'live', label: 'Tingkat risiko + skor: turunan kita dari kategori resmi wave_cat' },
+      { type: 'live', label: 'Tab Pelayaran: gelombang, angin+gust, arus, jarak pandang, rentang pasut (dok PELABUHAN terdekat)' },
+      { type: 'live', label: 'Tab Pesisir: gelombang pesisir, cuaca, suhu, kelembapan, arus (dok PERAIRAN wilayah titik ini)' },
+      { type: 'live', label: 'Status cuaca: kalimat disusun dari nilai dok, bukan narasi tetap' },
+      { type: 'mock', label: 'Tab Migas/Wisata/Umum: parameter & advisori masih statis maritimeAdvisorData.ts' },
+      { type: 'mock', label: 'SOP checklist & kontak darurat: panduan, bukan data cuaca (nomor belum diverifikasi)' },
+    ],
+    note: 'Dua kartu membuka tab berbeda: "Pesisir & Laut" → Pesisir, "Aktivitas Pelayaran" → Pelayaran. Jarak pandang & pasut hanya ada di dok pelabuhan; rentang pasut = max/min tides hari ini (bukan tabel pasut resmi).',
   },
   'aviation-advisor': {
     kind: 'mixed', apis: ['aviation-metar', 'aviation-taf', 'aviation-sigmet'],

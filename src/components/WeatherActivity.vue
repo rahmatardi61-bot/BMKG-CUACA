@@ -18,6 +18,7 @@ import {
   Ship,
   Anchor
 } from 'lucide-vue-next';
+import type { MaritimLive } from '../services/bmkg/openData';
 
 const props = defineProps<{
   weatherData: WeatherData;
@@ -26,7 +27,7 @@ const props = defineProps<{
     windAngle: number;
     windDir: string;
   };
-  maritimLive?: { waveDesc: string; waveCat: string; warningDesc: string; wilpel: string } | null;
+  maritimLive?: MaritimLive | null;
   selectedCity: string;
   slideDirection: string;
   currentCityLandmarkSvg: string;
@@ -84,6 +85,20 @@ onMounted(async () => {
   } catch (e) {
     aviationError.value = e instanceof Error ? e.message : 'gagal';
   }
+});
+
+/** Kartu "Pesisir & Laut": gelombang pecah, cuaca, suhu, arus dari dok perairan. */
+const coastalDesc = computed(() => {
+  const live = props.maritimLive;
+  const r = live?.region;
+  if (!r) return props.currentAnalysis.sea.desc;
+  const bad = /hujan|petir|kabur/i.test(r.weather || '');
+  const calm = /tenang|rendah/i.test(r.waveCat || '') && !bad;
+  const arus = r.currentSpeed != null ? `, arus ${r.currentSpeed} knot ke ${r.currentTo}` : '';
+  return `Gelombang pesisir ${r.waveHeight ?? '—'} m (${r.waveCat || 'tanpa kategori'}) di ${live.wilpel}, `
+    + `${r.weather || 'cuaca terpantau'} ${r.temp ?? '—'}°C${arus}. `
+    + (calm ? 'Aman untuk perahu nelayan kecil & aktivitas pantai.'
+            : 'Perlu kewaspadaan untuk perahu kecil & wisata air.');
 });
 
 const shippingDesc = computed(() => {
@@ -476,7 +491,7 @@ const airQualitySummary = computed(() => {
         <!-- Card 2: Pesisir & Laut -->
         <div
       v-if="!section || section === 'coastal'" 
-          @click="emit('open-maritime-advisor', 'shipping')"
+          @click="emit('open-maritime-advisor', 'fishery')"
           class="gpu-card group relative bg-white/75 dark:bg-brand-navy-900/65 backdrop-blur-md border border-slate-200/50 dark:border-brand-navy-700/30 rounded-[4px] p-5 shadow-sm hover:shadow-md hover:border-cyan-500/40 dark:hover:border-cyan-400/40 transition-[shadow,border-color,transform] duration-300 flex flex-col gap-4 text-left cursor-pointer overflow-hidden active:scale-[0.98] active:duration-75 active:border-cyan-500/50 dark:active:border-cyan-400/50"
         >
           <!-- Colored Ambient Glow Overlay -->
@@ -549,7 +564,7 @@ const airQualitySummary = computed(() => {
           </div>
           
           <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 font-normal flex-grow z-10">
-            {{ currentAnalysis.sea.desc }}
+            {{ coastalDesc }}
           </p>
 
           <!-- Card Footer Stats Row -->
@@ -564,7 +579,7 @@ const airQualitySummary = computed(() => {
                 <span>{{ additionalInfo.windDir }}</span>
               </div>
             </div>
-            <span @click.stop="emit('open-maritime-advisor', 'shipping')" class="inline-flex items-center gap-0.5 text-[10px] uppercase tracking-wider text-cyan-600 dark:text-brand-cyan hover:text-cyan-750 dark:hover:text-cyan-300 hover:underline transition-colors font-black cursor-pointer">
+            <span @click.stop="emit('open-maritime-advisor', 'fishery')" class="inline-flex items-center gap-0.5 text-[10px] uppercase tracking-wider text-cyan-600 dark:text-brand-cyan hover:text-cyan-750 dark:hover:text-cyan-300 hover:underline transition-colors font-black cursor-pointer">
               Selengkapnya
               <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="7" y1="17" x2="17" y2="7"></line>

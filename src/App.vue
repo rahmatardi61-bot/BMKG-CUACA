@@ -53,9 +53,10 @@ import { useBmkgWeather, CITY_COORDS } from './composables/useBmkgWeather';
 import { api } from './services/bmkg/api';
 import { initDwtWindStations } from './utils/gfsWindGrid';
 import {
-  dwtWeatherAt, dwtKeretaAt, getPerairanByCode, currentSlot, perairanAt,
+  dwtWeatherAt, dwtKeretaAt, getPerairanByCode, getNearestPelabuhan, currentSlot, perairanAt,
   kodeToStatus,
 } from './services/bmkg/openData';
+import type { MaritimLive } from './services/bmkg/openData';
 import type { TransportStatus } from './types/weather';
 const bmkgWeather = useBmkgWeather();
 const { liveWeather, liveHourly, liveAlerts, liveNews, liveAdditional, livePort, amandemenCount } = bmkgWeather;
@@ -114,7 +115,7 @@ const STATUS_CLASS: Record<string, string> = {
   Awas: 'bg-red-500/10 text-red-500 border border-red-500/20 dark:bg-red-500/20 dark:text-red-400 dark:border-red-500/30',
 };
 const liveTransport = ref<TransportStatus[] | null>(null);
-const maritimLive = ref<TransportStatus extends never ? never : { waveDesc: string; waveCat: string; warningDesc: string; wilpel: string } | null>(null);
+const maritimLive = ref<MaritimLive | null>(null);
 
 async function refreshTransportStatuses(): Promise<void> {
   try {
@@ -151,7 +152,21 @@ async function refreshTransportStatuses(): Promise<void> {
       // status: kategori resmi wave_cat (bukan ambang karangan baru)
       const st = /ekstrem|sangat tinggi|tinggi/i.test(cat) ? 'Awas'
         : /sedang/i.test(cat) ? 'Waspada' : 'Aman';
-      maritimLive.value = { waveDesc: wave, waveCat: cat, warningDesc: '', wilpel: wilayah.name };
+      // Pelabuhan terdekat: satu-satunya sumber jarak pandang & pasut (dipakai drawer).
+      const portDoc = await getNearestPelabuhan(c.lat, c.lon);
+      const portSlot = currentSlot(portDoc);
+      const tides = (portDoc?.hourly ?? [])
+        .map((x) => x.tides)
+        .filter((v): v is number => typeof v === 'number');
+      maritimLive.value = {
+        waveDesc: wave, waveCat: cat, warningDesc: '', wilpel: wilayah.name, code: wilayah.code,
+        region: slot,
+        port: portDoc && portSlot ? {
+          code: portDoc.code, name: portDoc.name, slot: portSlot,
+          tideMin: tides.length ? Math.min(...tides) : null,
+          tideMax: tides.length ? Math.max(...tides) : null,
+        } : null,
+      };
       upsertLive({ type: 'maritime', title: 'Maritim', status: st, statusClass: STATUS_CLASS[st],
         description: `${wave} (${cat || 'tanpa kategori'}) — ${slot.weather || 'cuaca perairan terpantau'}, angin ${slot.windSpeed ?? '-'} knot dari ${slot.windFrom || '-'}. Wilayah ${wilayah.name}. Aktivitas pelayaran lokal ${st === 'Aman' ? 'kondusif.' : 'ikuti arahan aparat.'}` });
     }));

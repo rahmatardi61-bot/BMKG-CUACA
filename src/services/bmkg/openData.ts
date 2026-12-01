@@ -170,6 +170,27 @@ export async function getNearestPelabuhan(lat: number, lon: number): Promise<Mar
   }
 }
 
+/**
+ * Data maritim satu titik untuk kartu transport + drawer advisor.
+ * `region` = dok perairan (cuaca, suhu, RH, angin, arus, gelombang);
+ * `port` = pelabuhan terdekat, satu-satunya sumber jarak pandang & pasut.
+ */
+export interface MaritimLive {
+  waveDesc: string;
+  waveCat: string;
+  warningDesc: string;
+  wilpel: string;
+  code: string;
+  region: MarineSlot;
+  port: {
+    code: string;
+    name: string;
+    slot: MarineSlot;
+    tideMin: number | null;
+    tideMax: number | null;
+  } | null;
+}
+
 // ── DWT (angin/cuaca per kecamatan & stasiun kereta) ────────────────────────
 
 /** satu stasiun DWT dari bentuk normal /api/geo/district-weather */

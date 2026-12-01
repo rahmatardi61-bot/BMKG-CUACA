@@ -149,3 +149,31 @@ geojson 831 KB → 0,4–0,8 s, content-encoding: gzip
 12 pelabuhan acak → semua 200; 16 perairan acak → semua 200
 kode tidak ada (ZZ.99, ZZ999, m.11 huruf kecil) → 404 XML
 ```
+
+## 10. Peta field → dua drawer advisor
+
+Dua kartu aktivitas membuka drawer yang sama (`MaritimeAdvisorDrawer.vue`) tetapi
+**tab berbeda** dan **sumber dok berbeda**:
+
+| | Pesisir & Laut | Aktivitas Pelayaran |
+|---|---|---|
+| Tab yang dibuka | `fishery` ("Pesisir") | `shipping` ("Pelayaran") |
+| Sumber dok | **perairan** (kode wilayah titik ini) | **pelabuhan terdekat** |
+| Parameter 1 | Gelombang Pesisir ← `wave_height` + `wave_cat` | Tinggi Gelombang ← `wave_height` + `wave_cat` |
+| Parameter 2 | Cuaca ← `weather` | Angin ← `wind_speed`/`wind_from`/`wind_gust` |
+| Parameter 3 | Suhu Udara ← `temp_avg` | Arus Permukaan ← `current_speed`/`current_to` |
+| Parameter 4 | Kelembapan ← `rh_avg` | Jarak Pandang ← `visibility` (km) |
+| Parameter 5 | Arus Permukaan ← `current_speed`/`current_to` | Rentang Pasut ← `min`/`max` `tides` hari ini |
+
+Catatan:
+
+- **Jarak pandang & pasut hanya ada di dok pelabuhan**, bukan dok perairan. Karena
+  itu tab Pelayaran memakai dok pelabuhan; kalau tidak ada pelabuhan terdekat,
+  nilainya `—` (bukan angka karangan).
+- **Tingkat risiko + skor** = turunan kita dari `wave_cat` (Tenang/Rendah → Rendah,
+  Sedang → Sedang, Tinggi → Tinggi, Sangat tinggi → Bahaya), bukan penilaian BMKG.
+- Tab **Migas / Wisata / Umum** masih memakai `src/data/maritimeAdvisorData.ts`
+  (statis) — tidak punya padanan field di API. SOP checklist & kontak darurat juga
+  statis: itu prosedur, bukan data cuaca.
+- `wave_cat` dicocokkan dengan kunci **terpanjang** dulu, karena `"Sangat Tinggi"`
+  juga mengandung `"tinggi"`.

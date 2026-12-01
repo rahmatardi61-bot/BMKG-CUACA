@@ -153,11 +153,12 @@ kode tidak ada (ZZ.99, ZZ999, m.11 huruf kecil) → 404 XML
 ## 10. Peta field → dua drawer advisor
 
 Dua kartu aktivitas membuka drawer yang sama (`MaritimeAdvisorDrawer.vue`) tetapi
-**tab berbeda** dan **sumber dok berbeda**:
+**sektor berbeda** dan **sumber dok berbeda**. Drawer tidak punya tab pemilih
+sektor — satu drawer = satu konteks, supaya terasa berdiri sendiri:
 
 | | Pesisir & Laut | Aktivitas Pelayaran |
 |---|---|---|
-| Tab yang dibuka | `fishery` ("Pesisir") | `shipping` ("Pelayaran") |
+| Sektor | `fishery` | `shipping` |
 | Sumber dok | **perairan** (kode wilayah titik ini) | **pelabuhan terdekat** |
 | Parameter 1 | Gelombang Pesisir ← `wave_height` + `wave_cat` | Tinggi Gelombang ← `wave_height` + `wave_cat` |
 | Parameter 2 | Cuaca ← `weather` | Angin ← `wind_speed`/`wind_from`/`wind_gust` |
@@ -172,7 +173,7 @@ Catatan:
   nilainya `—` (bukan angka karangan).
 - **Tingkat risiko + skor** = turunan kita dari `wave_cat` (Tenang/Rendah → Rendah,
   Sedang → Sedang, Tinggi → Tinggi, Sangat tinggi → Bahaya), bukan penilaian BMKG.
-- Tab **Migas / Wisata / Umum** masih memakai `src/data/maritimeAdvisorData.ts`
+- Sektor **Migas / Wisata / Umum** (hanya bisa dibuka lewat parameter `sector` di embed) masih memakai `src/data/maritimeAdvisorData.ts`
   (statis) — tidak punya padanan field di API. SOP checklist & kontak darurat juga
   statis: itu prosedur, bukan data cuaca.
 - `wave_cat` dicocokkan dengan kunci **terpanjang** dulu, karena `"Sangat Tinggi"`

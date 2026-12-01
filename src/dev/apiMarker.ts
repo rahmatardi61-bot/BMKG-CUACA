@@ -179,13 +179,13 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     kind: 'mixed', apis: ['maritim-regions', 'maritim-region', 'maritim-ports'],
     parts: [
       { type: 'live', label: 'Tingkat risiko + skor: turunan kita dari kategori resmi wave_cat' },
-      { type: 'live', label: 'Tab Pelayaran: gelombang, angin+gust, arus, jarak pandang, rentang pasut (dok PELABUHAN terdekat)' },
-      { type: 'live', label: 'Tab Pesisir: gelombang pesisir, cuaca, suhu, kelembapan, arus (dok PERAIRAN wilayah titik ini)' },
+      { type: 'live', label: 'Drawer Pelayaran: gelombang, angin+gust, arus, jarak pandang, rentang pasut (dok PELABUHAN terdekat)' },
+      { type: 'live', label: 'Drawer Pesisir: gelombang pesisir, cuaca, suhu, kelembapan, arus (dok PERAIRAN wilayah titik ini)' },
       { type: 'live', label: 'Status cuaca: kalimat disusun dari nilai dok, bukan narasi tetap' },
-      { type: 'mock', label: 'Tab Migas/Wisata/Umum: parameter & advisori masih statis maritimeAdvisorData.ts' },
+      { type: 'mock', label: 'Drawer Migas/Wisata/Umum (dibuka lewat parameter embed): parameter & advisori masih statis' },
       { type: 'mock', label: 'SOP checklist & kontak darurat: panduan, bukan data cuaca (nomor belum diverifikasi)' },
     ],
-    note: 'Dua kartu membuka tab berbeda: "Pesisir & Laut" → Pesisir, "Aktivitas Pelayaran" → Pelayaran. Jarak pandang & pasut hanya ada di dok pelabuhan; rentang pasut = max/min tides hari ini (bukan tabel pasut resmi).',
+    note: 'Tanpa tab: satu drawer = satu sektor. "Pesisir & Laut" → drawer Pesisir, "Aktivitas Pelayaran" → drawer Pelayaran. Jarak pandang & pasut hanya ada di dok pelabuhan; rentang pasut = max/min tides hari ini (bukan tabel pasut resmi).',
   },
   'aviation-advisor': {
     kind: 'mixed', apis: ['aviation-metar', 'aviation-taf', 'aviation-sigmet'],

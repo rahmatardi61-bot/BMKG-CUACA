@@ -212,7 +212,7 @@ const getPulseClass = (status: string) => {
 const getSectorLabel = (id: string) => {
   switch (id) {
     case 'shipping': return 'Pelayaran';
-    case 'fishery': return 'Pesisir';
+    case 'fishery': return 'Pesisir & Laut';
     case 'oilgas': return 'Migas';
     case 'tourism': return 'Wisata';
     case 'public': return 'Umum';
@@ -263,26 +263,11 @@ const getSectorLabel = (id: string) => {
                 <component :is="getSectorIcon(activeAdvisorSector.id)" class="w-5 h-5" :class="activeAdvisorSector.textColor" />
               </div>
               <div class="text-left flex-grow min-w-0">
-                <span class="text-[8.5px] font-black uppercase tracking-[0.18em] text-blue-500 dark:text-blue-400 block">{{ activeAdvisorSector.name }}</span>
+                <span class="text-[8.5px] font-black uppercase tracking-[0.18em] text-blue-500 dark:text-blue-400 block">{{ getSectorLabel(activeAdvisorSector.id) }}</span>
                 <h3 class="text-[13px] font-black text-slate-800 dark:text-white leading-snug mt-0.5 tracking-tight">
                   {{ activeAdvisorSector.title }}
                 </h3>
               </div>
-            </div>
-            
-            <!-- Tab Navigation / Sector Switcher -->
-            <div class="flex overflow-x-auto no-scrollbar gap-1.5 mt-4 pb-0.5">
-              <button 
-                v-for="sect in localSectors"
-                :key="sect.id"
-                @click="activeAdvisorSector = sect"
-                class="shrink-0 py-1.5 px-3 text-[9px] font-black uppercase tracking-wider rounded-full transition-all duration-200 cursor-pointer text-center whitespace-nowrap border"
-                :class="activeAdvisorSector?.id === sect.id
-                  ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-500/0 shadow-sm shadow-blue-500/30'
-                  : 'text-slate-500 dark:text-slate-400 border-slate-200/60 dark:border-brand-navy-800 hover:text-slate-700 dark:hover:text-white hover:border-slate-300 dark:hover:border-brand-navy-700 bg-transparent'"
-              >
-                {{ getSectorLabel(sect.id) }}
-              </button>
             </div>
           </div>
 

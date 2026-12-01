@@ -8,16 +8,16 @@ spesifikasi sebenarnya ada di YAML di atas.
 
 ## Status di repo ini
 
-Sudah tersambung sebagian (30 Nov 2026):
+Sudah tersambung seluruhnya (30 Nov – 1 Des 2026):
 
 | Bagian | Status |
 |---|---|
 | `lib/upstream.js` `aviationFetch()` | ada (host + Bearer dari `AVIATION_TOKEN`) |
-| `lib/aviation-stations.js` | ada — 22 stasiun + koordinat, `nearestStation()` |
-| `lib/metar.js` + `lib/metar.check.js` | ada — parser + 50 pemeriksaan dari METAR nyata |
-| `api/aviation/metar.js` | ada — `GET /api/aviation/metar?icao=…` atau `?lat=&lon=` |
-| TAF, SIGMET | **belum** (tahap 3–4 di `docs/aviation-plan.md`) |
-| Drawer penerbangan | masih statis — belum memakai endpoint di atas |
+| `lib/aviation-stations.js` | ada — 22 stasiun + koordinat, `nearestStation()`, batas 100 km |
+| `lib/metar.js` · `lib/taf.js` · `lib/sigmet.js` | ada — parser teks OPMET + penyaring SIGMET, semua ber-`*.check.js` |
+| `api/aviation/{metar,taf,sigmet,summary}.js` | ada — 4 endpoint gateway |
+| Drawer penerbangan | **live** — METAR+SPECI (parameter, kategori, skor), TAF (prakiraan), SIGMET; PIREP masih statis & berlabel |
+| Halaman `/penerbangan` | ada — 22 bandara (1 permintaan upstream) |
 
 ## Dasar
 

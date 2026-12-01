@@ -41,6 +41,10 @@ api/     satu file = satu endpoint (weather/ geo/ marine/ regions/ venues/)
 lib/     normalize.js (bentuk respons) · http.js (gerbang, error) · endpoint.js (pembungkus)
          upstream.js (host + header BMKG) · jwt.js · openapi.js · observability.js
          cities.js (satu daftar kota) · embedSource.js · fixtures/ + normalize.check.js
+         maritim: marine.js · marine-derive.js (9 endpoint dataweb.bmkg.go.id)
+         penerbangan: metar.js · taf.js · sigmet.js (parser teks OPMET) ·
+         aviation-derive.js (METAR → parameter/kategori/skor) · aviation-stations.js
+         (22 stasiun, batas 100 km) · *.check.js (uji tanpa jaringan)
 public/  embed.js · bmkg-embed.js (loader) · ai/ (manifest) · ai-docs.md
 server.mjs  produksi: sajikan dist/ + api/ di PORT (default 8080)
 ```
@@ -54,12 +58,7 @@ src/
 │   ├── MainDashboard.vue         # layout dashboard 3 kolom (tab Beranda)
 │   ├── WidgetsPage.vue           # /widgets — dokumen + kode sematkan + preview (login)
 │   ├── AviationPage.vue          # /penerbangan — 22 bandara: METAR, TAF, SIGMET (login)
-
-lib/                              # dipakai server (api/) DAN browser
-├── metar.js / taf.js / sigmet.js # parser teks OPMET BMKG & penyaring SIGMET
-├── aviation-derive.js            # METAR → kartu parameter, kategori, skor risiko
-├── aviation-stations.js          # 22 stasiun + koordinat, batas 100 km
-└── *.check.js                    # uji tanpa jaringan (metar, taf, sigmet, stations)
+│   ├── MaritimPage.vue           # /maritim — perairan, pelabuhan, pasut, peringatan (tab header)
 │   ├── ApiDocsPage.vue           # /api-docs — dokumentasi gateway (login)
 │   ├── ComparePage.vue           # /compare — desain lama vs baru (login)
 │   ├── LoginPage.vue / LoginView.vue

@@ -74,7 +74,7 @@ tanpa error di console. Kalau tampilan Angular tiba-tiba "polos", periksa
 
 | Endpoint | Isi |
 |---|---|
-| `GET /api/widget-catalog` | 13 widget (id, `needsCity`, `live`, catatan MOCK) + 10 kota |
+| `GET /api/widget-catalog` | 25 widget (id, `needsCity`, `live`, catatan MOCK) + 10 kota |
 | `GET /api/widget-search?q=…` | kota kita + kelurahan via OpenStreetMap |
 
 Pilihan lokasi diteruskan dengan satu pesan:

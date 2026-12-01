@@ -22,7 +22,7 @@ dipakai / belum dipakai / tersedia versi resminya.
 | `PROJECT.md` | Gambaran aplikasi: stack, cara jalan, struktur `src/`, status data per komponen | Pertama kali buka repo |
 | `maritim-api.md` | API maritim BMKG setelah pindah ke `dataweb.bmkg.go.id/maritim/fisp`: 9 endpoint, bentuk per jam, 4 klaim dokumentasi BMKG yang keliru, daftar 379 perairan & 680 pelabuhan, peringatan gelombang + banjir rob | Kerja di widget/peta/halaman maritim |
 | `maritim-plan.md` | Catatan implementasi maritim: apa yang diambil dari dataweb, keputusan bentuk gateway, halaman `/maritim`, dan yang sengaja tidak dibuat | Sebelum mengubah perilaku maritim |
-| `api-contract.md` | **Kontrak API gateway** (`/api/*`): aturan yang mengikat (auth wajib, tanpa data contoh, error `{error,code,reason}`, tanpa versi di URL), dua jebakan (`precipitation` = intensitas; `derived` = bukan BMKG), tabel 17 endpoint + bentuk `region`/`hours`, sumber upstream, status upstream mati, cara uji (`node lib/normalize.check.js`), riwayat perubahan | Sebelum menyentuh `api/` atau `lib/normalize.js` |
+| `api-contract.md` | **Kontrak API gateway** (`/api/*`): aturan yang mengikat (auth wajib, tanpa data contoh, error `{error,code,reason}`, tanpa versi di URL), dua jebakan (`precipitation` = intensitas; `derived` = bukan BMKG), tabel 25 endpoint + bentuk `region`/`hours`, sumber upstream, status upstream mati, cara uji (`node lib/normalize.check.js` + 4 check parser), riwayat perubahan | Sebelum menyentuh `api/` atau `lib/normalize.js` |
 | `widget-embed.md` | Widget embed: 25 widget, iframe + loader, `/widgets`, token (POC), status & batasan, syarat naik produksi | Kerja di `src/embed/` atau katalog widget |
 | `ai-consume.md` | Dokumen untuk **agen AI**: cara memasang widget, urutan layout, manifest `/ai/widgets.json` | Membangun dashboard dari widget kita |
 | `staging-deploy.md` | Deploy staging: image dari registry, `docker compose`, Loki, tanpa clone repo | Menyiapkan/memperbarui server |
@@ -58,29 +58,29 @@ dipakai / belum dipakai / tersedia versi resminya.
 
 ## Peta status singkat (detail: `api-comparison.md`, per-kartu: sheet `Audit Content Card`)
 
-> Diperbarui **25 Nov 2026** (setelah gateway `/api/*`). Bagian di bawah yang
-> menyebut "mock" harus dibaca ulang: dashboard & widget sudah lewat gateway.
+> Diperbarui **1 Des 2026** (setelah maritim pindah ke `dataweb` dan penerbangan live).
 
-- ✅ **Live sekarang, lewat gateway sendiri** (`/api/*`, 17 endpoint): `weather/current`,
-  `forecast`, `alerts`, `nowcast`, `weekly-temperature`, `cyclones`, `amendment`,
-  `forecast-official`, `sun-times`, `marine/nearest`, `geo/region`, `regions/highlights`,
+- ✅ **Live sekarang, lewat gateway sendiri** (`/api/*`, 25 endpoint): `weather/*` (9),
+  `marine/*` (6, dari `dataweb.bmkg.go.id`), `marine-weather/nearest`, `aviation/*` (4:
+  METAR/SPECI, TAF, SIGMET, ringkasan 22 bandara), `geo/region`, `regions/highlights`,
   `venues/nearby`, `news`. Dashboard **dan** 25 widget memakai endpoint ini — bukan jalur
   mentah BMKG lagi, supaya kontrak tidak bisa basi diam-diam.
 - 🟢 **Dari layanan BE** (bukan BMKG): `regions/highlights` (10 kota besar, backoffice) dan
-  `venues/nearby` (tempat sekitar, foto base internal) — keduanya lewat gateway, token
-  `client_credentials` diambil server.
+  `venues/nearby` (tempat sekitar) — keduanya lewat gateway, token `client_credentials`
+  diambil server. Data tempatnya **baru ada untuk area Yogyakarta**; kota lain menjawab
+  daftar kosong dan UI menampilkannya apa adanya.
 - 🟡 **Jalur cadangan resmi**: `weather/forecast-official` (`api.bmkg.go.id/publik/prakiraan-cuaca?adm4=`)
   dipakai bila `df/forecast/coord` kosong/gagal — bentuk item identik, adapter sama.
 - 🔴 **Masih mock/estimasi, dan sebabnya**: kualitas udara/ISPU (BMKG tidak punya sumbernya;
   badge UI sudah "ESTIMASI" — widget `air-quality` sudah **dihapus** dari katalog, kartunya
   tidak dirender di dashboard), `comfortIndex.tempText`, layer angin & mode pelabuhan peta
-  maritim (tanpa endpoint bulk), Aviation advisor, `mockData.ts` (fallback).
+  maritim (tanpa endpoint bulk), `mockData.ts` (fallback), dan sektor **PIREP** di drawer
+  penerbangan (METAR/SPECI/TAF/SIGMET sudah live; PIREP belum punya sumber).
 - ⏸️ **Tidak dipasang**: `WaveRadarMap` (duplikat peta maritim), `WeatherRadarMap`
   (blok komentari di dashboard), widget `radar` & `air-quality` (dihapus dari katalog
   `dae95a2`; penggantinya `earthquake-params` + `nearby-places` sehingga tetap 25).
 - ✅ **Maritim sudah pindah basis** (1 Des): `maritim.bmkg.go.id/public_api/*` → 302 ke `/apidoc`; penggantinya `dataweb.bmkg.go.id/maritim/fisp` (379 perairan, 680 pelabuhan, per jam). Lihat `maritim-api.md`.
-- ⚠️ **Upstream sedang mati** (diuji 25 Nov): `publik.bmkg.go.id/.../manifest_times.json` 404 (`geo/district-weather`)
-  (`marine/ports`, `marine/waves`), `publik.bmkg.go.id/.../manifest_times.json` 404
+- ⚠️ **Upstream sedang mati** (diuji 25 Nov): `publik.bmkg.go.id/.../manifest_times.json` 404
   (`geo/district-weather`), `blog/wp-json/wp/v2/posts` 502 (`news.posts` kosong + `warnings`).
 - 📦 **Unit deploy** = `bmkg-service-isdp` (image registry, `docker compose`), bukan Vercel.
   Salinan `api/`, `lib/`, widget, dan `docs/` ke repo itu **manual** — repo itu bisa

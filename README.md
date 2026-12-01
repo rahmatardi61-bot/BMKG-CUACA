@@ -31,7 +31,8 @@ akan menampilkan halaman login). Routing ditulis di `src/main.ts` — tanpa vue-
 | `/` | dashboard demo — semua kartu, sumber data live | **login** |
 | `/widgets` | dokumentasi widget + kode sematkan + preview | **login** |
 | `/penerbangan` | cuaca penerbangan: 22 bandara (METAR/TAF/SIGMET) — juga tab "Penerbangan" di menu header | **login** |
-| `/api-docs` | dokumentasi API gateway (21 endpoint) | **login** |
+| `/maritim` | cuaca maritim: 379 perairan, 680 pelabuhan, pasut, peringatan gelombang — juga tab "Maritim" di menu header | **login** |
+| `/api-docs` | dokumentasi API gateway (25 endpoint) | **login** |
 | `/v3/api-docs` | OpenAPI 3.0.3 (JSON) untuk Swagger/Postman/generator | publik |
 | `/ai/`, `/ai-docs.md` | manifest widget + dokumen untuk konsumen AI | publik |
 | `/embed.html` | halaman embed (`?widget=&city=&theme=&token=`) — **satu-satunya yang tanpa login** | publik (butuh token) |
@@ -63,9 +64,11 @@ Aturan yang mengikat (detail: `docs/api-contract.md`):
 
 ```
 api/          satu file per endpoint (defineEndpoint di lib/endpoint.js)
-  weather/ geo/ marine/ regions/ venues/  …  + index.js (katalog) + v3/api-docs.js
+  weather/ geo/ marine/ marine-weather/ aviation/ regions/ venues/  …  + index.js (katalog) + v3/api-docs.js
 lib/          normalize.js (bentuk respons) · http.js (gerbang & error) ·
-              upstream.js (header BMKG) · jwt.js · openapi.js · observability.js
+              upstream.js (header BMKG, marine, aviation) · jwt.js · openapi.js ·
+              observability.js · marine.js · metar.js · taf.js · sigmet.js ·
+              aviation-derive.js · aviation-stations.js
 src/          Vue: pages/ components/ embed/ services/bmkg/ (client gateway)
   embed/      EmbedApp.vue — 25 widget, dipilih lewat ?widget=
 public/       embed.js, bmkg-embed.js (loader), ai/ (manifest), ai-docs.md

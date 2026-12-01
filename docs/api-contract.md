@@ -294,7 +294,7 @@ dipindah ke `/api/*`. Uji membandingkan keduanya, jadi memindahkan sumber data
 tidak boleh mengubah satu angka pun yang dilihat pengguna.
 
 `lib/normalize.check.js` membandingkan `lib/normalize.js` dengan
-`src/services/bmkg/adapters.ts` yang selama ini dipakai 22 widget: `temp`,
+`src/services/bmkg/adapters.ts` yang dipakai dashboard & 25 widget: `temp`,
 `precipitation`, `condition`, `humidity`, `windSpeed`, `date`, `time`,
 `feelLike`, `uvIndex` harus identik. Ini penjaga utama saat `adapters.ts`
 diubah memakai `normalize*`.

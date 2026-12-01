@@ -192,6 +192,22 @@ export const CARD_MARKERS: Record<string, CardMarker> = {
     ],
     note: 'Kategori VFR/MVFR/IFR/LIFR = turunan kita (ambang ICAO/FAA), bukan kategori resmi BMKG.',
   },
+  'maritim-page': {
+    kind: 'live', apis: ['maritim-regions', 'maritim-region', 'maritim-ports', 'maritim-port', 'maritim-warnings'],
+    parts: [
+      { type: 'live', label: 'Wilayah perairan: titik-dalam-poligon dari geojson (379 polygon), bukan pencocokan nama' },
+      { type: 'live', label: 'Prakiraan per JAM: 24 titik hari ini + 17 titik per 3 jam' },
+      { type: 'live', label: 'Pelabuhan terdekat + pasut per jam (`tides` meter)' },
+      { type: 'live', label: 'Peringatan gelombang tinggi & banjir rob per kecamatan' },
+      { type: 'live', label: 'Pemilih 379 perairan & 680 pelabuhan — filter di klien (API tanpa pencarian)' },
+    ],
+    note: 'Status warna (aman/waspada/siaga/bahaya) = turunan kita dari kategori resmi wave_cat, bukan keputusan BMKG. Tanpa peta: batas wilayah ada di kartu dashboard.',
+  },
+  'marine-weather': {
+    kind: 'live', apis: ['maritim-nearest'],
+    parts: [{ type: 'live', label: 'Wilayah laut terdekat — SATU-SATUNYA maritim yang masih di cuaca.bmkg.go.id (kode lama F.09)' }],
+    note: 'Kode wilayah basis lama tidak bisa dipetakan ke kode dataweb lewat nama: 2 dari 4 kota gagal.',
+  },
   'location-search': {
     kind: 'mock', apis: [],
     parts: [{ type: 'mock', label: 'POI statis (poiSearchData.ts)' }],

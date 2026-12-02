@@ -45,6 +45,8 @@ type Sector = {
   icao: string;
   category: 'VFR' | 'MVFR' | 'IFR' | 'LIFR';
   categoryLabel?: string;
+  /** false = kerangka saja; angkanya belum ada (API gagal / belum datang). */
+  hasData: boolean;
   riskScore: number;
   riskLevel: 'Rendah' | 'Sedang' | 'Tinggi' | 'Bahaya';
   riskColor: string;
@@ -88,6 +90,7 @@ function buildSectors(icao: string, stationName: string): Sector[] {
     ...SECTOR_STYLE[id],
     title: stationName ? `${stationName} (${icao})` : icao,
     category: 'VFR',
+    hasData: false,
     riskScore: 0,
     riskLevel: 'Rendah',
     description: '',
@@ -181,6 +184,7 @@ function sigmetToSector(res: import('../types/api').ApiAviationSigmet, myFir: st
 
   return {
     // Sektor ini tidak punya "kategori penerbangan"; yang dipakai tingkat bahaya.
+    hasData: true,
     categoryLabel: n === 0 ? 'Tidak ada SIGMET' : `${n} SIGMET aktif`,
     category: (bahaya ? 'IFR' : n ? 'MVFR' : 'VFR') as 'VFR' | 'MVFR' | 'IFR' | 'LIFR',
     riskScore: bahaya ? 85 : n ? 55 : 10,
@@ -269,7 +273,7 @@ async function loadLive(icao: string) {
     const derived = deriveAviation(res.metar as never);
     if (derived) {
       for (const sect of localSectors.value) {
-        if (LIVE_SECTORS.has(sect.id)) Object.assign(sect, derived);
+        if (LIVE_SECTORS.has(sect.id)) Object.assign(sect, derived, { hasData: true });
       }
     }
 
@@ -480,18 +484,6 @@ const getPulseClass = (status: string) => {
               </div>
             </div>
 
-            <div
-              v-else-if="activeAdvisorSector?.id !== 'sigmet' && (live.state === 'empty' || live.state === 'error')"
-              class="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-semibold text-amber-700 dark:text-amber-300 leading-normal"
-            >
-              <span class="font-black uppercase tracking-wider text-[9px]">Tanpa data live</span>
-              <div class="mt-0.5 opacity-90">{{ live.reason }} Tidak ada angka pengganti: kartu dibiarkan kosong daripada menampilkan nilai contoh.</div>
-              <button
-                class="mt-1.5 text-[9px] font-black uppercase tracking-wider underline underline-offset-2 cursor-pointer"
-                @click="loadLive(activeAdvisorSector?.icao ?? '')"
-              >Coba lagi</button>
-            </div>
-
             <!-- ── Sumber data: SIGMET aktif (per FIR, bukan per kota) ── -->
             <div
               v-if="activeAdvisorSector?.id === 'sigmet' && sigmet.state === 'loading'"
@@ -517,14 +509,6 @@ const getPulseClass = (status: string) => {
                 Diperiksa {{ timeWib(sigmet.checkedAt.slice(0, 19).replace('T', ' ')) }}
                 · {{ sigmet.dropped.cancelled }} bulletin pembatalan & {{ sigmet.dropped.expired }} kedaluwarsa tidak ditampilkan
               </div>
-            </div>
-            <div
-              v-else-if="activeAdvisorSector?.id === 'sigmet' && sigmet.state === 'error'"
-              class="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
-            >
-              <span class="font-black uppercase tracking-wider text-[9px]">Tanpa data live</span>
-              <div class="mt-0.5 opacity-90">{{ sigmet.reason }} Tidak ada angka pengganti.</div>
-              <button class="mt-1.5 text-[9px] font-black uppercase tracking-wider underline underline-offset-2 cursor-pointer" @click="loadSigmet()">Coba lagi</button>
             </div>
 
             <!-- Nearest Airport Banner -->
@@ -569,7 +553,9 @@ const getPulseClass = (status: string) => {
               <!-- ── RISK BANNER ── -->
               <div
                 class="relative rounded-[4px] overflow-hidden border p-4"
-                :class="activeAdvisorSector!.riskLevel === 'Rendah'
+                :class="!activeAdvisorSector!.hasData
+                  ? 'bg-gradient-to-br from-slate-50 to-slate-100/30 border-slate-200/60 dark:from-brand-navy-900/40 dark:to-brand-navy-900/20 dark:border-brand-navy-800'
+                  : activeAdvisorSector!.riskLevel === 'Rendah'
                   ? 'bg-gradient-to-br from-emerald-50 to-teal-50/30 border-emerald-200/60 dark:from-emerald-950/30 dark:to-teal-950/20 dark:border-emerald-800/30'
                   : activeAdvisorSector!.riskLevel === 'Sedang'
                   ? 'bg-gradient-to-br from-amber-50 to-yellow-50/30 border-amber-200/60 dark:from-amber-950/30 dark:to-yellow-950/20 dark:border-amber-800/30'
@@ -579,21 +565,23 @@ const getPulseClass = (status: string) => {
               >
                 <!-- Ambient glow -->
                 <div class="absolute -right-4 -top-4 w-24 h-24 rounded-full blur-2xl opacity-30 pointer-events-none"
-                  :class="activeAdvisorSector!.riskLevel === 'Rendah' ? 'bg-emerald-400' : activeAdvisorSector!.riskLevel === 'Sedang' ? 'bg-amber-400' : 'bg-red-400'"
+                  :class="!activeAdvisorSector!.hasData ? 'bg-slate-300' : activeAdvisorSector!.riskLevel === 'Rendah' ? 'bg-emerald-400' : activeAdvisorSector!.riskLevel === 'Sedang' ? 'bg-amber-400' : 'bg-red-400'"
                 />
                 <div class="flex items-center justify-between gap-3 relative z-10">
                   <!-- Left: category + description -->
                   <div class="min-w-0">
                     <span
                       class="text-[8.5px] font-black uppercase tracking-[0.18em] block mb-0.5"
-                      :class="activeAdvisorSector!.category === 'VFR' ? 'text-emerald-600 dark:text-emerald-400' : activeAdvisorSector!.category === 'MVFR' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'"
-                    >{{ activeAdvisorSector!.categoryLabel ?? activeAdvisorSector!.category ?? 'DATA TERBATAS' }} — {{ activeAdvisorSector!.name }}</span>
+                      :class="!activeAdvisorSector!.hasData
+                        ? 'text-slate-500 dark:text-slate-400'
+                        : activeAdvisorSector!.category === 'VFR' ? 'text-emerald-600 dark:text-emerald-400' : activeAdvisorSector!.category === 'MVFR' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'"
+                    >{{ !activeAdvisorSector!.hasData ? 'TANPA LAPORAN' : (activeAdvisorSector!.categoryLabel ?? activeAdvisorSector!.category ?? 'DATA TERBATAS') }} — {{ activeAdvisorSector!.name }}</span>
                     <p class="text-[10.5px] text-slate-600 dark:text-slate-300 font-semibold leading-snug">
-                      {{ activeAdvisorSector!.description }}
+                      {{ activeAdvisorSector!.hasData ? activeAdvisorSector!.description : 'Data bandara tidak termuat. Tidak ada angka yang ditampilkan.' }}
                     </p>
                   </div>
                   <!-- Right: risk score circle -->
-                  <div class="shrink-0 flex flex-col items-center gap-0.5">
+                  <div v-if="activeAdvisorSector!.hasData" class="shrink-0 flex flex-col items-center gap-0.5">
                     <div
                       class="w-11 h-11 rounded-full border-2 flex items-center justify-center font-black text-[13px]"
                       :class="activeAdvisorSector!.riskLevel === 'Rendah'
@@ -636,7 +624,7 @@ const getPulseClass = (status: string) => {
               </div>
 
               <!-- ── STATUS CUACA ── -->
-              <div>
+              <div v-if="activeAdvisorSector!.advisories.length">
                 <div class="flex items-center gap-2.5 mb-2.5">
                   <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500/15 to-blue-500/5 border border-indigo-500/20 dark:from-indigo-400/15 dark:to-blue-400/5 dark:border-indigo-400/20">
                     <Info class="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />

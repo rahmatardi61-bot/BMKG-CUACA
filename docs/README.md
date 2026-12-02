@@ -41,11 +41,13 @@ dipakai / belum dipakai / tersedia versi resminya.
 | `pages-original.md` | Peta route & section→API web original | Meniru perilaku UI original |
 | `bmkg-api-mapping.xlsx` | **SATU file xlsx, 21 sheet**: `API Mapping`, `Temuan API Resmi`, `Audit Content Card` (**per kartu: live/mock/estimasi + sumber**), `Audit Card + Screenshot` (**25 baris = 25 widget di `/widgets`**, satu baris per widget, urutan sama), `API Penerbangan` (6 endpoint Web Aviation, 13 temuan uji, 22 stasiun, ambang turunan), `API Maritim` (**baru**: 9 endpoint dataweb, 23 temuan uji, 7 nilai turunan, pemetaan gateway), `Web`/`Mobile`, `Official Open Data`, `Sample Full` (respons utuh, dipecah per 30rb char = batas sel Excel), `Ringkasan` | Presentasi/rapat tim |
 | `scrapping_cuaca-bmkg-go-id/` | Data: baseline JSON, screenshot, teks UI, report + tooling Playwright (`capture/probe/api_probe/diff.mjs`) | Butuh data mentah / re-scrape |
+| `pengajuan-bmkg/` | **Dokumen untuk diserahkan ke BMKG** (keluaran no. 4–7 dari daftar requirement): konfigurasi/parameter/interface/dependency, dokumentasi teknis + instalasi/integrasi, contoh penggunaan, hasil pengujian & perbaikan. Hanya markdown + gambar, tanpa nilai rahasia, tanpa catatan TODO | Menyusun/memperbarui berkas pengajuan |
 | `artifacts/` | Proposal (docx/pdf), `comparison.html`, screenshot, aset asli, + `scripts/` pembuatnya (`build_ai_docs.mjs` di sini) | Presentasi/rapat, regenerate artefak |
 
 ## Aturan main dokumentasi
 
 - **Markdown** = narasi & referensi (17 file konten + index ini). Baru menambah dokumen = pikir dua kali; masukkan ke file yang ada dulu.
+- **`pengajuan-bmkg/`** = dokumen **untuk pihak luar**. Bedanya dengan file lain di folder ini: tidak boleh ada TODO, "belum dikerjakan", status mock, nama host internal, atau nilai rahasia — yang belum tersedia ditulis sebagai *batasan yang diketahui* beserta sebabnya. Nomor filenya (`04`–`07`) mengikuti nomor keluaran pada daftar requirement, jadi jangan diganti. Saat isi `docs/` berubah, periksa apakah dokumen di folder ini perlu ikut disesuaikan.
 - **xlsx** = satu file `bmkg-api-mapping.xlsx`, di-edit **manual** (WPS/Excel) — kolom status & akses per endpoint; jangan membuat file xlsx baru.
 - **Data scraping** = output tool, jangan diedit manual; update via `node capture.mjs capture` / `node api_probe.mjs` di folder tooling (lihat `scrapping_cuaca-bmkg-go-id/README.md`).
 - **`artifacts/`** = non-kode (proposal/screenshot/aset desain). Script `artifacts/scripts/*` memakai path absolut ke repo root — jalankan dari mana saja.

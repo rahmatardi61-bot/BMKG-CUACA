@@ -147,8 +147,12 @@ type Widget = {
 // Screenshot' di docs/bmkg-api-mapping.xlsx (sumber kebenaran).
 // 1 Des 2026: activity-aviation MOCK → LIVE (METAR+SPECI), aviation-advisor
 // MOCK → CAMPURAN (METAR/TAF/SIGMET live; SOP/kontak = panduan). PIREP dihapus.
+// 2 Des 2026: current-detail & marine → CAMPURAN. Yang pertama bisa memakai tabel
+// jam matahari/bulan lokal kalau /api/weather/sun-times gagal (kriteria yang sama
+// dengan earthquake); yang kedua memuat layer angin/cuaca & pin pelabuhan dari
+// snapshot sectors.json/ports.json, hanya pelabuhan terdekat yang live.
 const alwaysMock = computed(() => WIDGETS.filter(w => ['major-cities', 'activity-air', 'transport', 'report'].includes(w.id)));
-const mixedData = computed(() => WIDGETS.filter(w => ['earthquake', 'activity-comfort', 'activity-land', 'activity-coastal', 'activity-shipping', 'maritime-shipping', 'maritime-coastal', 'aviation-advisor', 'land-activity', 'around'].includes(w.id)));
+const mixedData = computed(() => WIDGETS.filter(w => ['earthquake', 'activity-comfort', 'activity-land', 'activity-coastal', 'activity-shipping', 'maritime-shipping', 'maritime-coastal', 'aviation-advisor', 'land-activity', 'around', 'current-detail', 'marine'].includes(w.id)));
 
 // Audit mencatat konten preview embed, bukan seluruh dashboard. Backticks menandai istilah teknis.
 const DATA_NOTES: Record<string, string[]> = {

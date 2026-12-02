@@ -6,7 +6,7 @@
 # SAMA dengan /widgets. Bukan per komponen dashboard.
 #
 # Sumber data (semua dibaca, tidak ada yang diketik ulang di sini):
-#   api/widget-catalog.js          → daftar 25 widget (id, nama, needsCity) = /api/widget-catalog
+#   api/widget-catalog.js          → daftar widget (id, nama, needsCity) = /api/widget-catalog
 #   src/pages/WidgetsPage.vue      → badge status (alwaysMock/mixedData), mockFallback, DATA_NOTES
 #   docs/screenshots/widgets/      → PNG per widget + dump.json (request API tiap widget)
 #
@@ -91,9 +91,21 @@ dw = dump['widgets']
 
 # ── 2. jaga aturan: jumlah & urutan baris = /widgets ──────────────────────
 ids = [w['id'] for w in WIDGETS]
-assert len(ids) == 25, f'katalog widget {len(ids)}, bukan 25'
-assert list(dw) == ids, 'dump.json tidak sinkron dengan katalog — jalankan capture_widget_screenshots.js'
-assert len(ALWAYS_MOCK) + len(MIXED) <= 25 and set(ALWAYS_MOCK) | set(MIXED) <= set(ids)
+# jumlah baris = jumlah katalog (tidak di-hardcode: katalog berubah, mis. saat
+# maritime-advisor dipecah jadi maritime-shipping + maritime-coastal)
+# entri dump yang sudah tidak ada di katalog (mis. maritime-advisor yang dipecah)
+# diabaikan, tapi urutan sisanya harus tetap sama dengan /widgets
+assert [i for i in dw if i in ids] == [i for i in ids if i in dw], \
+    'urutan dump.json beda dengan katalog — jalankan capture_widget_screenshots.js'
+USANG = [i for i in dw if i not in ids]
+if USANG:
+    print(f'catatan: entri dump usang diabaikan: {", ".join(USANG)}')
+# entri dump yang belum ada (widget baru setelah capture terakhir) dibiarkan
+# kosong apa adanya: lebih jujur daripada meminjam data widget lain
+TANPA_DUMP = [i for i in ids if i not in dw]
+if TANPA_DUMP:
+    print(f'PERINGATAN: belum ada hasil capture untuk {", ".join(TANPA_DUMP)} — baris diisi kosong')
+assert len(ALWAYS_MOCK) + len(MIXED) <= len(ids) and set(ALWAYS_MOCK) | set(MIXED) <= set(ids)
 
 STATUS = {
     'live': ('✅ LIVE', 'C6EFCE'),
@@ -113,8 +125,9 @@ tmp = os.path.join(CARD_DIR, '.sheet')
 os.makedirs(tmp, exist_ok=True)
 DISP_W = 240  # sempit tapi tetap terbaca; lebih lebar = baris mentok batas 409pt Excel
 for w in WIDGETS:
-    src = os.path.join(CARD_DIR, dw[w['id']].get('png') or '')
-    if not dw[w['id']].get('png') or not os.path.exists(src):
+    ent = dw.get(w['id']) or {}
+    src = os.path.join(CARD_DIR, ent.get('png') or '')
+    if not ent.get('png') or not os.path.exists(src):
         continue
     im = Image.open(src).convert('RGB')
     im.resize((DISP_W, round(im.height * DISP_W / im.width)), Image.LANCZOS).save(
@@ -135,7 +148,7 @@ ws.merge_cells('A1:K1')
 ws['A1'] = 'AUDIT WIDGET EMBED + SCREENSHOT — komponen, API yang dipakai, query, sample response'
 ws['A1'].font = Font(bold=True, size=13)
 ws.merge_cells('A2:K2')
-ws['A2'] = ('Acuan: 25 widget di halaman /widgets — satu baris = satu widget, urutan sama. '
+ws['A2'] = (f'Acuan: {len(WIDGETS)} widget di halaman /widgets — satu baris = satu widget, urutan sama. '
             'Daftar widget dibaca dari api/widget-catalog.js (sumber yang sama dengan /widgets & /api/widget-catalog), '
             'bukan diketik ulang di sheet ini. '
             f'Screenshot = iframe widget itu sendiri (docs/screenshots/widgets/), diambil {dump["at"][:10]} dari embed.html dengan kota {dump["city"]} '
@@ -145,6 +158,10 @@ ws['A2'] = ('Acuan: 25 widget di halaman /widgets — satu baris = satu widget, 
             'docs/scrapping_cuaca-bmkg-go-id/upstream-url.mjs, satu sumber dengan skrip capture). '
             'Kolom "Query / URL terakhir (gateway)" = yang benar-benar dipanggil browser; *(proxy) merah = endpoint tidak bisa diakses langsung (CORS / header khusus). '
             'Kolom "Field dipakai UI" = catatan Sumber data milik /widgets itu sendiri.')
+if TANPA_DUMP:
+    ws['A2'] = ws['A2'].value + (f' CATATAN: baris {", ".join(TANPA_DUMP)} belum punya screenshot/sample — '
+                                 'widget ini lahir setelah capture terakhir dan capture ulang tidak bisa '
+                                 'dijalankan saat sheet dibuat (upstream BMKG tidak terjangkau).')
 ws['A2'].font = Font(size=9, italic=True, color='555555')
 ws.merge_cells('A3:K3')
 ws['A3'] = ('Status mengikuti badge di /widgets: ✅ LIVE = "API / SUMBER LIVE"  |  ⚠️ CAMPURAN = "CAMPURAN / OLAHAN"  '
@@ -193,7 +210,7 @@ def build_upstream_map(urls):
         return {}
 
 UPSTREAM_MAP = build_upstream_map(
-    [c['url'] for w in WIDGETS for c in dw[w['id']]['calls']])
+    [c['url'] for w in WIDGETS for c in (dw.get(w['id']) or {}).get('calls', [])])
 
 def upstream_of(url):
     path, query = bare(url)
@@ -222,7 +239,8 @@ def path_of(url):
 
 row = 5
 for no, w in enumerate(WIDGETS, 1):
-    wid, d = w['id'], dw[w['id']]
+    wid = w['id']
+    d = dw.get(wid) or {'calls': [], 'png': None, 'height': None}
     label, fill = STATUS[kind_of(wid)]
 
     ws.cell(row=row, column=1, value=no)
@@ -365,7 +383,7 @@ for c, (h, wd) in enumerate(zip(['Widget', 'Endpoint', '#', 'Status', 'URL (gate
 
 r = 3
 for w in WIDGETS:
-    for c in dw[w['id']]['calls']:
+    for c in (dw.get(w['id']) or {}).get('calls', []):
         sample = c.get('sample') or ''
         if not sample:
             continue

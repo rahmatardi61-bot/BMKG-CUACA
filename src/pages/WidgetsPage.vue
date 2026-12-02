@@ -249,6 +249,8 @@ const WIDGETS: Widget[] = [
     id: 'current-detail',
     name: 'Rincian Kondisi Cuaca',
     desc: 'Satu kartu rincian: suhu + kondisi, angin, arah, kelembapan, visibilitas, indeks UV, fase bulan, dan busur matahari (terbit/terbenam + panjang hari).',
+    // Dipakai sheet Audit Card + Screenshot (kolom "Bagian statis / olahan").
+    mockFallback: 'Jam matahari, fase bulan, dan arah angin bisa memakai tabel lokal kalau /api/weather/sun-times gagal. Indeks UV turunan gateway; busur, Panjang hari, dan Siang tersisa dihitung dari jam kota WIB/WITA.',
     city: true,
     height: 600,
     live: true
@@ -272,6 +274,7 @@ const WIDGETS: Widget[] = [
     id: 'marine',
     name: 'Peta Meteorologi Maritim',
     desc: 'Peta batas 379 wilayah perairan Indonesia dari BMKG (dataweb). Warna & label hanya untuk wilayah yang sedang berperingatan gelombang.',
+    mockFallback: 'Layer angin/cuaca dan pin pelabuhan dibaca dari snapshot lokal sectors.json & ports.json; hanya pelabuhan TERDEKAT yang live. Batas wilayah & peringatan gelombang tetap live.',
     city: true,
     height: 600,
     live: true

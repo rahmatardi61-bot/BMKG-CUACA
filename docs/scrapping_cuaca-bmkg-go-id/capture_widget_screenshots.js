@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// Screenshot 25 widget /widgets + rekam request API tiap widget
+// Screenshot semua widget /widgets + rekam request API tiap widget
 // (untuk sheet "Audit Card + Screenshot" di docs/bmkg-api-mapping.xlsx).
 //
 // Acuan = halaman /widgets: satu baris sheet = satu widget, urutan sama.
@@ -26,7 +26,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const catalog = fs.readFileSync(join(ROOT, 'api', 'widget-catalog.js'), 'utf8');
 const WIDGETS = [...catalog.matchAll(/\{ id: '([a-z0-9-]+)', name: '([^']+)', needsCity: (\w+)/g)]
   .map(([, id, name, needsCity]) => ({ id, name, city: needsCity === 'true' }));
-if (WIDGETS.length !== 25) throw new Error(`katalog widget ${WIDGETS.length}, bukan 25 — periksa api/widget-catalog.js`);
+if (!WIDGETS.length) throw new Error('katalog widget kosong — periksa api/widget-catalog.js');
+console.log(`katalog: ${WIDGETS.length} widget`);
 
 // nama file = judul widget + id (mis. "peringatan-dini-cuaca-alerts.png")
 const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

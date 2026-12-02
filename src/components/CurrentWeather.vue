@@ -421,11 +421,17 @@ const arcLength = (() => {
         </div>
       </div>
 
-      <!-- ── B. Enam sel sejajar: angin, arah, kelembapan, visibilitas, UV,
-           fase bulan. Satu grid, satu jenis panel — tidak ada baris terpisah. -->
-      <div class="grid grid-cols-2 gap-2 border-t border-slate-200/70 bg-white/85 p-2.5 sm:grid-cols-3 dark:border-brand-navy-800 dark:bg-brand-navy-950/85">
+      <!-- ── B. Baris 1: empat sel metrik. Baris 2: UV & fase bulan.
+           Dua grid tanpa garis pemisah — satu pita, bukan dua section. -->
+      <div class="flex flex-col gap-2 border-t border-slate-200/70 bg-white/85 p-2.5 dark:border-brand-navy-800 dark:bg-brand-navy-950/85">
+       <div
+        v-for="(row, ri) in [cells.slice(0, 4), cells.slice(4)]"
+        :key="ri"
+        class="grid gap-2"
+        :class="ri === 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'"
+       >
         <div
-          v-for="m in cells"
+          v-for="m in row"
           :key="m.key"
           class="rounded-[4px] border border-slate-200/60 bg-slate-50/70 p-2.5 dark:border-brand-navy-800 dark:bg-brand-navy-900/60"
         >
@@ -473,6 +479,7 @@ const arcLength = (() => {
           >{{ m.note }}</p>
           <p v-else class="mt-2 h-1" />
         </div>
+       </div>
       </div>
 
       <!-- ── D. Matahari: satu blok utuh, bukan garis tipis ───────────────── -->

@@ -105,14 +105,17 @@ Yang dipakai sekarang (pola yang sama dengan `AirQualityCard`/`PortTideCard`):
 | Baris suhu | satu baris teks abu | tiga **chip** ber-border (Terasa / Maks / Min) |
 | 4 sel metrik | ikon telanjang + angka | tiap sel jadi **panel** `rounded-[4px]` ber-border, ikon di **chip ber-border & berwarna**, ditutup **batang progres** |
 | Arah angin | angka "N" | "N" + keterangan `dari utara` (batang tidak masuk akal untuk arah) |
-| UV & bulan | satu baris teks terpisah di bawah 4 sel | **ikut masuk grid yang sama** — 6 sel sejajar (angin, arah, kelembapan, visibilitas, UV, fase bulan); UV pakai 5 pip tingkat, bulan pakai batang iluminasi |
+| UV & bulan | satu baris teks terpisah, dipisah garis | **baris kedua** tepat di bawah 4 sel, tanpa garis pemisah: UV (5 pip tingkat) & fase bulan (batang iluminasi) sebagai 2 kartu selebar 50% |
 | Matahari | garis 1 px + titik 7 px | **blok utuh**: judul + "Panjang hari 12j 29m", busur 56 px, penanda **ikon matahari/bulan 24 px**, chip jam terbit/terbenam, keterangan "Siang tersisa 6j 20m" |
 | Latar panel | 95% opak | 85% — tone cuaca masih terasa di seluruh kartu, kontras tetap |
 
-Grid sel: 2 kolom di bawah 640 px (3 baris), 3 kolom di atasnya (2 baris) —
-enam sel selalu rata karena bentuknya sama: chip ikon, nilai, satu baris kaki.
+Susunan sel: **baris 1** = 4 kartu (angin, arah, kelembapan, visibilitas) —
+2 kolom di bawah 640 px, 4 kolom di atasnya. **Baris 2** = 2 kartu (UV, fase
+bulan) masing-masing 50% lebar. Tidak ada garis pemisah antar baris; keduanya
+satu pita dengan `gap` 8 px. Semua sel bentuknya sama: chip ikon ber-border,
+nilai, satu baris kaki (batang progres / 5 pip UV / keterangan).
 
-Tinggi kartu: 580 px di 420, 480 px di 800. Tanpa scroll horizontal di 360.
+Tinggi kartu: 580 px di 420, 470 px di 800. Tanpa scroll horizontal di 360.
 
 Angka keterangan dihitung dari jam kota, bukan dikarang: `Panjang hari` =
 terbenam − terbit, `Siang tersisa` = terbenam − sekarang, dan setelah lewat

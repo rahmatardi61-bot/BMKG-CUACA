@@ -18,7 +18,7 @@ export type Field = {
 
 export type EndpointDoc = {
   path: string;
-  group: 'weather' | 'marine' | 'geo' | 'news';
+  group: 'weather' | 'marine' | 'aviation' | 'geo' | 'news';
   title: string;
   desc: string;
   query: string[];
@@ -33,6 +33,7 @@ export type EndpointDoc = {
 export const GROUPS: Array<{ id: EndpointDoc['group']; label: string; desc: string }> = [
   { id: 'weather', label: 'weather', desc: 'Cuaca darat: kondisi, prakiraan, peringatan, siklon, amandemen' },
   { id: 'marine', label: 'marine', desc: 'Laut: wilayah perairan, pelabuhan, gelombang' },
+  { id: 'aviation', label: 'aviation', desc: 'Penerbangan: METAR/SPECI, TAF, SIGMET per FIR' },
   { id: 'geo', label: 'geo', desc: 'Wilayah & stasiun pengamatan' },
   { id: 'news', label: 'news', desc: 'Berita & video BMKG' },
 ];
@@ -475,5 +476,138 @@ export const ENDPOINTS: EndpointDoc[] = [
       { name: 'warnings[]', type: 'string[]', note: 'sebab bagian yang kosong' },
     ],
     warn: 'WordPress BMKG kerap menjawab HTTP 502. Apabila kosong, field `warnings` memuat sebabnya. Artikel contoh tidak disertakan karena kekosongan berarti tidak ada data.',
+  },
+  {
+    path: '/api/aviation/summary',
+    group: 'aviation',
+    title: 'Ringkasan bandara',
+    desc: 'Satu permintaan upstream untuk seluruh bandara dalam daftar layanan ini (22), bukan semua bandara Indonesia.',
+    query: [],
+    auth: true,
+    sample: 'curl -H "Authorization: Bearer $TOKEN" \\\n  "https://DOMAIN/api/aviation/summary"',
+    sampleRes: `{
+  "count": 22, "withData": 22,
+  "stations": [
+    { "icao": "WIII", "name": "Soekarno-Hatta", "city": "DKI Jakarta",
+      "observedAt": "2026-12-02 09:00:00", "category": "VFR",
+      "visibilityM": 10000, "windKt": 10, "weather": [],
+      "ceilingFt": null, "speciAt": null }
+  ],
+  "checkedAt": "2026-12-02T09:21:40.393Z",
+  "source": "web-aviation.bmkg.go.id"
+}`,
+    fields: [
+      { name: 'count', type: 'integer', note: 'jumlah bandara daftar layanan, bukan nasional' },
+      { name: 'withData', type: 'integer', note: 'yang sudah melapor; sisanya tetap tampil kosong' },
+      { name: 'stations[].category', type: 'string', note: 'VFR/MVFR/IFR/LIFR — TURUNAN, bukan field BMKG' },
+      { name: 'stations[].visibilityM', type: 'integer | null' },
+      { name: 'stations[].windKt', type: 'integer | null' },
+      { name: 'stations[].speciAt', type: 'string | null', note: 'waktu SPECI terakhir' },
+    ],
+    warn: '`withData` boleh lebih kecil dari `count`. Bandara yang belum melapor tetap muncul di `stations` dengan nilai kosong — itu bukan kegagalan permintaan.',
+  },
+  {
+    path: '/api/aviation/metar',
+    group: 'aviation',
+    title: 'METAR / SPECI',
+    desc: 'Laporan udara terakhir satu bandara. Stasiun dipilih dari `icao`, atau dari `lat`/`lon` (bandara terdekat).',
+    query: ['icao?', 'lat?', 'lon?'],
+    auth: true,
+    sample: 'curl -H "Authorization: Bearer $TOKEN" \\\n  "https://DOMAIN/api/aviation/metar?icao=WIHH"',
+    sampleRes: `{
+  "station": { "icao": "WIHH", "name": "Halim Perdanakusuma",
+               "city": "DKI Jakarta", "fir": "WIIF", "distanceKm": null },
+  "withinRange": true,
+  "observedAt": "2026-12-02 09:00:00",
+  "metar": {
+    "type": "METAR",
+    "wind": { "dirDeg": 350, "speedKt": 7, "gustKt": null },
+    "visibilityM": 10000, "cavok": false,
+    "clouds": [ { "cover": "FEW", "baseFt": 2000 } ],
+    "tempC": 34, "dewpointC": 22, "qnhHpa": 1009,
+    "trend": "NOSIG", "category": "VFR",
+    "raw": "METAR WIHH 020900Z 35007KT 9999 FEW020 34/22 Q1009 NOSIG="
+  },
+  "speci": null,
+  "source": "web-aviation.bmkg.go.id"
+}`,
+    fields: [
+      { name: 'station.icao / name / city', type: 'string' },
+      { name: 'withinRange', type: 'boolean', note: 'false = tidak ada bandara dalam radius layanan' },
+      { name: 'metar', type: 'object | null', note: 'null = stasiun belum melapor' },
+      { name: 'metar.wind', type: 'object', note: 'dirDeg, speedKt, gustKt, variable, dirFromDeg, dirToDeg' },
+      { name: 'metar.visibilityM', type: 'integer', note: 'meter' },
+      { name: 'metar.clouds[].cover / baseFt', type: 'string / integer', note: 'FEW/SCT/BKN/OVC' },
+      { name: 'metar.category', type: 'string', note: 'VFR/MVFR/IFR/LIFR — TURUNAN' },
+      { name: 'metar.raw', type: 'string', note: 'teks METAR asli' },
+      { name: 'speci', type: 'object | null', note: 'bentuk sama dengan metar' },
+    ],
+    warn: 'Seluruh angka adalah hasil urai teks METAR (`metar.raw`) di server, termasuk `category`. METAR dan SPECI diambil dalam satu permintaan upstream. `metar: null` berarti belum ada laporan, bukan error.',
+  },
+  {
+    path: '/api/aviation/taf',
+    group: 'aviation',
+    title: 'TAF',
+    desc: 'Prakiraan bandara: kondisi dasar + perubahan TEMPO/BECMG/FM yang sudah diurai.',
+    query: ['icao?', 'lat?', 'lon?'],
+    auth: true,
+    sample: 'curl -H "Authorization: Bearer $TOKEN" \\\n  "https://DOMAIN/api/aviation/taf?icao=WIHH"',
+    sampleRes: `{
+  "station": { "icao": "WIHH", "name": "Halim Perdanakusuma", "fir": "WIIF" },
+  "issuedAt": "2026-12-02 05:00:00",
+  "validFrom": "2026-12-02 06:00:00",
+  "validUntil": "2026-12-03 06:00:00",
+  "taf": {
+    "base": { "wind": { "dirDeg": 350, "speedKt": 10 },
+              "visibilityM": 8000,
+              "clouds": [ { "cover": "SCT", "baseFt": 1600 } ] },
+    "changes": [
+      { "kind": "TEMPO", "probability": null,
+        "from": "2026-12-02 06:00:00", "to": "2026-12-02 10:00:00",
+        "visibilityM": 3000, "weather": [ "TSRA" ],
+        "clouds": [ { "cover": "FEW", "baseFt": 1700 } ] }
+    ]
+  }
+}`,
+    fields: [
+      { name: 'issuedAt / validFrom / validUntil', type: 'string', note: 'WIB, bukan UTC' },
+      { name: 'taf.base', type: 'object', note: 'kondisi dasar, bentuk seperti satu perubahan' },
+      { name: 'taf.changes[].kind', type: 'string', note: 'TEMPO | BECMG | FM' },
+      { name: 'taf.changes[].probability', type: 'string | null', note: 'PROB30 / PROB40' },
+      { name: 'taf.changes[].visibilityM / weather[] / clouds[]', type: 'mixed' },
+    ],
+    warn: 'Teks TAF asli memakai UTC; waktu di sini sudah WIB. `changes` hanya memuat kelompok yang tertulis di TAF — kelompok yang tidak menyebut angin berarti angin mengikuti `taf.base`, bukan berarti angin nol.',
+  },
+  {
+    path: '/api/aviation/sigmet',
+    group: 'aviation',
+    title: 'SIGMET',
+    desc: 'Hanya bulletin yang masih berlaku. Pembatalan (CNL) dan yang kedaluwarsa dibuang.',
+    query: ['fir?'],
+    auth: true,
+    sample: 'curl -H "Authorization: Bearer $TOKEN" \\\n  "https://DOMAIN/api/aviation/sigmet?fir=WIIF"',
+    sampleRes: `{
+  "count": 6,
+  "fir": [ "WAAF" ],
+  "bulletins": [
+    { "fir": "WAAF", "sequence": "09", "code": "WV",
+      "phenomenon": "abu vulkanik", "danger": true,
+      "levels": [ "FL150" ],
+      "validFrom": "2026-12-02 04:35:00",
+      "validUntil": "2026-12-02 10:35:00",
+      "text": "WAAF SIGMET 09 VALID 020435/021035 WAAA- …" }
+  ],
+  "dropped": { "cancelled": 12, "expired": 45, "duplicate": 0 },
+  "checkedAt": "2026-12-02T09:21:40.393Z"
+}`,
+    fields: [
+      { name: 'fir[]', type: 'string[]', note: 'FIR yang punya bulletin aktif' },
+      { name: 'bulletins[].code', type: 'string', note: 'WV abu vulkanik, TC siklon tropis, dll' },
+      { name: 'bulletins[].phenomenon', type: 'string', note: 'sudah diterjemahkan ke Indonesia' },
+      { name: 'bulletins[].levels[]', type: 'string[]', note: 'lapisan vertikal, mis. FL150' },
+      { name: 'dropped', type: 'object', note: 'jumlah yang dibuang + alasannya' },
+      { name: 'bulletins[].text', type: 'string', note: 'teks SIGMET asli, TIDAK diterjemahkan' },
+    ],
+    warn: '`text` sengaja dibiarkan apa adanya (Inggris + singkatan) karena itu dokumen resmi. Terjemahan hanya ada di `phenomenon`. Kosong berarti tidak ada SIGMET aktif — bukan kegagalan.',
   },
 ];

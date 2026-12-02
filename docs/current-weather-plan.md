@@ -123,6 +123,34 @@ terbenam berubah jadi `Sudah terbenam 4j 34m lalu` (diverifikasi dengan jam
 dipaksa 22.30). Nilai yang tidak ada tetap `—` + keterangan `tidak terukur`,
 bukan batang kosong.
 
+## 1e. Adegan SVG di area suhu (lanjutan)
+
+Gradien saja masih terasa datar, jadi area suhu sekarang punya **adegan SVG
+beranimasi** yang mengikuti kondisi di kartu itu — bukan ilustrasi tetap.
+
+| Scene | Kapan | Isi |
+|---|---|---|
+| `clear` | cerah | piringan matahari + 12 sinar berputar 48 dtk |
+| `cloudy` | berawan/mendung | dua awan bergeser bolak-balik (26 & 18 dtk) |
+| `rain` | hujan/gerimis | awan + 6 garis air jatuh berulang 1,7 dtk |
+| `storm` | petir/kilat | awan + air + kilat berkedip 5 dtk |
+| `fog` | kabut/asap | tiga garis kabut melayang |
+| `night` | di luar terbit–terbenam | bulan + 8 bintang berkelip |
+
+Tiga keputusan teknis yang penting:
+
+1. **Ukuran tetap 240×110 di kanan**, bukan `inset-0`. Dengan `slice` adegan
+   terpotong saat kartu 800 px; dengan `none` bentuknya gepeng. Kotak tetap
+   membuat bentuk sama di semua lebar kartu.
+2. **Awan satu `<path>`**, bukan tumpukan lingkaran. Alfa bertumpuk membuat tepi
+   tiap lingkaran terlihat — hasilnya seperti gelembung/noda, bukan awan.
+3. **Warna dari `currentColor`** lewat `tone.scene` (mis. `text-sky-500/35`),
+   jadi satu adegan dipakai dua tema tanpa duplikasi kelas.
+
+Semua animasi adegan dimatikan pada `prefers-reduced-motion: reduce`
+(diuji: `animation-name` = `none` untuk elemen `wx-*`). Bulan digambar sebagai
+piringan penuh, bukan mengikuti fase — fase hanya di teks (ditandai `shortcut:`).
+
 ## 1b. Sebelum vs sesudah (opsi A — struktur & data)
 
 | Ukuran | Sebelum | Sesudah |

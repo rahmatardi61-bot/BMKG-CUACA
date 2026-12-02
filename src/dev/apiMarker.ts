@@ -21,10 +21,15 @@ import type { Directive } from 'vue';
 //   1. dev server (`npm run dev`)                 — otomatis
 //   2. env VITE_API_MARKER=1 (Vercel/.env lokal)  — selalu aktif di build itu
 //   3. URL ?apimarker=1                           — aktif sesi itu saja
+// MATI jika URL memuat ?apimarker=0 (menang atas semua di atas) — dipakai saat
+// membandingkan tampilan tanpa border/chip, tanpa perlu ubah env atau restart.
+const MARKER_PARAM = /[?&]apimarker=([^&]*)/.exec(window.location.search)?.[1];
 export const MARKER_ACTIVE =
-  import.meta.env.VITE_API_MARKER === '1' ||
-  import.meta.env.DEV ||
-  /[?&]apimarker=1/.test(window.location.search);
+  MARKER_PARAM === '0'
+    ? false
+    : MARKER_PARAM === '1' ||
+      import.meta.env.VITE_API_MARKER === '1' ||
+      import.meta.env.DEV;
 const DEV = MARKER_ACTIVE;
 
 // ── Definisi API: urutan match penting (spesifik dulu) ──────────────────────

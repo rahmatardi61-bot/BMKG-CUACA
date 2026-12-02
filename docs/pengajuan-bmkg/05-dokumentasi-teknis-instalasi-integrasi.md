@@ -35,6 +35,13 @@ Sistem terdiri dari dua bagian yang dijalankan dari satu proses: **antarmuka** (
 └──────────────────────────────────────────────┘
 ```
 
+### 1.3 Tampilan yang dihasilkan
+
+Dasbor utama — pita peringatan di atas, kartu kondisi utama dengan prakiraan 8 hari,
+kartu indeks kenyamanan, dan bagian "Kondisi Terkini":
+
+![Dasbor utama](gambar/dashboard.jpg)
+
 Alasan gateway berada di tengah, bukan memanggil BMKG langsung dari peramban:
 
 | Alasan | Keterangan |
@@ -196,6 +203,17 @@ Sifat integrasi ini:
 
 Pilihan kota dibatasi daftar tertutup (10 kota) agar widget tidak pernah menampilkan angka
 dari kota yang tidak dikenal.
+
+Tiga contoh widget yang dipasang dengan cara di atas (tema gelap dan terang):
+
+| Widget | Tampilan |
+|---|---|
+| `current` — kondisi saat ini + prakiraan 7 hari | ![Widget current](gambar/widget-current.jpg) |
+| `current-detail` — rincian delapan nilai | ![Widget current-detail](gambar/widget-current-detail.png) |
+| `forecast` — prakiraan per jam + grafik suhu | ![Widget forecast](gambar/widget-forecast.png) |
+
+Setiap widget dirender di dalam iframe selebar 420 px, sehingga tampilannya tidak
+terpengaruh gaya halaman mitra. Tinggi iframe menyesuaikan isi secara otomatis.
 
 ### 4.2 Integrasi API (aplikasi sendiri)
 

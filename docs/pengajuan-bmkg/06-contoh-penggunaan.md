@@ -2,8 +2,9 @@
 
 Keluaran no. 6 dari daftar requirement pengajuan.
 
-Seluruh contoh di bawah memakai **respons sebenarnya** dari sistem, bukan karangan. Nilai
-tanggal/waktu mengikuti saat perekaman data uji.
+Seluruh contoh di bawah memakai **respons sebenarnya** dari sistem, bukan karangan. Respons
+direkam pada **2 Desember 2026**; tanggal dan waktu di dalam contoh mengikuti saat perekaman
+tersebut, sehingga angka suhu/kelembapan tidak akan sama bila dijalankan hari lain.
 
 Ganti dua hal sebelum menjalankan:
 
@@ -36,15 +37,15 @@ Respons:
     "distanceKm": 0
   },
   "observation": {
-    "date": "2026-11-25",
-    "time": "14:10",
+    "date": "2026-12-02",
+    "time": "14:00",
     "temp": 30,
     "precipitation": 0,
     "condition": "Cerah Berawan",
-    "humidity": 72,
-    "windSpeed": 4.5,
-    "windDirection": "W",
-    "windDirectionDeg": 280,
+    "humidity": 73,
+    "windSpeed": 2.5,
+    "windDirection": "SE",
+    "windDirectionDeg": 180,
     "visibility": null,
     "derived": { "feelLike": 32, "uvIndex": 2 }
   }
@@ -72,7 +73,7 @@ curl -s "https://<domain-anda>/api/weather/forecast?lat=-6.194&lon=106.801" \
   -H "Authorization: Bearer <TOKEN>"
 ```
 
-Respons (dipotong pada 2 butir pertama dari seluruh daftar):
+Respons (dipotong pada 2 butir pertama dari **61** butir):
 
 ```json
 {
@@ -88,27 +89,27 @@ Respons (dipotong pada 2 butir pertama dari seluruh daftar):
   },
   "hours": [
     {
-      "date": "2026-11-25",
+      "date": "2026-12-02",
       "time": "15:00",
-      "temp": 28,
-      "precipitation": 52,
-      "condition": "Hujan Ringan",
-      "humidity": 81,
-      "windSpeed": 4.5,
-      "windDirection": "W",
-      "windDirectionDeg": 280,
+      "temp": 30,
+      "precipitation": 18,
+      "condition": "Berawan",
+      "humidity": 72,
+      "windSpeed": 2.5,
+      "windDirection": "SE",
+      "windDirectionDeg": 180,
       "visibility": null
     },
     {
-      "date": "2026-11-25",
+      "date": "2026-12-02",
       "time": "16:00",
-      "temp": 27,
-      "precipitation": 40,
-      "condition": "Hujan Ringan",
-      "humidity": 85,
-      "windSpeed": 4.5,
-      "windDirection": "W",
-      "windDirectionDeg": 280,
+      "temp": 30,
+      "precipitation": 2,
+      "condition": "Berawan",
+      "humidity": 75,
+      "windSpeed": 2.5,
+      "windDirection": "SE",
+      "windDirectionDeg": 180,
       "visibility": null
     }
   ]
@@ -148,16 +149,16 @@ curl -s "https://<domain-anda>/api/weather/sun-times?lat=-6.194&lon=106.801" \
 
 ```json
 {
-  "date": "2026-11-25",
+  "date": "2026-12-02",
   "timezone": "Asia/Jakarta",
-  "sunrise": "05:26:06",
-  "sunset": "17:53:20",
-  "firstLight": "04:11:24",
-  "lastLight": "19:08:06",
-  "moonrise": "18:43:07",
-  "moonset": "05:42:14",
-  "moonPhase": "Full Moon",
-  "moonIllumination": "99.31"
+  "sunrise": "05:27:50",
+  "sunset": "17:56:22",
+  "firstLight": "04:12:26",
+  "lastLight": "19:11:50",
+  "moonrise": "00:15:41",
+  "moonset": "12:34:44",
+  "moonPhase": "Last Quarter",
+  "moonIllumination": "39.95"
 }
 ```
 
@@ -175,8 +176,12 @@ curl -s "https://<domain-anda>/api/marine/regions?lat=-6.194&lon=106.801" \
   -H "Authorization: Bearer <TOKEN>"
 ```
 
-Menghasilkan `{ region }` — wilayah perairan yang memuat titik tersebut, atau yang terdekat
-bila titik berada di darat.
+```json
+{ "region": { "code": "P.J.03", "name": "Teluk Jakarta", "exact": false } }
+```
+
+`exact: false` berarti titik yang dikirim berada di darat, sehingga yang dilaporkan adalah
+wilayah terdekat — bukan wilayah yang memuat titik itu.
 
 ### 5.2 Daftar seluruh wilayah perairan
 
@@ -190,12 +195,44 @@ curl -s "https://<domain-anda>/api/marine/regions" -H "Authorization: Bearer <TO
 
 Menghasilkan `{ region: { code, name, issued, validFrom, validTo, hourly[24], threeHourly[17] } }` —
 prakiraan per jam selama tiga hari penuh ditambah satu hari yang hanya memuat pukul 00:00.
-Contoh kode wilayah: `M.01`.
+Contoh kode wilayah: `P.J.03` (Teluk Jakarta). Kode wilayah berbentuk seperti `M.01`, `P.J.03`.
 
 ```bash
-curl -s "https://<domain-anda>/api/marine/region?code=M.01" \
+curl -s "https://<domain-anda>/api/marine/region?code=P.J.03" \
   -H "Authorization: Bearer <TOKEN>"
 ```
+
+Respons (potongan `region` + butir pertama `hourly`):
+
+```json
+{
+  "region": {
+    "code": "P.J.03",
+    "name": "Teluk Jakarta",
+    "issued": "2026-12-01T12:00:00Z",
+    "validFrom": "2026-12-02T00:00:00Z",
+    "validTo": "2026-12-05T00:00:00Z",
+    "hourly": [
+      {
+        "time": "2026-12-02T00:00:00Z",
+        "weather": "Hujan Ringan",
+        "temp": 27,
+        "humidity": 85,
+        "windFrom": "Tenggara",
+        "windSpeed": 2,
+        "windGust": 9,
+        "waveCat": "Tenang",
+        "waveHeight": 0.3,
+        "currentTo": "Barat",
+        "currentSpeed": 0.86
+      }
+    ]
+  }
+}
+```
+
+`hourly` berisi 24 butir; `threeHourly` berisi 17. Arah (`windFrom`, `currentTo`) dikirim
+sebagai **nama arah**, bukan derajat.
 
 ### 5.4 Pelabuhan terdekat & pasang surut
 
@@ -209,8 +246,44 @@ curl -s "https://<domain-anda>/api/marine/port?code=<KODE_PELABUHAN>" \
   -H "Authorization: Bearer <TOKEN>"
 ```
 
-`/api/marine/port` adalah satu-satunya sumber **pasang surut** (satuan meter) sekaligus
-jarak pandang (km) per jam.
+`/api/marine/ports?lat=&lon=` mengembalikan **satu pelabuhan terdekat** (`{ port }`), bukan
+larik. Tanpa `lat`/`lon` barulah berbentuk `{ count, ports[] }`.
+
+`/api/marine/port?code=` adalah satu-satunya sumber **pasang surut** sekaligus jarak pandang
+per jam. Pasut (`tides`, satuan meter) dan jarak pandang (`visibilityKm`) berada **di dalam
+butir `hourly`**, bukan larik terpisah:
+
+```json
+{
+  "port": {
+    "code": "XN003",
+    "name": "Pelabuhan PP Adikarto",
+    "units": {
+      "waveHeight": "m", "tides": "m", "windSpeed": "knot", "windGust": "knot",
+      "currentSpeed": "knot", "temp": "C", "humidity": "%", "visibility": "km"
+    },
+    "hourly": [
+      {
+        "time": "2026-12-02T00:00:00Z",
+        "weather": "Cerah Berawan",
+        "temp": 26,
+        "humidity": 91,
+        "windFrom": "Barat Laut",
+        "windSpeed": 2,
+        "waveCat": "Rendah",
+        "waveHeight": 1.2,
+        "currentTo": "Barat Laut",
+        "currentSpeed": 0.61,
+        "tides": -0.68,
+        "visibilityKm": 8
+      }
+    ]
+  }
+}
+```
+
+Perhatikan `units.windSpeed` = **knot** untuk pelabuhan, sedangkan endpoint cuaca memakai
+**km/jam**. Selalu baca `units` alih-alih mengasumsikan satuan.
 
 ### 5.5 Peringatan gelombang & banjir rob
 
@@ -230,14 +303,67 @@ curl -s "https://<domain-anda>/api/marine/warnings" -H "Authorization: Bearer <T
 curl -s "https://<domain-anda>/api/aviation/summary" -H "Authorization: Bearer <TOKEN>"
 ```
 
-`{ count, withData, stations[] }` — 22 bandara rujukan beserta kategori kondisi
-(VFR/MVFR/IFR/LIFR). Satu permintaan ke sumber, bukan 22.
+```json
+{
+  "count": 22,
+  "withData": 22,
+  "stations": [
+    {
+      "icao": "WIII",
+      "name": "Soekarno-Hatta",
+      "city": "DKI Jakarta",
+      "lat": -6.1256,
+      "lon": 106.6559,
+      "observedAt": "2026-12-02 07:00:00",
+      "category": "VFR",
+      "visibilityM": 10000,
+      "windKt": 10,
+      "weather": [],
+      "ceilingFt": null,
+      "speciAt": null
+    }
+  ]
+}
+```
+
+`withData` = jumlah bandara yang sudah mengirim laporan. Nilainya bisa lebih kecil dari
+`count` bila ada stasiun yang belum melapor.
 
 ### 6.2 Laporan cuaca satu bandara
 
 ```bash
 curl -s "https://<domain-anda>/api/aviation/metar?icao=WAHH" \
   -H "Authorization: Bearer <TOKEN>"
+```
+
+Respons:
+
+```json
+{
+  "station": { "icao": "WAHH", "name": "Adisutjipto", "city": "Yogyakarta", "lat": -7.788, "lon": 110.4318, "fir": "WIIF", "distanceKm": null },
+  "withinRange": true,
+  "observedAt": "2026-12-02 07:00:00",
+  "metar": {
+    "type": "METAR",
+    "station": "WAHH",
+    "dayHourMin": "020700",
+    "wind": { "dirDeg": 220, "speedKt": 9, "gustKt": null, "variable": false },
+    "visibilityM": 8000,
+    "visibilityOrMore": false,
+    "cavok": false,
+    "weather": [],
+    "clouds": [{ "cover": "SCT", "baseFt": 1600 }],
+    "tempC": 33,
+    "dewpointC": 24,
+    "qnhHpa": 1009,
+    "trend": "NOSIG",
+    "ceilingFt": null,
+    "category": "MVFR",
+    "raw": "METAR WAHH 020700Z 22009KT 8000 SCT016 33/24 Q1009 NOSIG="
+  },
+  "speci": null,
+  "source": "web-aviation.bmkg.go.id"
+}
 ```
 
 Bentuk jawaban: `{ station, observedAt, metar }`.
@@ -266,6 +392,28 @@ curl -s "https://<domain-anda>/api/aviation/sigmet" -H "Authorization: Bearer <T
 diuraikan. `/api/aviation/sigmet` hanya mengembalikan buletin yang **berlaku sekarang**;
 buletin yang dibatalkan (`CNL`) dan yang kedaluwarsa dibuang.
 
+Contoh respons SIGMET (satu butir dari yang sedang berlaku):
+
+```json
+{
+  "count": 7,
+  "fir": ["WAAF"],
+  "bulletins": [
+    {
+      "fir": "WAAF",
+      "sequence": "09",
+      "code": "WV",
+      "phenomenon": "abu vulkanik",
+      "danger": true,
+      "levels": ["FL150"],
+      "validFrom": "2026-12-02 04:35:00",
+      "validUntil": "2026-12-02 10:35:00",
+      "text": "WAAF SIGMET 09 VALID 020435/021035 WAAA- WAAF UJUNG PANDANG FIR VA ERUPTION MT SE…"
+    }
+  ]
+}
+```
+
 ---
 
 ## 7. Wilayah & pencarian
@@ -288,24 +436,34 @@ Bentuk `venues[]`:
 {
   "venues": [
     {
-      "id": "<uuid>",
-      "name": "RTHP Surokarsan",
-      "address": "...",
-      "lat": -7.80,
-      "lng": 110.36,
-      "activities": ["Jalan kaki"],
+      "id": "01a23141-7eda-7497-aead-1482b8a839c4",
+      "name": "Alun-Alun Utara Yogyakarta",
+      "address": "Jl. Alun-Alun Utara, Prawirodirjan, Gondomanan, Kota Yogyakarta",
+      "lat": -7.80395,
+      "lng": 110.36446,
+      "activities": ["SIGHTSEEING", "WALKING"],
       "images": [],
-      "distanceKm": 0.8
+      "distanceKm": 0.7
+    },
+    {
+      "id": "01a23141-7eda-74c9-b32e-2dc16972b155",
+      "name": "Taman Perwira Lembah Code",
+      "address": "Tepi Sungai Code, Prawirodirjan, Gondomanan, Kota Yogyakarta",
+      "lat": -7.801,
+      "lng": 110.371,
+      "activities": ["JOGGING", "CYCLING", "PHOTOGRAPHY", "WALKING"],
+      "images": [],
+      "distanceKm": 1.2
     }
   ],
-  "count": 1
+  "count": 2
 }
 ```
 
 | Nilai | Arti |
 |---|---|
 | `lat`, `lng` | Koordinat dalam bentuk sistem ini (bukan `[bujur, lintang]` milik sumber) |
-| `activities` | Larik **teks**, bukan larik objek |
+| `activities` | Larik **teks** berisi kode aktivitas (mis. `WALKING`, `JOGGING`), bukan larik objek |
 | `images` | **Boleh kosong.** Antarmuka wajib menyiapkan gambar cadangan, bukan menyembunyikan blok foto |
 | `distanceKm` | Dihitung sistem ini; sumber tidak mengirimnya |
 
@@ -317,8 +475,17 @@ Bentuk `venues[]`:
 curl -s "https://<domain-anda>/api/news" -H "Authorization: Bearer <TOKEN>"
 ```
 
-`{ videos[], posts[], warnings[] }`. `warnings` akan terisi bila sumber berita sedang tidak
-dapat diakses — bagian lain tetap dikirim.
+`{ videos[], posts[], warnings[] }`.
+
+Contoh saat sumber artikel sedang tidak dapat diakses:
+
+```json
+{ "videos": [ …6 butir… ], "posts": [], "warnings": ["artikel: HTTP 502"] }
+```
+
+`warnings` terisi bila sebagian sumber gagal, sementara bagian lain **tetap dikirim**. Klien
+sebaiknya menampilkan bagian yang ada dan menyebutkan bahwa artikel sedang tidak tersedia —
+bukan menyembunyikan seluruh kartu berita.
 
 ---
 

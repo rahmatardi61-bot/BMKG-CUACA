@@ -16,6 +16,9 @@ Pengujian dijalankan tanpa jaringan — memakai rekaman respons mentah BMKG yang
 `lib/fixtures/raw/`. Dengan begitu hasilnya dapat diulang kapan saja, termasuk ketika
 layanan BMKG sedang tidak dapat diakses.
 
+Hasil di bawah dijalankan pada **2 Desember 2026**, bersamaan dengan perekaman ulang contoh
+respons di dokumen 06 (layanan BMKG dalam keadaan hidup saat itu).
+
 | Berkas uji | Cakupan | Hasil |
 |---|---|---|
 | `lib/normalize.check.js` | Kesetaraan bentuk respons: hasil gateway vs keluaran adaptor lama, atas data mentah yang sama | **93 / 93 lolos** |
@@ -144,7 +147,19 @@ kode melainkan salah asumsi terhadap data BMKG.
 
 ### 3.10 Cacat tampilan setelah peninjauan visual
 
-Ditemukan dari pemeriksaan tangkapan layar, bukan dari kode:
+Ditemukan dari pemeriksaan tangkapan layar, bukan dari kode.
+
+**Sebelum** — delapan kartu, masing-masing dengan ilustrasi sendiri (lebar 420 px):
+
+<img src="gambar/sebelum-refactor.jpg" alt="Sebelum: delapan kartu" width="300">
+
+**Sesudah** — satu kartu, delapan nilai tetap lengkap (lebar 420 px):
+
+<img src="gambar/widget-current-detail.png" alt="Sesudah: satu kartu" width="300">
+
+Yang kelihatan pada tangkapan "sebelum": teks "Suhu udara saat ini" menabrak bukit hijau, dan
+"0 km" berdampingan dengan keterangan "udara cerah bersih". Keduanya hilang setelah refactor,
+sementara kedelapan nilai tetap ada.
 
 | Temuan | Perbaikan |
 |---|---|

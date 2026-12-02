@@ -157,15 +157,15 @@ Dua hal yang perlu dipahami saat membaca data:
     "distanceKm": 0
   },
   "observation": {
-    "date": "2026-11-25",
-    "time": "14:10",
+    "date": "2026-12-02",
+    "time": "14:00",
     "temp": 30,
     "precipitation": 0,
     "condition": "Cerah Berawan",
-    "humidity": 72,
-    "windSpeed": 4.5,
-    "windDirection": "W",
-    "windDirectionDeg": 280,
+    "humidity": 73,
+    "windSpeed": 2.5,
+    "windDirection": "SE",
+    "windDirectionDeg": 180,
     "visibility": null,
     "derived": { "feelLike": 32, "uvIndex": 2 }
   }

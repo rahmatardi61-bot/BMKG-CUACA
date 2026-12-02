@@ -6,7 +6,8 @@ internal: rencana, TODO, temuan upstream mati, status mock).
 
 Aturan folder ini:
 
-- **Hanya markdown** (`.md`) dan gambar (`.png`). Tidak ada kode, tidak ada file xlsx.
+- **Hanya markdown** (`.md`) dan gambar (`.png`/`.jpg` di `gambar/`). Tidak ada kode, tidak
+  ada file xlsx.
 - **Tidak ada nilai rahasia.** Variabel konfigurasi ditulis sebagai *nama* dengan nilai
   contoh yang disamarkan (`<TOKEN>`, `<ISI_DI_SINI>`). Nilai sebenarnya hanya ada di
   server.

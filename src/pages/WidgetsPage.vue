@@ -156,7 +156,14 @@ const DATA_NOTES: Record<string, string[]> = {
   alerts: ['Data peringatan dicari dari `GET /api/weather/nowcast` (feed RSS BMKG) dan `GET /api/weather/alerts`.', 'Judul, uraian, wilayah, dan tingkat peringatan berasal dari `title`, `description`, `region`, dan `severity` pada hasil yang telah dinormalisasi.', 'Untuk RSS, tingkat peringatan diperkirakan aplikasi dari kata-kata pada judul; itu bukan field tingkat bahaya yang disediakan feed.', 'Jika tidak ada peringatan yang cocok, widget menyatakan tidak ada data peringatan aktif—bukan membuat peringatan contoh.'],
   current: ['Suhu, kondisi cuaca, kelembapan, angin, dan jarak pandang berasal dari `GET /api/weather/current`, masing-masing dari `observation.temp`, `condition`, `humidity`, `windSpeed`, dan `visibility`.', 'Suhu terasa (`observation.derived.feelLike`) dan indeks UV (`observation.derived.uvIndex`) dihitung oleh gateway, bukan dikirim BMKG; keduanya perkiraan sederhana.', 'Suhu minimum/maksimum dihitung aplikasi dari prakiraan hari ini (`hours[].temp`). Ikon cuaca dipilih aplikasi dari teks `condition`.', 'Jika sumber gagal, kartu menampilkan bahwa data tidak tersedia; tidak ada angka cuaca pengganti.'],
   'major-cities': ['Nama kota dan landmark berasal dari daftar mock aplikasi, bukan API cuaca.', 'Kartu ini tidak memuat prakiraan cuaca.'],
-  'current-detail': ['Suhu, kondisi, kelembapan, angin, dan jarak pandang berasal dari `GET /api/weather/current`, pada properti `observation.temp`, `condition`, `humidity`, `windSpeed`, dan `visibility`.', 'Arah angin memakai `observation.windDirection` dan `observation.windDirectionDeg`. Waktu matahari/bulan berasal dari `GET /api/weather/sun-times`; bila gagal, aplikasi memakai jalur mock lokal.', 'Gateway mengubah jarak pandang BMKG dari meter ke kilometer. Jika BMKG tidak mengirim nilainya, hasilnya kosong—bukan berarti jarak pandang nol.'],
+  'current-detail': [
+    'Suhu, kondisi, kelembapan, angin, dan jarak pandang berasal dari `GET /api/weather/current`, pada properti `observation.temp`, `condition`, `humidity`, `windSpeed`, dan `visibility`.',
+    'Arah angin memakai `observation.windDirection` dan `observation.windDirectionDeg`. Waktu matahari/bulan berasal dari `GET /api/weather/sun-times`; bila gagal, aplikasi memakai jalur mock lokal.',
+    'Gateway mengubah jarak pandang BMKG dari meter ke kilometer. Jika BMKG tidak mengirim nilainya, hasilnya kosong—bukan berarti jarak pandang nol.',
+    'Indeks UV memakai `observation.derived.uvIndex` — turunan gateway, bukan angka UV yang dikirim BMKG. Kategori 5 tingkat (Rendah…Ekstrem) ditentukan aplikasi dari nilai itu.',
+    'Fase bulan dan iluminasi berasal dari `GET /api/weather/sun-times`. Bulan pada latar kartu digambar sebagai piringan penuh, tidak mengikuti fase.',
+    'Busur matahari, label `Panjang hari`, dan `Siang tersisa` dihitung aplikasi dari jam terbit/terbenam dan jam lokal kota (WIB/WITA), bukan field dari BMKG.',
+  ],
   forecast: ['Prakiraan utama diambil dari `GET /api/weather/forecast`. Jika hasilnya kosong, aplikasi mencoba `GET /api/weather/forecast-official` menggunakan kode wilayah desa.', 'Setiap jam menampilkan `hours[].date`, `time`, `temp`, `condition`, `precipitation`, `humidity`, dan `windSpeed` dari respons gateway.', 'Ikon cuaca dipilih aplikasi dari teks `condition`. Nilai `precipitation` gateway adalah intensitas hujan yang diturunkan dari curah hujan, bukan peluang hujan.', 'Jika kedua sumber gagal atau tidak punya prakiraan, widget menampilkan pesan tidak tersedia; angka tidak diganti data contoh.'],
   satellite: ['Waktu pengamatan dan citra diambil dari `satellite.bmkg.go.id`.', 'Peta dasar berasal dari ArcGIS, bukan BMKG.', 'Jika citra gagal dimuat, peta tidak menampilkan citra; tidak diganti data cuaca buatan.'],
   marine: ['Batas 379 wilayah perairan berasal dari `dataweb.bmkg.go.id/maritim/fisp` (basis resmi sejak 1 Des 2026; basis lama `maritim.bmkg.go.id/public_api` sudah 302 ke /apidoc).', 'Kategori gelombang tidak tersedia sebagai satu bulk seperti basis lama: hanya wilayah yang masuk `wave-warning` yang diwarnai & diberi label; sisanya abu netral — bukan berarti tenang.', 'Klik satu polygon → prakiraan per jam wilayah itu (`tides`, gelombang, angin, arus). Layer angin/cuaca dan pin pelabuhan pada peta masih snapshot lokal (`sectors.json`/`ports.json`).'],
@@ -237,9 +244,9 @@ const WIDGETS: Widget[] = [
   {
     id: 'current-detail',
     name: 'Rincian Kondisi Cuaca',
-    desc: 'Grid rincian: suhu, angin, arah angin, kelembapan, visibilitas, tekanan, dan titik embun.',
+    desc: 'Satu kartu rincian: suhu + kondisi, angin, arah, kelembapan, visibilitas, indeks UV, fase bulan, dan busur matahari (terbit/terbenam + panjang hari).',
     city: true,
-    height: 420,
+    height: 600,
     live: true
   },
   {

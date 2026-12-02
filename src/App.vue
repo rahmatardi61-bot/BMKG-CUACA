@@ -38,13 +38,14 @@ const localClockTime = ref(new Date());
 // Active selected location state
 const selectedCity = ref('Mencari lokasi...');
 
-// Peta resmi BMKG per tab. `embeddable: false` = situsnya mengirim
-// X-Frame-Options: SAMEORIGIN / 403 Cloudflare (diperiksa 2 Des 2026) → iframe
-// hanya menampilkan kotak rusak, jadi tombol "buka di tab baru" yang dipakai.
-const FRAME_SRC: Record<string, { src: string; title: string; embeddable: boolean }> = {
-  'Weather for Traffic': { src: 'https://signature.bmkg.go.id/dwt', title: 'Weather for Traffic', embeddable: false },
-  'Penerbangan': { src: 'https://inasiam.bmkg.go.id/', title: 'Penerbangan', embeddable: false },
-  'Maritim': { src: 'https://maritim.bmkg.go.id/inawis', title: 'Maritim', embeddable: true },
+// Peta resmi BMKG per tab — dipasang sebagai iframe apa adanya.
+// Traffic & Penerbangan belum tampil (403 Cloudflare + X-Frame-Options, 2 Des
+// 2026) dan Maritim sudah. Begitu BMKG mengizinkan IP/domain kita, iframe-nya
+// hidup sendiri; tidak ada yang perlu diubah di sini.
+const FRAME_SRC: Record<string, { src: string; title: string }> = {
+  'Weather for Traffic': { src: 'https://signature.bmkg.go.id/dwt', title: 'Weather for Traffic' },
+  'Penerbangan': { src: 'https://inasiam.bmkg.go.id/', title: 'Penerbangan' },
+  'Maritim': { src: 'https://maritim.bmkg.go.id/inawis', title: 'Maritim' },
 };
 
 // Active selected tab state — tab = URL, supaya refresh tetap di halaman sama.
@@ -833,7 +834,6 @@ onMounted(() => {
         v-else
         :src="FRAME_SRC[activeTab].src"
         :title="FRAME_SRC[activeTab].title"
-        :embeddable="FRAME_SRC[activeTab].embeddable"
       />
 
 

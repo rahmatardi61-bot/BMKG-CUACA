@@ -200,17 +200,16 @@ const uv = computed(() => {
   if (!Number.isFinite(v)) {
     return {
       value: '—', label: 'Tanpa data', level: 0,
-      box: 'border-slate-200/70 dark:border-white/10',
       text: 'text-slate-400 dark:text-slate-500',
       bar: 'bg-slate-300 dark:bg-slate-600',
     };
   }
   const base = { value: v };
-  if (v <= 2) return { ...base, label: 'Rendah', level: 1, box: 'border-emerald-400/40 dark:border-emerald-400/30', text: 'text-emerald-600 dark:text-emerald-300', bar: 'bg-emerald-400' };
-  if (v <= 5) return { ...base, label: 'Sedang', level: 2, box: 'border-yellow-400/40 dark:border-yellow-400/30', text: 'text-yellow-600 dark:text-yellow-300', bar: 'bg-yellow-400' };
-  if (v <= 7) return { ...base, label: 'Tinggi', level: 3, box: 'border-orange-400/40 dark:border-orange-400/30', text: 'text-orange-600 dark:text-orange-300', bar: 'bg-orange-400' };
-  if (v <= 10) return { ...base, label: 'Sangat Tinggi', level: 4, box: 'border-red-400/40 dark:border-red-400/30', text: 'text-red-600 dark:text-red-300', bar: 'bg-red-400' };
-  return { ...base, label: 'Ekstrem', level: 5, box: 'border-purple-400/40 dark:border-purple-400/30', text: 'text-purple-600 dark:text-purple-300', bar: 'bg-purple-400' };
+  if (v <= 2) return { ...base, label: 'Rendah', level: 1, text: 'text-emerald-600 dark:text-emerald-300', bar: 'bg-emerald-400' };
+  if (v <= 5) return { ...base, label: 'Sedang', level: 2, text: 'text-yellow-600 dark:text-yellow-300', bar: 'bg-yellow-400' };
+  if (v <= 7) return { ...base, label: 'Tinggi', level: 3, text: 'text-orange-600 dark:text-orange-300', bar: 'bg-orange-400' };
+  if (v <= 10) return { ...base, label: 'Sangat Tinggi', level: 4, text: 'text-red-600 dark:text-red-300', bar: 'bg-red-400' };
+  return { ...base, label: 'Ekstrem', level: 5, text: 'text-purple-600 dark:text-purple-300', bar: 'bg-purple-400' };
 });
 
 const uvPips = computed(() => Array.from({ length: 5 }, (_, i) => i < uv.value.level));
@@ -229,10 +228,8 @@ const DIR_WORDS: Record<string, string> = {
   S: 'selatan', SW: 'barat daya', W: 'barat', NW: 'barat laut',
 };
 
-const card = 'rounded-[4px] border p-2.5';
-
-// Setiap sel: chip ikon ber-border + nilai + batang progres (atau keterangan).
-// Skala batang dipilih dari rentang wajar tiap besaran, bukan angka karangan.
+// Satu baris sel: 4 metrik + UV + fase bulan. Semuanya bentuk yang sama supaya
+// grid-nya rata — chip ikon, nilai, lalu satu baris kaki (batang/pip/keterangan).
 const metrics = computed(() => {
   const d = additionalWeatherData.value;
   const pct = (v: number, max: number) => Math.max(4, Math.min(100, Math.round((v / max) * 100)));
@@ -277,6 +274,28 @@ const metrics = computed(() => {
 });
 
 const arrowAngle = computed(() => additionalWeatherData.value?.windAngle ?? 0);
+
+const cells = computed(() => [
+  ...metrics.value.map((m) => ({ ...m, pips: null as boolean[] | null, sub: '', subTone: '' })),
+  {
+    key: 'uv', label: 'Indeks UV', icon: Sun,
+    value: uv.value.value, unit: '',
+    chip: 'border-amber-400/40 bg-amber-500/10 text-amber-500 dark:border-amber-400/30 dark:text-amber-300',
+    bar: uv.value.bar, pct: null,
+    note: '', noteTone: '',
+    pips: uvPips.value,
+    sub: uv.value.label, subTone: uv.value.text,
+  },
+  {
+    key: 'bulan', label: 'Fase Bulan', icon: Moon,
+    value: additionalWeatherData.value?.moonPhase ?? '—', unit: '',
+    chip: 'border-indigo-400/40 bg-indigo-500/10 text-indigo-500 dark:border-indigo-400/30 dark:text-indigo-300',
+    bar: 'bg-indigo-400/80', pct: moonPct.value,
+    note: '', noteTone: '',
+    pips: null as boolean[] | null,
+    sub: moonIllumination.value ?? '', subTone: 'text-slate-400 dark:text-slate-500',
+  },
+]);
 
 // ── Blok matahari: panjang hari & sisa siang, dihitung dari jam kota ─────────
 const minutesText = (m: number) => `${Math.floor(m / 60)}j ${String(Math.round(m % 60)).padStart(2, '0')}m`;
@@ -402,10 +421,11 @@ const arcLength = (() => {
         </div>
       </div>
 
-      <!-- ── B. Empat sel metrik: chip ikon ber-border + batang progres ───── -->
-      <div class="grid grid-cols-2 gap-2 border-t border-slate-200/70 bg-white/85 p-2.5 sm:grid-cols-4 dark:border-brand-navy-800 dark:bg-brand-navy-950/85">
+      <!-- ── B. Enam sel sejajar: angin, arah, kelembapan, visibilitas, UV,
+           fase bulan. Satu grid, satu jenis panel — tidak ada baris terpisah. -->
+      <div class="grid grid-cols-2 gap-2 border-t border-slate-200/70 bg-white/85 p-2.5 sm:grid-cols-3 dark:border-brand-navy-800 dark:bg-brand-navy-950/85">
         <div
-          v-for="m in metrics"
+          v-for="m in cells"
           :key="m.key"
           class="rounded-[4px] border border-slate-200/60 bg-slate-50/70 p-2.5 dark:border-brand-navy-800 dark:bg-brand-navy-900/60"
         >
@@ -422,14 +442,28 @@ const arcLength = (() => {
               {{ m.label }}
             </span>
           </div>
-          <p class="mt-1.5 flex items-baseline gap-1 leading-none">
+
+          <p class="mt-1.5 flex min-w-0 items-baseline gap-1 leading-none">
             <span
-              class="text-xl font-black tabular-nums"
-              :class="m.value === '—' ? 'text-slate-300 dark:text-slate-600' : 'text-slate-800 dark:text-white'"
+              class="truncate font-black tabular-nums"
+              :class="[m.key === 'bulan' ? 'text-[15px]' : 'text-xl', m.value === '—' ? 'text-slate-300 dark:text-slate-600' : 'text-slate-800 dark:text-white']"
             >{{ m.value }}</span>
             <span v-if="m.unit" class="text-[10px] font-bold text-slate-400 dark:text-slate-500">{{ m.unit }}</span>
+            <span v-if="m.sub" class="truncate text-[10px] font-black uppercase tracking-wider" :class="m.subTone">
+              {{ m.sub }}
+            </span>
           </p>
-          <div v-if="m.pct !== null" class="mt-2 h-1 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+
+          <!-- kaki sel: pip tingkat (UV), batang progres, atau keterangan -->
+          <div v-if="m.pips" class="mt-2 flex gap-1">
+            <span
+              v-for="(on, i) in m.pips"
+              :key="i"
+              class="h-1 flex-1 rounded-full"
+              :class="on ? m.bar : 'bg-slate-200/90 dark:bg-white/10'"
+            />
+          </div>
+          <div v-else-if="m.pct !== null" class="mt-2 h-1 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
             <div class="h-full rounded-full transition-[width] duration-700 ease-out" :class="m.bar" :style="{ width: `${m.pct}%` }" />
           </div>
           <p
@@ -438,54 +472,6 @@ const arcLength = (() => {
             :class="m.noteTone"
           >{{ m.note }}</p>
           <p v-else class="mt-2 h-1" />
-        </div>
-      </div>
-
-      <!-- ── C. UV & bulan: dua panel kecil, bukan satu baris teks ────────── -->
-      <div class="grid grid-cols-2 gap-2 border-t border-slate-200/70 bg-white/85 p-2.5 dark:border-brand-navy-800 dark:bg-brand-navy-950/85">
-        <div :class="[card, uv.box, 'bg-white/70 dark:bg-brand-navy-900/60']">
-          <div class="flex items-center gap-1.5">
-            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-amber-400/40 bg-amber-500/10 text-amber-500 dark:border-amber-400/30 dark:text-amber-300">
-              <Sun class="wx-sun h-3.5 w-3.5" :stroke-width="2" />
-            </span>
-            <span class="truncate text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Indeks UV
-            </span>
-          </div>
-          <p class="mt-1.5 flex items-baseline gap-1.5 leading-none">
-            <span class="text-xl font-black tabular-nums text-slate-800 dark:text-white">{{ uv.value }}</span>
-            <span class="truncate text-[10px] font-black uppercase tracking-wider" :class="uv.text">{{ uv.label }}</span>
-          </p>
-          <div class="mt-2 flex gap-1">
-            <span
-              v-for="(on, i) in uvPips"
-              :key="i"
-              class="h-1 flex-1 rounded-full"
-              :class="on ? uv.bar : 'bg-slate-200/90 dark:bg-white/10'"
-            />
-          </div>
-        </div>
-
-        <div :class="[card, 'border-indigo-400/40 bg-white/70 dark:border-indigo-400/30 dark:bg-brand-navy-900/60']">
-          <div class="flex items-center gap-1.5">
-            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-indigo-400/40 bg-indigo-500/10 text-indigo-500 dark:border-indigo-400/30 dark:text-indigo-300">
-              <Moon class="h-3.5 w-3.5" :stroke-width="2" />
-            </span>
-            <span class="truncate text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Fase Bulan
-            </span>
-          </div>
-          <p class="mt-1.5 flex items-baseline gap-1.5 leading-none">
-            <span class="truncate text-[13px] font-black text-slate-800 dark:text-white">
-              {{ additionalWeatherData?.moonPhase ?? '—' }}
-            </span>
-            <span v-if="moonIllumination !== null" class="text-[10px] font-bold tabular-nums text-slate-400 dark:text-slate-500">
-              {{ moonIllumination }}
-            </span>
-          </p>
-          <div class="mt-2 h-1 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
-            <div class="h-full rounded-full bg-indigo-400/80" :style="{ width: `${moonPct}%` }" />
-          </div>
         </div>
       </div>
 

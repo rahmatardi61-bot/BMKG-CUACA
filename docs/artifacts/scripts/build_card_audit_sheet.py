@@ -152,7 +152,9 @@ ws['A2'] = (f'Acuan: {len(WIDGETS)} widget di halaman /widgets — satu baris = 
             'Daftar widget dibaca dari api/widget-catalog.js (sumber yang sama dengan /widgets & /api/widget-catalog), '
             'bukan diketik ulang di sheet ini. '
             f'Screenshot = iframe widget itu sendiri (docs/screenshots/widgets/), diambil {dump["at"][:10]} dari embed.html dengan kota {dump["city"]} '
-            'dan data live. Kolom "Sample Response" = respons asli per endpoint yang dipanggil widget itu saat dimuat '
+            + (f'dan respons TEREKAM dari capture {str(dump.get("replayAt"))[:10]} (upstream BMKG tidak terjangkau saat capture). '
+               if dump.get('replayAt') else 'dan data live. ')
+            + 'Kolom "Sample Response" = respons asli per endpoint yang dipanggil widget itu saat dimuat '
             '(utuh selama muat dalam satu sel; batas Excel 32.767 char — sisanya di sheet "Sample Full"). '
             'Kolom "URL asli BMKG" = alamat upstream sesungguhnya di balik route gateway kita (peta route: '
             'docs/scrapping_cuaca-bmkg-go-id/upstream-url.mjs, satu sumber dengan skrip capture). '

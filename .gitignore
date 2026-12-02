@@ -24,3 +24,6 @@ dist-ssr
 *.sln
 *.sw?
 docs/scrapping_cuaca-bmkg-go-id/node_modules
+
+# JPEG hasil resize untuk sheet Audit Card (dibuat ulang tiap build)
+docs/screenshots/widgets/.sheet/

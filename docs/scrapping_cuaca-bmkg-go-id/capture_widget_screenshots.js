@@ -8,6 +8,11 @@
 //
 // Prasyarat: dev server / deployment prod jalan di APP_URL (default :5173,
 // karena /api/embed-token hanya ada di server — baik dev maupun prod).
+//
+// REPLAY=<dump.json lama> → kalau upstream BMKG sedang tidak terjangkau, request
+// /api/** dijawab dengan respons yang terekam di dump lama (dicocokkan pada
+// path+query, kota sama). Hasilnya screenshot & sample "terekam", bukan live —
+// dicatat di dump.replayFrom dan disebut di sheet.
 // Jalankan dari root repo: node docs/scrapping_cuaca-bmkg-go-id/capture_widget_screenshots.js
 // Output: docs/screenshots/widgets/<judul>-<id>.png + dump.json
 // ═══════════════════════════════════════════════════════════════════════════
@@ -36,6 +41,23 @@ const fileOf = (w) => `${slug(w.name)}-${w.id}.png`;
 const CITY = process.env.CITY || 'DKI Jakarta';
 const token = (await (await fetch(`${APP}/api/embed-token`)).json()).token;
 if (!token) throw new Error('token kosong dari /api/embed-token — cek .env (KEYCLOAK_*)');
+
+// ── mode replay: jawab /api/** dari respons terekam (upstream mati) ─────────
+const keyOf = (u) => { const s = String(u); const i = s.indexOf('/api/'); return i >= 0 ? s.slice(i) : s; };
+const replay = new Map();
+let replayAt = null;
+if (process.env.REPLAY) {
+  const old = JSON.parse(fs.readFileSync(process.env.REPLAY, 'utf8'));
+  replayAt = old.at;
+  for (const w of Object.values(old.widgets || {})) {
+    for (const c of w.calls || []) {
+      if (c.status !== 200 || !c.sample) continue;
+      const k = keyOf(c.url);
+      if (!replay.has(k)) replay.set(k, c.sample);
+    }
+  }
+  console.log(`replay: ${replay.size} respons terekam (${process.env.REPLAY})`);
+}
 
 const b = await chromium.launch({ channel: 'chrome' });
 // 420px = lebar maksimum widget (max-w-[400px] + padding); 2x supaya tajam di sel
@@ -69,7 +91,16 @@ await ctx.addInitScript(() => {
   };
 });
 
+if (replay.size) {
+  await ctx.route('**/api/**', async (route) => {
+    const body = replay.get(keyOf(route.request().url()));
+    if (!body) return route.continue();       // tidak terekam → biarkan gagal apa adanya
+    return route.fulfill({ status: 200, contentType: 'application/json', body });
+  });
+}
+
 const dump = { at: new Date().toISOString(), city: CITY, widgets: {} };
+if (replay.size) { dump.replayFrom = process.env.REPLAY; dump.replayAt = replayAt; }
 for (const w of WIDGETS) {
   const p = await ctx.newPage();
   const q = new URLSearchParams({ widget: w.id, theme: 'dark', token });

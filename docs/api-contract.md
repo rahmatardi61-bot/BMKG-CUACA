@@ -444,6 +444,7 @@ drawer menampilkan alasan + tombol coba lagi, dan menyatakan angka di bawahnya c
 | 30 Nov 2026 | `aviation/sigmet`: hanya bulletin yang berlaku; pembatalan `CNL SIGMET` dan bulletin yang dibatalkan disaring di server. `phenomenon`, `levels`, `danger` = turunan kita. |
 | 30 Nov 2026 | `aviation/metar` (pertama): data penerbangan BMKG. Host terpisah `web-aviation.bmkg.go.id`, token sendiri (`AVIATION_TOKEN`, server saja). `metar` = hasil urai `data_text`, bukan kiriman BMKG; `observedAt` = field `observed_time` upstream. |
 | 30 Nov 2026 | `coordsOf()` sekarang **menolak** `lat`/`lon` yang tidak dikirim. Sebelumnya `Number(null)` = `0`, jadi permintaan tanpa koordinat lolos sebagai titik `0,0`. |
+| 2 Des 2026 | `venues/nearby` menerima **dua bentuk** koordinat dari BE: `lat`/`lng` langsung (bentuk baru) dan `coordinates: [bujur, lintang]` (bentuk lama, GeoJSON). `lat`/`lng` menang bila keduanya ada. Bentuk keluaran kita tidak berubah (`lat`, `lng`), jadi pemanggil tidak terpengaruh — tapi tanpa ini perubahan BE membuat semua pin tempat jatuh ke `(0,0)`. `pickCoords()` diekspor supaya bisa diperiksa terpisah. |
 
 Kalau arti sebuah field berubah, **wajib** menambah baris di sini — tidak ada
 nomor versi di URL yang bisa menyelamatkan pemanggil lama.

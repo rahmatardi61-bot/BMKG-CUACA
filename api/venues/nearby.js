@@ -5,7 +5,9 @@
 // endpoint ini untuk daftar tempat; cuaca per tempat tetap dari /api/weather/*.
 //
 // Yang dinormalkan di sini (jangan dibebankan ke UI):
-//   - BE mengirim coordinates [lon, lat] -> dibalik jadi lat/lng
+//   - koordinat: BE baru mengirim `lat`/`lng` langsung; BE lama mengirim
+//     `coordinates` [lon, lat] yang harus dibalik. Keduanya diterima, `lat`/`lng`
+//     menang kalau ada — jadi perubahan BE tidak membuat semua pin jatuh ke (0,0)
 //   - jarak tidak dikirim -> dihitung dari titik pencarian
 //   - images[].url sudah URL absolut dari BE (mis. https://assets.<host>/bmkg/…),
 //     jadi tidak perlu menyusun base sendiri di sini.
@@ -15,6 +17,16 @@ import { upstreamFail } from '../../lib/http.js';
 import { getServiceToken } from '../embed-token.ts';
 
 export const config = { runtime: 'nodejs' };
+
+/** Koordinat venue dari dua bentuk respons BE. Diekspor supaya bisa diperiksa. */
+export function pickCoords(v) {
+  // urutan array `coordinates` = [bujur, lintang] (GeoJSON), jadi jangan tertukar
+  const [cLon, cLat] = Array.isArray(v?.coordinates) ? v.coordinates : [];
+  return {
+    lat: typeof v?.lat === 'number' ? v.lat : cLat,
+    lng: typeof v?.lng === 'number' ? v.lng : cLon,
+  };
+}
 
 const BACKOFFICE = process.env.BACKOFFICE_URL ?? 'https://backoffice-dev-bmkg.vedata.online';
 
@@ -55,7 +67,7 @@ export default defineEndpoint({
     }
 
     const venues = raw.map((v) => {
-      const [vLon, vLat] = v.coordinates ?? [];
+      const { lat: vLat, lng: vLon } = pickCoords(v);
       return {
         id: v.id,
         name: v.name,

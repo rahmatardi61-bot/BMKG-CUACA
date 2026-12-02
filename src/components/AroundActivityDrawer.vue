@@ -2,6 +2,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ref, watch, nextTick, onUnmounted } from 'vue';
+import { placeImage } from '../data/placeImage';
 import { 
   X, 
   MapPin, 
@@ -207,9 +208,9 @@ onUnmounted(() => {
                 </span>
               </div>
 
-              <!-- Foto tempat dari BE (kalau ada) -->
-              <div v-if="activity.imageUrl" class="rounded-[4px] overflow-hidden border border-slate-200/60 dark:border-slate-800/40">
-                <img :src="activity.imageUrl" :alt="activity.name" class="w-full h-40 object-cover" loading="lazy" />
+              <!-- Foto tempat: sama dengan kartu (fallback bila BE tidak mengirim images[]) -->
+              <div class="rounded-[4px] overflow-hidden border border-slate-200/60 dark:border-slate-800/40">
+                <img :src="placeImage(activity.imageUrl)" :alt="activity.name" class="w-full h-40 object-cover" loading="lazy" />
               </div>
 
               <!-- Aktivitas yang tersedia di tempat ini (dari BE) -->

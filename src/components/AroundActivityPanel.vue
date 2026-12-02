@@ -10,6 +10,7 @@ import { buildCityAnalysis } from '../services/analysisNarrative';
 import { api } from '../services/bmkg/api';
 import { CITY_COORDS } from '../../lib/cities.js';
 import { forecastToHourly } from '../services/bmkg/adapters';
+import { placeImage } from '../data/placeImage';
 import type { WeatherData } from '../types/weather';
 
 const props = defineProps<{
@@ -197,7 +198,7 @@ async function loadVenues(city: string) {
       category: 'commercial' as const,
       tags: v.activities,
       venueActivities: v.activities,
-      imageUrl: v.images?.[0],
+      imageUrl: placeImage(v.images?.[0]), // BE boleh kosong → gambar fallback yang sama dipakai drawer
     }));
   } catch {
     /* gagal: biarkan kosong, state kosong yang tampil */
@@ -317,7 +318,7 @@ const getCourseImage = (course: GolfCourse) => {
     602: '/kuta_beach.webp', // Kuta
     603: '/beachwalk.webp', // Beachwalk
   };
-  return images[course.id] || 'https://images.unsplash.com/photo-1568992687947-868a62a9f521?auto=format&fit=crop&w=300&q=80';
+  return placeImage(images[course.id]);
 };
 
 // Map specific tag categories to distinct, vibrant styling

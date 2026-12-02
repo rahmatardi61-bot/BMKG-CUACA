@@ -89,7 +89,7 @@ function liveParams(sectorId: SectorAdvisor['id'], live: MaritimLive): { params:
           ? { status: 'warning', text: `Gelombang ${wave} dengan angin ${wind} di ${live.wilpel}. Pertimbangkan menunda keberangkatan kapal kecil & periksa draft di alur masuk.` }
           : { status: 'safe', text: `Gelombang ${wave} dan angin ${wind} di ${live.wilpel} — alur pelayaran terpantau kondusif.` },
         p
-          ? { status: 'info', text: `Pelabuhan terdekat ${p.name} (${p.code}): jarak pandang ${num(vis, 'km')}${tide ? `, rentang pasut ${tide}` : ''}.` }
+          ? { status: 'info', text: `Pelabuhan terdekat ${p.name.replace(/^Pelabuhan\s+/i, '')} (${p.code}): jarak pandang ${num(vis, 'km')}${tide ? `, rentang pasut ${tide}` : ''}.` }
           : { status: 'info', text: 'Tidak ada dok pelabuhan untuk titik ini — jarak pandang & pasut tidak tersedia.' },
         { status: 'info', text: `Prakiraan jam ${clock} WIB, arus ${current}.` },
       ],
@@ -146,8 +146,10 @@ const liveLocation = computed(() => {
   const sid = activeAdvisorSector.value?.id;
   if (!live || !activeAdvisorSector.value) return null;
   if (sid === 'shipping') {
+    // sebagian nama pelabuhan sudah berawalan "Pelabuhan" → jangan dobel
+    const portName = live.port?.name.replace(/^Pelabuhan\s+/i, '');
     return live.port
-      ? { kind: 'Pelabuhan', name: `${live.port.name} (${live.port.code})`, sub: `perairan ${live.wilpel}` }
+      ? { kind: 'Pelabuhan', name: `${portName} (${live.port.code})`, sub: `perairan ${live.wilpel}` }
       : { kind: 'Perairan', name: `${live.wilpel} (${live.code})`, sub: 'tidak ada pelabuhan terdekat' };
   }
   return { kind: 'Perairan', name: `${live.wilpel} (${live.code})`, sub: null };

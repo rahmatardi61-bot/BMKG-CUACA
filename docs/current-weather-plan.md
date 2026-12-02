@@ -10,6 +10,20 @@ Masalah yang dilaporkan: *"terlihat ramai karena tiap value dipecah per card lal
 ngumpul di satu area"*. Dokumen ini menelusuri sebabnya, lalu mengusulkan bentuk
 satu kartu + aturan ikon/animasi.
 
+## 0. Batas cakupan (dikunci 2 Des 2026)
+
+| Keputusan | Isi |
+|---|---|
+| **Yang diubah** | hanya `src/components/CurrentWeather.vue` — 8 kartu → **1 kartu utuh** |
+| **Yang TIDAK disentuh** | widget `current` (`HeroWeatherCard.vue`), walau ia juga menampilkan suhu |
+| **Widget lain** | apa pun yang menampilkan data serupa (prakiraan, aktivitas, dsb.) dibiarkan |
+| **Duplikasi data** | diterima untuk sementara — bukan alasan mengubah widget lain |
+| **Nilai yang wajib tetap ada** | **semuanya, 8**: suhu, angin, arah angin, kelembapan, visibilitas, indeks UV, fase bulan, matahari |
+
+Artinya: pekerjaan ini murni **menata ulang 8 nilai itu ke dalam satu kartu**, bukan
+menggabungkan widget, bukan memindahkan nilai ke widget lain, dan bukan menghapus
+nilai karena "sudah ada di hero".
+
 ---
 
 ## 1. Isi sekarang (angka, bukan kesan)
@@ -51,21 +65,30 @@ sempit jadi satu blok tebal yang sulit dibaca.
 ## 3. Arah desain: satu kartu, satu fokus
 
 **Satu kartu** dengan garis pemisah tipis (hairline), bukan 8 kartu berilustrasi.
-Susunan yang diusulkan:
+Kedelapan nilai tetap ada; hanya wadahnya jadi satu, dan hanya satu angka yang
+boleh besar (suhu). Susunan yang diusulkan:
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│  (ikon cuaca)   31°   Cerah            Maks 33 / 26   │  baris 1 — hero
-│                 terasa 34°             Angin 8.6 km/j │
+│  (ikon cuaca)   31°C   Cerah            terasa 34°    │  baris 1 — suhu (1 nilai besar)
 ├──────────────────────────────────────────────────────┤
 │  ANGIN        ARAH         KELEMBAPAN    VISIBILITAS │  baris 2 — 4 sel
-│  8.6 km/jam   N · 30°      70%           10 km       │  (2×2 di mobile)
+│  8.6 km/jam   N · 30°      70%           10 km       │  (2×2 di bawah 480 px)
 ├──────────────────────────────────────────────────────┤
 │  UV 5 Sedang    •    Bulan: Last Quarter · 39%       │  baris 3 — chip
 ├──────────────────────────────────────────────────────┤
 │  Matahari   ↑ 05:27  ─────────●─────────  ↓ 17:56    │  baris 4 — satu busur
 └──────────────────────────────────────────────────────┘
 ```
+
+8 kartu lama → 8 nilai di dalam 1 kartu:
+
+| Kartu lama | Jadi apa |
+|---|---|
+| Suhu | baris 1 (satu-satunya angka besar) |
+| Angin, Arah Angin, Kelembapan, Visibilitas | 4 sel baris 2 |
+| Indeks UV, Fase Bulan | chip baris 3 (satu baris, dua keterangan) |
+| Matahari | busur baris 4 (terbit → terbenam, penanda posisi sekarang) |
 
 Aturan yang mengikat bentuk ini:
 
@@ -131,7 +154,7 @@ gradien tidak menambah titik fokus seperti delapan adegan.
 - [ ] Catat tinggi aktual tiap breakpoint di dokumen ini.
 - [ ] Daftar final nilai yang wajib tetap ada (8 metrik + turunannya).
 
-### Tahap 1 — kerangka satu kartu
+### Tahap 1 — kerangka satu kartu (hanya `CurrentWeather.vue`)
 - [ ] Tulis ulang template `CurrentWeather.vue`: 1 kartu, 4 baris (§3), garis hairline.
 - [ ] Grid internal: 2 kolom ≤ 480 px, 4 kolom ≥ 768 px; tanpa `col-span`.
 - [ ] Hapus 12 `<svg>` adegan; sisipkan ikon cuaca + kompas + busur matahari.
@@ -161,21 +184,14 @@ gradien tidak menambah titik fokus seperti delapan adegan.
 - [ ] Dashboard (`lg`) dan embed (`420`) sama-sama benar.
 - [ ] Regenerate `docs/screenshots/widgets/` + sheet (26 baris).
 
-## 8. Pertanyaan yang butuh keputusanmu
+## 8. Pertanyaan yang masih terbuka
 
-1. **Ini menggantikan satu widget atau dua?** Sekarang ada dua widget:
-   `current` = `HeroWeatherCard` (suhu besar + strip prakiraan harian + pemilih kota),
-   `current-detail` = `CurrentWeather` (8 kartu di atas). Kalau semua value
-   dilebur jadi satu kartu, `current-detail` akan mengulang suhu yang sudah ada di
-   `current`. Pilihannya:
-   - **(a)** `current-detail` jadi satu kartu **tanpa** hero suhu (hanya 4 sel +
-     chip + busur) → tidak tumpang tindih dengan `current`.
-   - **(b)** Gabung keduanya jadi **satu widget** `current`, dan `current-detail`
-     dipensiunkan dari katalog (26 → 25).
-2. **Ilustrasi: A (tanpa), B (satu gradien atmosfer), atau C (tetap per kartu)?**
-   Rekomendasi B.
-3. **Pemilih kota** yang sekarang ada di `CurrentWeather` — tetap di situ, atau
-   pindah ke hero saja (satu tempat untuk ganti kota)?
-4. **Data historis/sparkline**: baris 2 sekarang hanya angka. Mau ditambah tren
-   kecil (mis. angin 6 jam terakhir)? Itu menambah data baru — **tidak** termasuk
-   rencana ini kecuali kamu minta.
+1. **Ilustrasi: A (tanpa), B (satu gradien atmosfer), atau C (tetap per kartu)?**
+   Rekomendasi **B**. Ini satu-satunya keputusan yang masih menahan Tahap 1.
+2. **Baris 2 di layar lebar**: 4 sel sejajar, atau 4 sel + satu tren kecil?
+   Rencana ini **tanpa** tren/sparkline (tidak ada data historis di endpoint kita).
+   Kalau mau, itu pekerjaan terpisah.
+
+Sudah terjawab dan tidak perlu dibahas lagi: cakupan (§0), duplikasi dengan hero
+(diterima), pemilih kota (memang **tidak ada** di komponen ini — `cities` hanya
+prop yang tidak dirender jadi UI).

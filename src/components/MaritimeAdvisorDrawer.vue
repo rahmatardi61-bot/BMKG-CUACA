@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onUnmounted } from 'vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
 import { 
   X, 
   AlertTriangle, 
@@ -138,6 +138,22 @@ function applyLiveMaritim(sectors: SectorAdvisor[]): void {
 const localSectors = ref<SectorAdvisor[]>([]);
 const activeAdvisorSector = ref<SectorAdvisor | null>(null);
 
+// Lokasi yang datanya sedang ditampilkan. Sektor Pelayaran memakai dok PELABUHAN
+// terdekat, sektor Pesisir memakai dok PERAIRAN di titik pengguna — tanpa ini
+// pengguna tidak tahu angka di drawer ditujukan untuk daerah mana.
+const liveLocation = computed(() => {
+  const live = props.maritimLive;
+  const sid = activeAdvisorSector.value?.id;
+  if (!live || !activeAdvisorSector.value) return null;
+  if (sid === 'shipping') {
+    return live.port
+      ? { kind: 'Pelabuhan', name: `${live.port.name} (${live.port.code})`, sub: `perairan ${live.wilpel}` }
+      : { kind: 'Perairan', name: `${live.wilpel} (${live.code})`, sub: 'tidak ada pelabuhan terdekat' };
+  }
+  return { kind: 'Perairan', name: `${live.wilpel} (${live.code})`, sub: null };
+});
+
+
 // Watch for initial sector, selected city, or open event
 watch(
   () => [props.isOpen, props.selectedCity],
@@ -268,6 +284,19 @@ const getSectorLabel = (id: string) => {
                   {{ activeAdvisorSector.title }}
                 </h3>
               </div>
+            </div>
+
+            <!-- Lokasi data: sama seperti "bandara terdekat" di drawer penerbangan -->
+            <div
+              v-if="liveLocation"
+              class="mt-3 flex items-start gap-2 px-3 py-2 rounded-xl bg-cyan-500/8 dark:bg-cyan-500/12 border border-cyan-500/20 dark:border-cyan-400/20 text-[10px]"
+            >
+              <span class="text-cyan-500 shrink-0 mt-0.5">📍</span>
+              <p class="text-cyan-700 dark:text-cyan-300 font-semibold leading-normal">
+                Data untuk {{ liveLocation.kind }}
+                <span class="font-black">{{ liveLocation.name }}</span>
+                <template v-if="liveLocation.sub"> — {{ liveLocation.sub }}</template>
+              </p>
             </div>
           </div>
 

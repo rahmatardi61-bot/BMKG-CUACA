@@ -242,6 +242,15 @@ function el(tag: string, style: Partial<CSSStyleDeclaration>, text?: string): HT
   return n;
 }
 
+/**
+ * Respons BMKG dikirim sebagai JSON satu baris tanpa spasi — kalau ditempel apa
+ * adanya di <pre>, hasilnya dinding karakter yang mustahil dibaca. Cetak ulang
+ * dengan indentasi. Bukan JSON (respons error teks/HTML) → biarkan apa adanya.
+ */
+function prettyJson(text: string): string {
+  try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; }
+}
+
 function defOf(id: string): ApiDef | undefined {
   return API_DEFS.find(d => d.id === id);
 }
@@ -316,13 +325,19 @@ function renderTooltip(marker: CardMarker, cardId: string): void {
     tooltip.appendChild(tRow('calls', String(n), n > 0 ? '#4ade80' : '#64748b'));
     if (last) {
       tooltip.appendChild(tRow('query', `${last.method} ${last.url.slice(0, 300)}`, '#7dd3fc', `${last.method} ${last.url}`));
-      const shown = last.sample.slice(0, 1000);
+      // dipotong SETELAH diindentasi: memotong JSON mentah bikin hasilnya tak bisa di-parse
+      const pretty = prettyJson(last.sample);
+      const LIMIT = 4000;
+      const shown = pretty.slice(0, LIMIT);
       const sh = el('div', { color: '#64748b', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' });
-      sh.appendChild(el('span', {}, `sample (status ${last.status}, ${last.sample.length} ch${last.sample.length > shown.length ? ', tampil 1000' : ''}):`));
+      sh.appendChild(el('span', {}, `sample (status ${last.status}, ${last.sample.length} ch${pretty.length > LIMIT ? `, tampil ${LIMIT}` : ''}):`));
+      // tombol salin tetap memberi respons MENTAH (yang bisa dipakai ulang), bukan hasil indentasi
       sh.appendChild(copyBtn(() => last.sample));
       tooltip.appendChild(sh);
       const pre = el('pre', {
-        whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: '220px', overflow: 'auto',
+        // tanpa maxHeight sendiri: biar SATU scroll saja (tooltip 70vh), bukan
+        // kotak-kotak kecil berscroll sendiri di dalam tooltip yang ikut scroll
+        whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', tabSize: '2',
         background: '#1e293b', borderRadius: '4px', padding: '4px 6px', fontSize: '10px', color: '#a5f3fc', margin: '2px 0 4px',
       }, shown);
       tooltip.appendChild(pre);

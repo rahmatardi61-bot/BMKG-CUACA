@@ -12,7 +12,7 @@
 #
 # Regenerate (urutan penting):
 #   1) dev server / prod jalan di :5173 (butuh /api/embed-token) — data live
-#   2) node docs/scrapping_cuaca-bmkg-go-id/capture_widget_screenshots.js
+#   2) node docs/scrapping-api-bmkg/cuaca-bmkg-go-id/capture_widget_screenshots.js
 #   3) python3 docs/artifacts/scripts/build_card_audit_sheet.py
 # Sheet "API Maritim" dibuat skrip lain: build_maritim_sheet.py
 # ═══════════════════════════════════════════════════════════════════════════
@@ -157,7 +157,7 @@ ws['A2'] = (f'Acuan: {len(WIDGETS)} widget di halaman /widgets — satu baris = 
             + 'Kolom "Sample Response" = respons asli per endpoint yang dipanggil widget itu saat dimuat '
             '(utuh selama muat dalam satu sel; batas Excel 32.767 char — sisanya di sheet "Sample Full"). '
             'Kolom "URL asli BMKG" = alamat upstream sesungguhnya di balik route gateway kita (peta route: '
-            'docs/scrapping_cuaca-bmkg-go-id/upstream-url.mjs, satu sumber dengan skrip capture). '
+            'docs/scrapping-api-bmkg/cuaca-bmkg-go-id/upstream-url.mjs, satu sumber dengan skrip capture). '
             'Kolom "Query / URL terakhir (gateway)" = yang benar-benar dipanggil browser; *(proxy) merah = endpoint tidak bisa diakses langsung (CORS / header khusus). '
             'Kolom "Field dipakai UI" = catatan Sumber data milik /widgets itu sendiri.')
 if TANPA_DUMP:
@@ -190,7 +190,7 @@ def bare(url):
 
 def build_upstream_map(urls):
     """URL asli BMKG untuk tiap request gateway. Peta route-nya ada di
-    docs/scrapping_cuaca-bmkg-go-id/upstream-url.mjs — satu sumber dengan skrip
+    docs/scrapping-api-bmkg/cuaca-bmkg-go-id/upstream-url.mjs — satu sumber dengan skrip
     capture, jadi tidak ada tabel kedua yang bisa basi. Satu panggilan node
     untuk semua URL (bukan satu proses per URL)."""
     pairs = sorted({bare(u) for u in urls if '/api/' in bare(u)[0]})
@@ -202,7 +202,7 @@ def build_upstream_map(urls):
           'process.stdout.write(JSON.stringify(a.map(([p, q]) => m.upstreamUrl(p, q))));'
           '});')
     try:
-        out = subprocess.run(['node', '-e', js], cwd=os.path.join(BASE, 'docs', 'scrapping_cuaca-bmkg-go-id'),
+        out = subprocess.run(['node', '-e', js], cwd=os.path.join(BASE, 'docs', 'scrapping-api-bmkg/cuaca-bmkg-go-id'),
                              env={**os.environ, 'PAIRS': json.dumps(pairs)},
                              capture_output=True, text=True, timeout=60)
         data = json.loads(out.stdout)

@@ -1,5 +1,5 @@
 // Types respons API cuaca.bmkg.go.id — dari baseline scraping 8 Sep 2026
-// (docs/scrapping_cuaca-bmkg-go-id/baseline/api_probes/)
+// (docs/scrapping-api-bmkg/cuaca-bmkg-go-id/baseline/api_probes/)
 
 /** Item cuaca per jam (forecast/coord) & observasi (presentwx/coord) */
 export interface BmkgWeatherItem {

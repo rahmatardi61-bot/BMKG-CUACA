@@ -13,7 +13,7 @@
 // /api/** dijawab dengan respons yang terekam di dump lama (dicocokkan pada
 // path+query, kota sama). Hasilnya screenshot & sample "terekam", bukan live —
 // dicatat di dump.replayFrom dan disebut di sheet.
-// Jalankan dari root repo: node docs/scrapping_cuaca-bmkg-go-id/capture_widget_screenshots.js
+// Jalankan dari root repo: node docs/scrapping-api-bmkg/cuaca-bmkg-go-id/capture_widget_screenshots.js
 // Output: docs/screenshots/widgets/<judul>-<id>.png + dump.json
 // ═══════════════════════════════════════════════════════════════════════════
 import { chromium } from 'playwright';
@@ -22,7 +22,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const OUT = join(ROOT, 'docs', 'screenshots', 'widgets');
 const APP = process.env.APP_URL || 'http://localhost:5173';
 fs.mkdirSync(OUT, { recursive: true });

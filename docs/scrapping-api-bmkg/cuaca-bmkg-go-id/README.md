@@ -44,7 +44,7 @@
 ## Tooling (script di direktori ini)
 
 ```bash
-cd docs/scrapping_cuaca-bmkg-go-id
+cd docs/scrapping-api-bmkg/cuaca-bmkg-go-id
 npm i playwright            # sekali (node_modules di-gitignore)
 
 node capture.mjs capture            # visit semua route → baseline/ + screenshots/

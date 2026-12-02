@@ -185,7 +185,7 @@ Polling `modelrun` tiap 30 s (meniru situs BMKG); handle 204=skip, 400=param sal
 
 ### 6. Hasil scrape UI resmi satellite.bmkg.go.id (Playwright, 22 Sep 2026)
 
-Artefak mentah: `docs/scrapping_satellite-bmkg-go-id/` (network.json, ui.json, ui-panels.json, page.png, panel-layers.png).
+Artefak mentah: `docs/scrapping-api-bmkg/satellite-bmkg-go-id/` (network.json, ui.json, ui-panels.json, page.png, panel-layers.png).
 
 **Stack UI BMKG**: Nuxt + MapLibre/mapbox-gl (+ mapbox-gl-draw). Basemap = Esri World Imagery (raster) + vector pbf `tiles.circlegeo.com` (batas provinsi/kotkab, font openmaptiles). Render tile via WebGL canvas (bukan `<img>`).
 

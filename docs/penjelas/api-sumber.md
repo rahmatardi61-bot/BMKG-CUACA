@@ -6,7 +6,7 @@ Bahan mentah dari balik gateway: endpoint BMKG apa adanya (hasil pengamatan), da
 
 
 > Referensi teknis semua endpoint. Komparasi status/pemakaian: `../penjelas/api-sumber.md`.
-> Data sample: `scrapping_cuaca-bmkg-go-id/baseline/`.
+> Data sample: `scrapping-api-bmkg/cuaca-bmkg-go-id/baseline/`.
 
 # Bagian 1 — API internal cuaca.bmkg.go.id (hasil scraping)
 
@@ -166,7 +166,7 @@ curl -s -A "<UA browser lengkap>" https://cuaca.bmkg.go.id/ \
 
 > **Jalur resmi dari daftar partner BMKG.** Terdokumentasi, tanpa auth, limit 60 req/menit/IP
 > (kecuali disebut lain), **WAJIB atribusi "BMKG" di UI**. Sample response tersimpan:
-> `scrapping_cuaca-bmkg-go-id/baseline/open-data/`. Ringkasan tabel: `bmkg-api-mapping.xlsx`
+> `scrapping-api-bmkg/cuaca-bmkg-go-id/baseline/open-data/`. Ringkasan tabel: `bmkg-api-mapping.xlsx`
 > sheet **Official Open Data**.
 >
 > ⚠️ Web original (cuaca.bmkg.go.id) **TIDAK memakai** API Open Data ini (0 request di baseline) —
@@ -424,7 +424,7 @@ tiap grup berisi slot per 3 jam (8 slot/hari). Ambil `cuaca[i][0]` = slot pertam
 > Satu-satunya dokumen komparasi API. Riwayat arsitektur & plan implementasi:
 > lihat git history (commit `242c9ee`) — dipangkas agar dokumen tetap ramping.
 
-> Komparasi API antara **baseline scraping** (`scrapping_cuaca-bmkg-go-id/`, dianggap
+> Komparasi API antara **baseline scraping** (`scrapping-api-bmkg/cuaca-bmkg-go-id/`, dianggap
 > source original) dan **project redesign** (`src/`). Fokus: endpoint mana yang **belum
 > diimplementasikan** di redesign, mana yang diimplementasikan dengan **sumber berbeda**.
 >
@@ -477,7 +477,7 @@ dihapus (1 Des 2026) karena BMKG tidak menerbitkan laporan pilot lewat API. Rinc
 5. **`/api/df/v1/adm/coord`** — replace Nominatim untuk resolve admin area (sudah ada
    geolocation handler di `App.vue`, tinggal ganti sumber + fallback Nominatim).
 
-Catatan auth singkat (detail: `scrapping_cuaca-bmkg-go-id/api_client_auth.md`):
+Catatan auth singkat (detail: `scrapping-api-bmkg/cuaca-bmkg-go-id/api_client_auth.md`):
 
 | Family | Header wajib |
 |---|---|
@@ -613,6 +613,6 @@ Kolom **"Akses (dev)"** di `bmkg-api-mapping.xlsx` (sheet API Mapping) dan kolom
 ### Cara memakai dokumen ini
 
 - Untuk mulai integrasi: ambil dari **prioritas** di atas; sample response & shape ada di
-  `scrapping_cuaca-bmkg-go-id/baseline/api_probes/` (per kota) dan `baseline/<route>/`.
+  `scrapping-api-bmkg/cuaca-bmkg-go-id/baseline/api_probes/` (per kota) dan `baseline/<route>/`.
 - Untuk audit: buka `bmkg-api-mapping.xlsx` (sheet API Mapping) (filter kolom Status/Family).
 - Update mapping: edit manual di `bmkg-api-mapping.xlsx` (xlsx satu file, main di sheet).

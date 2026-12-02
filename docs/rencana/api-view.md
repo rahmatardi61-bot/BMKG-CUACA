@@ -8,7 +8,7 @@ Keputusan yang **sudah** diambil: arahnya **per kebutuhan (view model), bukan pe
 Sisanya masih tugas terbuka (§5).
 
 Bekal: `docs/api-contract.md` (kontrak yang berlaku sekarang), `docs/penjelas/widget.md`
-(26 widget), `docs/scrapping_cuaca-bmkg-go-id/upstream-url.mjs` (peta route → upstream).
+(26 widget), `docs/scrapping-api-bmkg/cuaca-bmkg-go-id/upstream-url.mjs` (peta route → upstream).
 
 ---
 

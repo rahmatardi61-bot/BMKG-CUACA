@@ -13,7 +13,7 @@
 | "Apa yang masih harus dikerjakan?" | **`rencana/`** |
 | "Bagaimana cara pakai API/widget-nya?" | **`api-contract.md`** (kontrak) + `penjelas/widget.md` |
 | "Mau menyerahkan dokumen ke BMKG" | **`pengajuan-bmkg/`** |
-| "Butuh data mentah / hasil scraping" | **`scrapping_*/`, `screenshots/`, `artifacts/`** |
+| "Butuh data mentah / hasil scraping" | **`scrapping-api-bmkg/`**, `screenshots/`, `artifacts/` |
 
 ## Aturan tiap folder
 
@@ -67,7 +67,7 @@ untuk **memisahkan maksud**, bukan memecah topik jadi banyak file.
 | Folder | Isi |
 |---|---|
 | `pengajuan-bmkg/` | **Dokumen untuk diserahkan ke BMKG** (keluaran no. 4–7 dari daftar requirement). Hanya markdown + gambar, tanpa nilai rahasia, tanpa TODO |
-| `scrapping_cuaca-bmkg-go-id/`, `scrapping_satellite-*`, `scrapping_signature-*` | Data mentah, baseline JSON, tooling Playwright. Output tool — jangan diedit manual |
+| `scrapping-api-bmkg/` | **Satu folder untuk semua hasil scraping**, satu subfolder per situs sumber: `cuaca-bmkg-go-id/` (27 MB: baseline JSON, 64 probe API, tooling Playwright `capture/probe/api_probe/diff`), `satellite-bmkg-go-id/` (4,5 MB), `signature-bmkg-go-id/`. Output tool — jangan diedit manual |
 | `screenshots/` | Tangkapan widget (`widgets/`) dan kartu dashboard (`cards/`) untuk sheet audit |
 | `artifacts/` | Proposal (docx/pdf), `comparison.html`, aset asli, + `scripts/` pembuatnya |
 
@@ -92,12 +92,12 @@ untuk **memisahkan maksud**, bukan memecah topik jadi banyak file.
 - **xlsx** = satu file `bmkg-api-mapping.xlsx`, di-edit **manual** (WPS/Excel). Jangan membuat
   file xlsx baru.
 - **Data scraping** = output tool, jangan diedit manual; update via `node capture.mjs capture`
-  / `node api_probe.mjs` di folder tooling (lihat `scrapping_cuaca-bmkg-go-id/README.md`).
+  / `node api_probe.mjs` di folder tooling (lihat `scrapping-api-bmkg/cuaca-bmkg-go-id/README.md`).
 - **`artifacts/`** = non-kode. Script `artifacts/scripts/*` memakai path absolut ke repo root —
   jalankan dari mana saja.
 - **Kolom "URL asli BMKG"** di sheet adalah upstream sesungguhnya di balik route gateway kita
   (`/api/weather/current` → `https://cuaca.bmkg.go.id/api/presentwx/coord?lat=…&lon=…`). Peta
-  route-nya satu file: `docs/scrapping_cuaca-bmkg-go-id/upstream-url.mjs`, dipakai skrip
+  route-nya satu file: `docs/scrapping-api-bmkg/cuaca-bmkg-go-id/upstream-url.mjs`, dipakai skrip
   capture **dan** skrip sheet — tambah endpoint baru di `api/` berarti tambah satu baris di
   situ, bukan mengedit sheet.
 - **Sheet `Audit Card + Screenshot` acuannya halaman `/widgets`**, bukan komponen dashboard:
@@ -110,13 +110,13 @@ untuk **memisahkan maksud**, bukan memecah topik jadi banyak file.
   1. jalankan server yang menyajikan `/api/*` (dev `npm run dev` di :5173, atau
      `npm run build && PORT=8080 node server.mjs`) — `/api/embed-token` hanya ada di server,
      bukan di bundle browser
-  2. `node docs/scrapping_cuaca-bmkg-go-id/capture_widget_screenshots.js` →
+  2. `node docs/scrapping-api-bmkg/cuaca-bmkg-go-id/capture_widget_screenshots.js` →
      `docs/screenshots/widgets/*.png` (26 widget) + `dump.json`
   3. `python3 docs/artifacts/scripts/build_card_audit_sheet.py` → sheet `Audit Card +
      Screenshot` + `Sample Full`
   4. `python3 docs/artifacts/scripts/build_maritim_sheet.py` → sheet `API Maritim`
   5. (opsional, untuk sheet `Audit Content Card` per komponen dashboard)
-     `node docs/scrapping_cuaca-bmkg-go-id/capture_card_screenshots.js` →
+     `node docs/scrapping-api-bmkg/cuaca-bmkg-go-id/capture_card_screenshots.js` →
      `docs/screenshots/cards/`
 - Semua ini **modal pencocokan data** — bukan API docs resmi. Kekurangan data resmi diisi dari
   scraping; begitu BMKG merilis docs resmi, dokumen internal mengalah.
@@ -127,12 +127,12 @@ untuk **memisahkan maksud**, bukan memecah topik jadi banyak file.
 |---|---|
 | **Project redesign** (`src/`, repo ini) | Target implementasi |
 | **Original** `https://cuaca.bmkg.go.id/` | Acuan fitur & UI bawaan |
-| **Hasil scraping** (`scrapping_cuaca-bmkg-go-id/`) | Baseline data/API original |
+| **Hasil scraping** (`scrapping-api-bmkg/`) | Baseline data/API original, satu subfolder per situs |
 | **BMKG Open Data** `https://data.bmkg.go.id/prakiraan-cuaca/` | API **resmi** terdokumentasi (jalur terbaik ke depan) |
 
 ## Alur kerja cepat
 
-1. **Cek data berubah?** → `cd scrapping_cuaca-bmkg-go-id && node diff.mjs` (SAME/DIFF per endpoint)
+1. **Cek data berubah?** → `cd docs/scrapping-api-bmkg/cuaca-bmkg-go-id && node diff.mjs` (SAME/DIFF per endpoint)
 2. **Tahu API baru dari scraping?** → tambah baris di `bmkg-api-mapping.xlsx` (sheet API
    Mapping) + `penjelas/api-sumber.md`
 3. **Implementasi endpoint** → update kolom Status di xlsx + `penjelas/api-sumber.md`

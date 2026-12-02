@@ -610,4 +610,33 @@ export const ENDPOINTS: EndpointDoc[] = [
     ],
     warn: '`text` sengaja dibiarkan apa adanya (Inggris + singkatan) karena itu dokumen resmi. Terjemahan hanya ada di `phenomenon`. Kosong berarti tidak ada SIGMET aktif — bukan kegagalan.',
   },
+  {
+    path: '/api/widget-search',
+    group: 'geo',
+    title: 'Pencarian desa/kelurahan',
+    desc: 'Nama tempat resmi BMKG beserta kode `adm4` dan koordinat — langkah pertama sebelum memanggil endpoint cuaca mana pun.',
+    query: ['q'],
+    auth: true,
+    sample: 'curl -H "Authorization: Bearer $TOKEN" \\\n  "https://DOMAIN/api/widget-search?q=sleman"',
+    sampleRes: `{
+  "items": [
+    { "name": "Sleman", "region": "Sliyeg, Indramayu, Jawa Barat",
+      "lat": -6.4906309609, "lon": 108.3319020626,
+      "adm4": "32.12.12.2001", "source": "bmkg" },
+    { "name": "Sleman Lor", "region": "Sliyeg, Indramayu, Jawa Barat",
+      "lat": -6.4644083248, "lon": 108.3282996047,
+      "adm4": "32.12.12.2005", "source": "bmkg" }
+  ]
+}`,
+    fields: [
+      { name: 'items[].name', type: 'string', note: 'desa/kelurahan; untuk hasil lokal = nama kota' },
+      { name: 'items[].region', type: 'string', note: 'kecamatan, kotkab, provinsi' },
+      { name: 'items[].lat / lon', type: 'number', note: 'siap dipakai endpoint cuaca' },
+      { name: 'items[].adm4', type: 'string | null', note: 'kode wilayah 4 tingkat; null pada hasil daftar kota' },
+      { name: 'items[].source', type: 'string', note: 'bmkg = pencarian BMKG, bmkg-cities = daftar kota kita' },
+      { name: 'warning', type: 'string', note: 'hanya muncul bila BMKG gagal' },
+    ],
+    warn: 'Hasil selalu diawali daftar kota yang didukung widget (`source: bmkg-cities`), lalu hasil BMKG, tanpa nama kembar. Kalau BMKG gagal, respons tetap **200** berisi daftar kota + `warning` — jadi jangan pakai status HTTP untuk menyimpulkan "tidak ditemukan".',
+  },
+
 ];

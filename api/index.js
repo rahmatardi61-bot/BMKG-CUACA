@@ -33,6 +33,7 @@ const ENDPOINTS = [
   { path: '/api/aviation/summary', query: [], returns: '{ count, withData, stations[] }', live: true, note: '22 bandara daftar kita dalam SATU permintaan upstream (multi-ICAO), termasuk speciAt' },
   { path: '/api/aviation/taf', query: ['icao?', 'lat?', 'lon?'], returns: '{ station, issuedAt, validFrom, validUntil, taf }', live: true, note: 'taf.changes = TEMPO/BECMG/FM + PROB30/40, sudah diurai (lib/taf.js)' },
   { path: '/api/aviation/sigmet', query: ['fir?'], returns: '{ count, fir[], bulletins[], dropped, checkedAt }', live: true, note: 'hanya bulletin yang berlaku sekarang; pembatalan CNL & kedaluwarsa dibuang (lib/sigmet.js)' },
+  { path: '/api/widget-search', query: ['q'], returns: '{ items[] }', live: true, note: 'pencarian desa/kelurahan resmi BMKG (cuaca.bmkg.go.id/api/df/v1/adm/search) + daftar kota kita sebagai fallback; tiap item bawa adm4 & koordinat' },
   { path: '/api/aviation/metar', query: ['icao?', 'lat?', 'lon?'], returns: '{ station, observedAt, metar }', live: true, note: 'host & token terpisah (web-aviation); metar = hasil urai data_text, category = turunan kita, metar:null = stasiun belum melapor' },
 ];
 

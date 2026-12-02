@@ -1,7 +1,9 @@
 # Rencana: refactor UI `current-weather` jadi satu kartu
 
-**Status: OPSI A SUDAH DIKERJAKAN (2 Des 2026) — menunggu review.**
-Opsi B (satu gradien atmosfer) belum, menunggu keputusan setelah review.
+**Status: OPSI A dan OPSI B sudah dikerjakan (2 Des 2026) — menunggu pilihan final.**
+A = satu kartu tanpa ilustrasi. B = A + satu latar atmosfer yang warnanya ikut
+kondisi cuaca. Bedanya hanya lapisan latar; struktur & data identik, jadi memilih
+salah satu = membuang/menyimpan satu blok kecil di template.
 
 Sasaran: `src/components/CurrentWeather.vue` — widget `current-detail` di katalog
 (api-marker-nya bernama `current-weather`). Isinya 8 kartu terpisah yang sekarang
@@ -27,7 +29,38 @@ nilai karena "sudah ada di hero".
 
 ---
 
-## 1. Sebelum vs sesudah (opsi A)
+## 1a. Opsi B — latar atmosfer (sudah dikerjakan)
+
+Satu gradien untuk seluruh kartu; teks tetap di panel, jadi kontras tidak
+bergantung pada warna langit. Enam tone dipilih dari kondisi + siang/malam:
+
+| Tone | Kapan | Contoh isi |
+|---|---|---|
+| `clear` | cerah | biru langit → krem keemasan + Glow matahari |
+| `cloudy` | berawan/mendung | abu-biru dingin, glow tipis |
+| `rain` | hujan/gerimis | biru kelabu, tanpa glow |
+| `storm` | petir/kilat | ungu tua + glow violet |
+| `fog` | kabut/asap | abu netral, tanpa glow |
+| `night` | di luar sunrise–sunset | biru malam + glow pucat |
+
+Detail implementasi yang penting:
+
+- **Siang/malam** dihitung dari `sunrise`–`sunset` API kota itu (bukan jam
+  perangkat), memakai offset WIB/WITA seperti busur matahari.
+- **Ikon ikut malam**: kalau tone = `night`, ikon `Sun`/`SunDim`/`CloudSun` dari API
+  ditukar ke `Moon`/`CloudMoon`. Sebelumnya jam 22.30 masih menampilkan matahari.
+- **Glow dipisah terang/gelap.** Amber di atas biru tua jadi cokelat keruh — versi
+  gelap memakai cahaya pucat alfa rendah (`.14`), bukan kuning pekat.
+- Panel baris 2–4 memakai latar 95% (bukan 100%) supaya gradien masih terasa di
+  tepi, tanpa mengorbankan kontras teks.
+- Tetap **0 keyframes**; yang ada hanya transisi CSS titik busur & jarum arah.
+
+Verifikasi visual (tangkapan di `docs/artifacts/screenshots/current-weather/`):
+`after-b-embed-420-dark/light`, `after-b-embed-420-night` (jam dipaksa 22.30),
+`after-b-embed-420-storm` (respons diubah jadi "Hujan Petir"), `after-b-embed-420-cloudy`,
+`after-b-dash-800-dark/light`.
+
+## 1b. Sebelum vs sesudah (opsi A — struktur & data)
 
 | Ukuran | Sebelum | Sesudah |
 |---|---|---|
@@ -121,16 +154,17 @@ Aturan yang mengikat bentuk ini:
 | **Satuan terpisah dari angka**, kecil dan lebih pudar (`31°` + `C`). | `8.6km/jam` sekarang menyatu. |
 | **Nilai kosong tampil `—`**, bukan `0`. | Lihat §5. |
 
-### Pilihan ilustrasi (perlu keputusanmu)
+### Pilihan ilustrasi (keduanya sudah jadi, tinggal pilih)
 
 | Opsi | Hasil | Ongkos |
 |---|---|---|
-| **A. Tanpa ilustrasi** — hanya ikon cuaca + tipografi | paling rapi, paling ringan, paling cepat | kehilangan "rasa" visual yang sekarang ada |
-| **B. Satu latar atmosfer** di balik kartu (gradien langit sesuai kondisi: cerah/hujan/malam), teks di atas panel solid | tetap ada suasana, tetap satu fokus | 1 SVG gradien, ~30 baris |
+| **A. Tanpa ilustrasi** ✅ jadi | paling rapi & paling ringan | kehilangan suasana visual |
+| **B. Satu latar atmosfer** ✅ jadi | ada suasana, tetap satu fokus | ~25 baris peta tone di komponen |
 | **C. Pertahankan ilustrasi per kartu** | tidak menyelesaikan masalah | — |
 
-**Rekomendasi: B**, karena dashboard ini memang ingin terasa hidup, dan satu latar
-gradien tidak menambah titik fokus seperti delapan adegan.
+Selisih A dan B: satu blok latar (2 div gradien + 1 div glow) dan satu computed
+`tone` berisi 6 entri warna. Tidak ada perbedaan struktur, data, atau performa
+yang berarti — keduanya 0 keyframes.
 
 ## 5. Apa yang dihapus
 
@@ -178,7 +212,7 @@ gradien tidak menambah titik fokus seperti delapan adegan.
 - [x] Tulis ulang template: 1 kartu, 4 baris (§4), pemisah garis 1 px dari `gap-px`.
 - [x] Grid internal: 2 kolom < 640 px, 4 kolom ≥ 640 px; tanpa `col-span`.
 - [x] Hapus 12 `<svg>` adegan; tinggal ikon cuaca + ikon sel + busur matahari (garis CSS).
-- [ ] (opsi B, belum) satu gradien latar + panel solid untuk teks.
+- [x] (opsi B) satu gradien latar + glow + panel 95% untuk teks (§1a).
 
 ### Tahap 2 — ikon & tipografi ✅
 - [x] Satu set ikon Lucide, 14–24 px, `stroke-1.75`, monokrom; tile berwarna dihapus.
@@ -210,8 +244,9 @@ gradien tidak menambah titik fokus seperti delapan adegan.
 
 ## 9. Pertanyaan yang masih terbuka
 
-1. **Ilustrasi: A (tanpa), B (satu gradien atmosfer), atau C (tetap per kartu)?**
-   Rekomendasi **B**. Ini satu-satunya keputusan yang masih menahan Tahap 1.
+1. **Pakai A atau B?** Keduanya sudah ada dan hanya berbeda di lapisan latar.
+   Perbandingan tangkapan: `after-*` (A) vs `after-b-*` (B) di
+   `docs/artifacts/screenshots/current-weather/`.
 2. **Baris 2 di layar lebar**: 4 sel sejajar, atau 4 sel + satu tren kecil?
    Rencana ini **tanpa** tren/sparkline (tidak ada data historis di endpoint kita).
    Kalau mau, itu pekerjaan terpisah.

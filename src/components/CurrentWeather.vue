@@ -63,27 +63,89 @@ const additionalWeatherData = computed(
   () => props.additionalInfo || getAdditionalWeatherData(props.selectedCity),
 );
 
+// ── Jam lokal kota: dipakai busur matahari DAN penentuan siang/malam ────────
+const cityNowMinutes = computed(() => {
+  void currentMinute.value; // ikut bergerak tiap menit
+  // kota di WITA punya offset berbeda dari WIB
+  const offset = /makassar|denpasar/.test(props.selectedCity.toLowerCase()) ? 8 : 7;
+  const utc = currentTime.value.getTime() + currentTime.value.getTimezoneOffset() * 60000;
+  const t = new Date(utc + 3600000 * offset);
+  return t.getHours() * 60 + t.getMinutes();
+});
+
+const minutesOf = (hhmm?: string) => {
+  const [h, m] = (hhmm ?? '').split(':').map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+};
+
+const isDay = computed(() => {
+  const rise = minutesOf(additionalWeatherData.value?.sunrise);
+  const set = minutesOf(additionalWeatherData.value?.sunset);
+  if (rise === null || set === null) return true;
+  return cityNowMinutes.value >= rise && cityNowMinutes.value < set;
+});
+
 // ── Busur matahari: rasio 0 (terbit) … 1 (terbenam) untuk posisi titik ───────
 const sunRatio = computed(() => {
-  const a = additionalWeatherData.value;
-  if (!a?.sunrise || !a?.sunset) return null;
-  void currentMinute.value; // ikut bergerak tiap menit
+  const rise = minutesOf(additionalWeatherData.value?.sunrise);
+  const set = minutesOf(additionalWeatherData.value?.sunset);
+  if (rise === null || set === null) return null;
 
-  // kota di WITA punya offset berbeda dari WIB
-  const city = props.selectedCity.toLowerCase();
-  const offset = /makassar|denpasar/.test(city) ? 8 : 7;
-  const utc = currentTime.value.getTime() + currentTime.value.getTimezoneOffset() * 60000;
-  const cityTime = new Date(utc + 3600000 * offset);
-  const now = cityTime.getHours() * 60 + cityTime.getMinutes();
-
-  const [srH, srM] = a.sunrise.split(':').map(Number);
-  const [ssH, ssM] = a.sunset.split(':').map(Number);
-  const rise = srH * 60 + srM;
-  const set = ssH * 60 + ssM;
-
+  const now = cityNowMinutes.value;
   if (now < rise) return 0;
   if (now >= set) return 1;
   return Math.max(0, Math.min(1, (now - rise) / (set - rise)));
+});
+
+// ── Opsi B: SATU latar atmosfer, dipilih dari kondisi + siang/malam ─────────
+// Teks tetap di panel, jadi kontras tidak bergantung pada gradien.
+// Glow dipisah terang/gelap: amber di atas biru tua jadi cokelat keruh, jadi versi
+// gelap memakai cahaya pucat alfa rendah (bukan kuning pekat).
+type Tone = { light: string; dark: string; glowLight?: string; glowDark?: string };
+
+const TONES: Record<'clear' | 'cloudy' | 'rain' | 'storm' | 'fog' | 'night', Tone> = {
+  clear: {
+    light: 'linear-gradient(135deg, #dbeafe 0%, #eef2ff 50%, #fef7e6 100%)',
+    dark: 'linear-gradient(135deg, #0b2545 0%, #12385e 55%, #33285a 100%)',
+    glowLight: 'radial-gradient(circle, rgba(251,191,36,.30) 0%, rgba(251,191,36,0) 72%)',
+    glowDark: 'radial-gradient(circle, rgba(255,237,213,.14) 0%, rgba(255,237,213,0) 72%)',
+  },
+  cloudy: {
+    light: 'linear-gradient(135deg, #e2e8f0 0%, #dbeafe 30%, #cbd5e1 100%)',
+    dark: 'linear-gradient(135deg, #111c2e 0%, #1c2b3f 60%, #243348 100%)',
+    glowLight: 'radial-gradient(circle, rgba(148,163,184,.20) 0%, rgba(148,163,184,0) 72%)',
+    glowDark: 'radial-gradient(circle, rgba(203,213,225,.10) 0%, rgba(203,213,225,0) 72%)',
+  },
+  rain: {
+    light: 'linear-gradient(135deg, #dbeafe 0%, #c7d2fe 40%, #cbd5e1 100%)',
+    dark: 'linear-gradient(135deg, #0b1220 0%, #16243a 55%, #1e3a5f 100%)',
+  },
+  storm: {
+    light: 'linear-gradient(135deg, #e2e8f0 0%, #c4b5fd 45%, #cbd5e1 100%)',
+    dark: 'linear-gradient(135deg, #0a0f1a 0%, #1e1b4b 55%, #312e81 100%)',
+    glowLight: 'radial-gradient(circle, rgba(167,139,250,.22) 0%, rgba(167,139,250,0) 72%)',
+    glowDark: 'radial-gradient(circle, rgba(196,181,253,.15) 0%, rgba(196,181,253,0) 72%)',
+  },
+  fog: {
+    light: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 50%, #cbd5e1 100%)',
+    dark: 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #334155 100%)',
+  },
+  night: {
+    light: 'linear-gradient(135deg, #dbeafe 0%, #c7d2fe 55%, #e9d5ff 100%)',
+    dark: 'linear-gradient(135deg, #050b17 0%, #101a33 55%, #1e1b4b 100%)',
+    glowLight: 'radial-gradient(circle, rgba(226,232,240,.20) 0%, rgba(226,232,240,0) 72%)',
+    glowDark: 'radial-gradient(circle, rgba(226,232,240,.12) 0%, rgba(226,232,240,0) 72%)',
+  },
+};
+
+const tone = computed<Tone>(() => {
+  const st = `${props.weatherData.status} ${props.weatherData.icon}`.toLowerCase();
+  if (!isDay.value) return TONES.night;
+  if (/petir|kilat|lightning/.test(st)) return TONES.storm;
+  if (/hujan|gerimis|rain/.test(st)) return TONES.rain;
+  if (/kabut|asap|fog/.test(st)) return TONES.fog;
+  if (/berawan|mendung|cloud/.test(st)) return TONES.cloudy;
+  return TONES.clear;
 });
 
 // ── Ikon cuaca: SATU ikon, dipetakan dari `weatherData.icon` ─────────────────
@@ -92,9 +154,16 @@ const ICONS = {
   CloudLightning, CloudFog, Snowflake, SunDim,
 } as const;
 
-const weatherIcon = computed(
-  () => ICONS[(props.weatherData.icon as keyof typeof ICONS)] ?? ICONS.Cloud,
-);
+// malam: ikon matahari dari API tidak masuk akal di jam 22 — tukar ke bulan
+const NIGHT_SWAP: Record<string, keyof typeof ICONS> = {
+  Sun: 'Moon', SunDim: 'Moon', CloudSun: 'CloudMoon',
+};
+
+const weatherIcon = computed(() => {
+  const raw = props.weatherData.icon as keyof typeof ICONS;
+  const key = !isDay.value && NIGHT_SWAP[raw] ? NIGHT_SWAP[raw] : raw;
+  return ICONS[key] ?? ICONS.Cloud;
+});
 
 // ── Tingkat UV resmi 5 tingkat (dulu hanya 2: 'Sangat Tinggi' / 'Sedang') ────
 const uv = computed(() => {
@@ -128,8 +197,24 @@ const arrowAngle = computed(() => additionalWeatherData.value?.windAngle ?? 0);
 <template>
   <div
     v-api-marker:current-weather
-    class="weather-card overflow-hidden rounded-[4px] border border-white/60 bg-white/80 shadow-sm backdrop-blur-xl dark:border-white/[0.06] dark:bg-brand-navy-900/75"
+    class="weather-card relative overflow-hidden rounded-[4px] border border-white/60 shadow-sm dark:border-white/[0.06]"
   >
+    <!-- Opsi B: SATU latar atmosfer untuk seluruh kartu, warnanya ikut kondisi.
+         Dua lapis karena `dark:` tidak bisa dipakai di inline style. -->
+    <div class="pointer-events-none absolute inset-0 dark:hidden" :style="{ background: tone.light }" />
+    <div class="pointer-events-none absolute inset-0 hidden dark:block" :style="{ background: tone.dark }" />
+    <div
+      v-if="tone.glowLight"
+      class="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full dark:hidden"
+      :style="{ background: tone.glowLight }"
+    />
+    <div
+      v-if="tone.glowDark"
+      class="pointer-events-none absolute -right-16 -top-24 hidden h-80 w-80 rounded-full dark:block"
+      :style="{ background: tone.glowDark }"
+    />
+
+    <div class="relative">
     <!-- ── Baris 1: suhu — satu-satunya angka besar di kartu ini ───────────── -->
     <div class="flex items-start gap-3.5 px-4 pb-3.5 pt-4">
       <div class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-300">
@@ -158,7 +243,7 @@ const arrowAngle = computed(() => additionalWeatherData.value?.windAngle ?? 0);
       <div
         v-for="m in metrics"
         :key="m.key"
-        class="bg-white/80 px-3.5 py-3 dark:bg-brand-navy-900/75"
+        class="bg-white/95 px-3.5 py-3 dark:bg-[#0b1421]/95"
       >
         <div class="flex items-center gap-1.5 text-slate-400 dark:text-slate-500">
           <!-- ikon arah satu-satunya yang bergerak: transisi 400ms saat nilai berubah -->
@@ -181,7 +266,7 @@ const arrowAngle = computed(() => additionalWeatherData.value?.windAngle ?? 0);
     </div>
 
     <!-- ── Baris 3: UV + fase bulan, satu baris keterangan ──────────────────── -->
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-slate-200/70 px-4 py-2.5 dark:border-white/[0.06]">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-slate-200/70 bg-white/95 px-4 py-2.5 dark:border-white/[0.06] dark:bg-[#0b1421]/95">
       <span class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
         <Sun class="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" :stroke-width="1.75" />
         UV
@@ -199,7 +284,7 @@ const arrowAngle = computed(() => additionalWeatherData.value?.windAngle ?? 0);
     </div>
 
     <!-- ── Baris 4: busur matahari — garis tipis, satu titik bergerak ────────── -->
-    <div class="border-t border-slate-200/70 px-4 py-3 dark:border-white/[0.06]">
+    <div class="border-t border-slate-200/70 bg-white/95 px-4 py-3 dark:border-white/[0.06] dark:bg-[#0b1421]/95">
      <div class="mx-auto flex w-full max-w-[520px] items-center gap-2.5">
       <span class="flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
         <Sunrise class="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" :stroke-width="1.75" />
@@ -219,6 +304,7 @@ const arrowAngle = computed(() => additionalWeatherData.value?.windAngle ?? 0);
         <Sunset class="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" :stroke-width="1.75" />
       </span>
      </div>
+    </div>
     </div>
   </div>
 </template>

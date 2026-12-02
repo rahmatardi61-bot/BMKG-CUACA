@@ -407,7 +407,7 @@ const arrowAngle = computed(() => additionalWeatherData.value?.windAngle ?? 0);
    pertunjukan; semuanya berhenti saat pengguna minta gerak minimal. */
 .wx-sun { animation: wx-turn 26s linear infinite; }
 .wx-cloud { animation: wx-sway 7s ease-in-out infinite; }
-.wx-rain { animation: wx-fall 1.8s ease-in-out infinite; }
+.wx-rain { animation: wx-fall 1.8s ease-in-out infinite; } /* shortcut: ikon ikut bergerak, bukan titik hujan satu per satu — path Lucide tidak bisa ditarget; ganti kalau perlu animasi per tetes */
 .wx-bolt { animation: wx-flash 4s ease-in-out infinite; }
 .wx-moon { animation: wx-glow 5s ease-in-out infinite; }
 

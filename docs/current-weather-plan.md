@@ -60,6 +60,36 @@ Verifikasi visual (tangkapan di `docs/artifacts/screenshots/current-weather/`):
 `after-b-embed-420-storm` (respons diubah jadi "Hujan Petir"), `after-b-embed-420-cloudy`,
 `after-b-dash-800-dark/light`.
 
+## 1c. Pengayaan visual (lanjutan opsi B)
+
+Kesan "flat polos" setelah B dijawab dengan empat hal, semuanya kecil:
+
+| Bagian | Sebelum (B) | Sekarang |
+|---|---|---|
+| Badge ikon | lingkaran abu netral | kotak `rounded-xl` + **border + latar + ikon berwarna per tone** (amber/violet/sky/indigo/slate) |
+| Ikon sel (angin, arah, kelembapan, visibilitas) | abu semua | tiap ikon punya warna tipis sendiri (sky/amber/cyan/violet) |
+| UV | teks biasa | **pill** ber-border & berwarna mengikuti 5 tingkat UV |
+| Busur matahari | garis lurus 1px + titik | **SVG kurva Bezier**: trek abu + jalur amber yang terisi sesuai jam, titik di atas kurva |
+
+Animasi (semua SVG/ikon, satu per tone): matahari **berputar** 26 dtk,
+awan **bergoyang** 7 dtk, hujan **turun-naik** 1,8 dtk, petir **berkedip**
+4 dtk, bulan **berdenyut** 5 dtk. Busur terisi lewat transisi
+`stroke-dashoffset` 700 ms. Semua dimatikan saat `prefers-reduced-motion: reduce`
+(sudah diuji: `animation-name` jadi `none`).
+
+Dua jebakan yang ketemu saat mengerjakan:
+
+1. **`pathLength="100"` + `vector-effect="non-scaling-stroke"`** → Chrome
+   menggambar dasharray di posisi salah (potongan amber muncul di ujung kanan
+   padahal jam baru 11). Solusi: panjang kurva dihitung sendiri (60 sampel) dan
+   `vector-effect` dibuang.
+2. **`preserveAspectRatio="none"`** bikin tebal garis melar kalau viewBox jauh
+   dari ukuran asli. viewBox dipilih `400×40` — mendekati lebar 380–520 px dan
+   tinggi `h-10`, jadi skala X/Y hampir sama.
+
+Tinggi kartu: 372 px di 420 (dari 329), 298 px di dashboard 800 (dari 255) —
+tambahan datang dari busur + label jamnya. Tanpa scroll horizontal di 360/420/768.
+
 ## 1b. Sebelum vs sesudah (opsi A — struktur & data)
 
 | Ukuran | Sebelum | Sesudah |

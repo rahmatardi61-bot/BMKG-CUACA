@@ -4,13 +4,19 @@
 // GET /api/widget-search?q=sleman        Authorization: Bearer <jwt>
 // → { items: [{ name, region, lat, lon, adm4, source }] }
 //
-// Sumber: https://www.bmkg.go.id/api/cuaca/search?q=…  (desa/kelurahan resmi
-// BMKG, lengkap dengan kode adm4). Menggantikan Nominatim/OpenStreetMap.
+// Sumber: https://cuaca.bmkg.go.id/api/df/v1/adm/search?keyword=…  (desa/
+// kelurahan resmi BMKG, lengkap adm1–adm4 + koordinat + timezone). Satu domain
+// dengan sumber cuaca lain, bukan www.bmkg.go.id.
 //
-// Kenapa tetap diproksi dan bukan dipanggil browser langsung:
-// endpoint itu menolak (401) tanpa header `x-api-key`, dan nilainya token
-// sesi yang hanya ada di HTML www.bmkg.go.id — tidak bisa dibuat browser
-// partner. Server kita yang mengambil & menyimpannya (cache di memori).
+// Endpoint itu menolak (403) tanpa header `Referer: https://cuaca.bmkg.go.id/`;
+// tidak ada `x-api-key`, tidak ada HTML yang perlu di-scrape. Versi sebelumnya
+// memakai www.bmkg.go.id/api/cuaca/search yang menuntut x-api-key hasil scrape
+// halaman — sejak www dipagari challenge Cloudflare, jalur itu mati dan
+// pencarian hanya menyisakan daftar kota kita.
+//
+// Kenapa tetap diproksi: browser partner tidak bisa mengirim Referer milik
+// cuaca.bmkg.go.id, dan permintaan lintas origin dari domain partner tidak
+// membawa Referer yang diharapkan.
 //
 // Kalau BMKG gagal, daftar kota kita (lib/cities.js) tetap dijadikan hasil
 // supaya kolom pencarian tidak mati total.
@@ -35,57 +41,29 @@ const json = (body, status = 200) =>
 
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
-const BMKG_PAGE = 'https://www.bmkg.go.id/cuaca/prakiraan-cuaca'; // /cuaca/ → 301 ke sini
-const BMKG_SEARCH = 'https://www.bmkg.go.id/api/cuaca/search';
+const BMKG_SEARCH = 'https://cuaca.bmkg.go.id/api/df/v1/adm/search';
 
-// Tanpa cache respons: hasil pencarian BMKG selalu diambil baru. Cache 10 menit
-// per query pernah membuat hasil lama tampak seperti hasil baru saat upstream
-// diubah. Yang tetap disimpan hanya kunci x-api-key di bawah — itu kredensial,
-// bukan data (dan dibuang begitu ditolak).
-
-// Token x-api-key situs BMKG. Skemanya tidak didokumentasikan, jadi kita
-// perlakukan sebagai barang rapuh: simpan singkat + buang saat ditolak.
-const keyState = { value: '', exp: 0 };
-const KEY_TTL_MS = 3 * 60 * 1000;
-
-async function getApiKey() {
-  if (keyState.value && Date.now() < keyState.exp) return keyState.value;
-  const html = await (await fetch(BMKG_PAGE, { headers: { 'User-Agent': UA, Accept: 'text/html' } })).text();
-  // bentuk: S4H53-cB.eyJleHAi….IDO7WS5t…  (prefix acak + payload + tanda tangan).
-  // Prefix boleh mengandung '-', jadi jangan disempitkan ke alnum saja.
-  const tok = html.match(/[A-Za-z0-9_-]{6,12}\.eyJleHAi[A-Za-z0-9_=-]*\.[A-Za-z0-9_-]+/)?.[0];
-  if (!tok) throw new Error('token x-api-key BMKG tidak ditemukan di halaman /cuaca/');
-  Object.assign(keyState, { value: tok, exp: Date.now() + KEY_TTL_MS });
-  return tok;
-}
-
-function dropApiKey() {
-  Object.assign(keyState, { value: '', exp: 0 });
-}
+// Tanpa cache respons: hasil pencarian selalu diambil baru. Tidak ada
+// kredensial yang perlu disimpan — cukup Referer, dan itu selalu sama.
 
 async function fromBmkg(q) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const key = await getApiKey();
-    const res = await fetch(`${BMKG_SEARCH}?q=${encodeURIComponent(q)}`, {
-      headers: { 'User-Agent': UA, Accept: 'application/json', 'x-api-key': key },
-    });
-    if (res.status === 401 || res.status === 403) {
-      // token kedaluwarsa/ditolak → ambil baru, coba sekali lagi
-      dropApiKey();
-      continue;
-    }
-    if (!res.ok) throw new Error(`BMKG search ${res.status}`);
-    const rows = await res.json();
-    return (Array.isArray(rows) ? rows : []).map((r) => ({
-      name: r.desa || r.kecamatan || r.kotkab || q,
-      region: [r.kecamatan, r.kotkab, r.provinsi].filter(Boolean).join(', '),
-      lat: Number(r.lat),
-      lon: Number(r.lon),
-      adm4: r.adm4 || null,
-      source: 'bmkg',
-    }));
+  const res = await fetch(`${BMKG_SEARCH}?keyword=${encodeURIComponent(q)}`, {
+    headers: { 'User-Agent': UA, Accept: 'application/json', Referer: 'https://cuaca.bmkg.go.id/' },
+  });
+  if (res.status === 403) {
+    // Referer ditolak → jalur ini berubah; sebut apa adanya, jangan diam.
+    throw new Error('pencarian BMKG menolak Referer (403)');
   }
-  throw new Error('token x-api-key BMKG ditolak (401) dua kali');
+  if (!res.ok) throw new Error(`pencarian BMKG ${res.status}`);
+  const rows = await res.json();
+  return (Array.isArray(rows) ? rows : []).map((r) => ({
+    name: r.desa || r.kecamatan || r.kotkab || q,
+    region: [r.kecamatan, r.kotkab, r.provinsi].filter(Boolean).join(', '),
+    lat: Number(r.lat),
+    lon: Number(r.lon),
+    adm4: r.adm4 || null,
+    source: 'bmkg',
+  }));
 }
 
 function fromLocal(q) {

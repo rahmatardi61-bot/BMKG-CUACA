@@ -108,8 +108,11 @@ Yang masih disimpan hanya **kredensial, bukan data**:
 |---|---|---|
 | JWKS Keycloak (kunci verifikasi token) | 10 menit | `lib/jwt.js` |
 | `x-public-token` BMKG (hasil ekstrak HTML beranda) | 25 menit | `lib/upstream.js` |
-| `x-api-key` pencarian BMKG | 3 menit (dibuang saat 401/403) | `api/widget-search.js` |
 | Token Keycloak service | sampai `exp` | `api/embed-token.ts` |
+
+Pencarian lokasi (`api/widget-search.js`) tidak lagi menyimpan kredensial: sumber
+sekarang `cuaca.bmkg.go.id/api/df/v1/adm/search` yang hanya menuntut header
+`Referer` tetap, bukan `x-api-key` hasil scrape HTML.
 
 Tidak ada cache di disk — semuanya di memori instance, jadi restart proses
 mengosongkannya. Di sisi browser juga tidak ada cache HTTP: semua respons `json()`
@@ -464,6 +467,7 @@ drawer menampilkan alasan + tombol coba lagi, dan menyatakan angka di bawahnya c
 | 30 Nov 2026 | `aviation/sigmet`: hanya bulletin yang berlaku; pembatalan `CNL SIGMET` dan bulletin yang dibatalkan disaring di server. `phenomenon`, `levels`, `danger` = turunan kita. |
 | 30 Nov 2026 | `aviation/metar` (pertama): data penerbangan BMKG. Host terpisah `web-aviation.bmkg.go.id`, token sendiri (`AVIATION_TOKEN`, server saja). `metar` = hasil urai `data_text`, bukan kiriman BMKG; `observedAt` = field `observed_time` upstream. |
 | 30 Nov 2026 | `coordsOf()` sekarang **menolak** `lat`/`lon` yang tidak dikirim. Sebelumnya `Number(null)` = `0`, jadi permintaan tanpa koordinat lolos sebagai titik `0,0`. |
+| 2 Des 2026 | `widget-search` pindah sumber: `cuaca.bmkg.go.id/api/df/v1/adm/search?keyword=…` (butuh `Referer`, tanpa kredensial) menggantikan `www.bmkg.go.id/api/cuaca/search` + `x-api-key` hasil scrape halaman. Bentuk keluaran **tidak berubah** (`items[].name/region/lat/lon/adm4/source`), jadi pemanggil tidak terpengaruh — tapi tanpa ini pencarian mati: www.bmkg.go.id kini dijawab challenge Cloudflare, jadi yang tersisa hanya 10 kota di `lib/cities.js`. |
 | 2 Des 2026 | `venues/nearby` menerima **dua bentuk** koordinat dari BE: `lat`/`lng` langsung (bentuk baru) dan `coordinates: [bujur, lintang]` (bentuk lama, GeoJSON). `lat`/`lng` menang bila keduanya ada. Bentuk keluaran kita tidak berubah (`lat`, `lng`), jadi pemanggil tidak terpengaruh — tapi tanpa ini perubahan BE membuat semua pin tempat jatuh ke `(0,0)`. `pickCoords()` diekspor supaya bisa diperiksa terpisah. |
 
 Kalau arti sebuah field berubah, **wajib** menambah baris di sini — tidak ada

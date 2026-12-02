@@ -767,8 +767,8 @@ tanpa error di console. Kalau tampilan Angular tiba-tiba "polos", periksa
 
 | Endpoint | Isi |
 |---|---|
-| `GET /api/widget-catalog` | 25 widget (id, `needsCity`, `live`, catatan MOCK) + 10 kota |
-| `GET /api/widget-search?q=…` | kota kita + kelurahan via OpenStreetMap |
+| `GET /api/widget-catalog` | 26 widget (id, `needsCity`, `live`, catatan MOCK) + 10 kota |
+| `GET /api/widget-search?q=…` | pencarian desa/kelurahan resmi BMKG (`cuaca.bmkg.go.id/api/df/v1/adm/search`, butuh `Referer`) + daftar kota kita sebagai fallback |
 
 Pilihan lokasi diteruskan dengan satu pesan:
 

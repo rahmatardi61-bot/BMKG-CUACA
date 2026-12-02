@@ -1,5 +1,10 @@
 # Widget Embed — sematkan kartu BMKG di website lain
 
+Dokumen ini menggabungkan tiga hal: cara memasang widget, cara memakainya untuk membangun dashboard (termasuk oleh agen AI), dan bukti bahwa widget tidak terikat framework tertentu.
+
+## Panduan pemasangan widget
+
+
 > **Status: POC (proof of concept) untuk pengembangan internal — belum untuk konsumsi publik.**
 > Keterbatasan terbesar bukan di tampilan, tapi di **akses data**: sebagian API BMKG menutup
 > CORS dan mewajibkan header khusus (diakali lewat proxy sendiri), sebagian lagi tidak punya
@@ -13,7 +18,7 @@
 Fitur: kartu dashboard BMKG bisa ditempel di web pihak lain dengan **1 div + 1 token**
 (+ loader). Kode: branch `feature/widget-embed`. Dokumentasi & demo: **`/widgets`**.
 
-## Keputusan desain (dan alasannya)
+### Keputusan desain (dan alasannya)
 
 | Keputusan | Alasan |
 |---|---|
@@ -25,7 +30,7 @@ Fitur: kartu dashboard BMKG bisa ditempel di web pihak lain dengan **1 div + 1 t
 | `/embed` **tanpa gate login** | Kalau di-gate, iframe di web klien akan menampilkan halaman login. |
 | apiMarker **tidak** dipasang di `/widgets` & `/embed` | Panel dev hanya jadi noise di materi presentasi. |
 
-## Arsitektur
+### Arsitektur
 
 ```
 embed.html                     entry Vite terpisah
@@ -50,7 +55,7 @@ loader fetch `/api/embed-js` dengan `Authorization` → script inti membuat
 `bmkg-embed-ready`, parent balas token → widget verifikasi ke server, ambil data,
 lapor tinggi lewat `postMessage` → loader menyesuaikan `iframe.height`.
 
-## 1 server, banyak widget
+### 1 server, banyak widget
 
 Semua widget dilayani **satu aplikasi/domain** — pemisahnya hanya query `?widget=`.
 Klien yang butuh 4 widget di satu halaman cukup 4 `<div>` + **1 script** (loader
@@ -64,7 +69,7 @@ dipakai bersama, dimuat sekali). Yang bertambah hanya jumlah iframe dan request 
 /api/embed-js                     ← 1 script (butuh token) untuk semuanya
 ```
 
-## Autentikasi — 4 kunci, 1 verifikator
+### Autentikasi — 4 kunci, 1 verifikator
 
 Widget **tidak lagi terbuka untuk siapa saja**. Tanpa token Keycloak yang sah, tidak ada
 satu pun data yang keluar. Ada empat pintu, semuanya diperiksa dengan fungsi yang sama
@@ -80,7 +85,7 @@ satu pun data yang keluar. Ada empat pintu, semuanya diperiksa dengan fungsi yan
 Kunci 4 yang paling penting: shell HTML statis tidak bisa dijaga tanpa SSR, tapi shell
 itu **tidak berisi data**. Yang dijaga adalah data.
 
-### Alur (dari sisi partner)
+#### Alur (dari sisi partner)
 
 ```
 ① backend partner  → POST Keycloak (client_credentials) → JWT 300 detik
@@ -95,7 +100,7 @@ itu **tidak berisi data**. Yang dijaga adalah data.
 Token **tidak** ditaruh di URL iframe (tidak muncul di log akses, Referer, atau riwayat).
 Satu token dipakai ulang oleh semua widget di halaman itu.
 
-### Setup di sisi partner
+#### Setup di sisi partner
 
 1. **Simpan kredensial di server**, bukan di browser:
 
@@ -152,7 +157,7 @@ Satu token dipakai ulang oleh semua widget di halaman itu.
    Var A memakai `fetch` + `eval` di dalam. **CSP ketat** (tanpa `'unsafe-eval'`)
    memblokir keduanya — lihat catatan di bawah.
 
-### Indikator di `/widgets`
+#### Indikator di `/widgets`
 
 Halaman dokumentasi **tidak** meminta token otomatis (berbeda dari dashboard `/`), supaya
 kelihatan bahwa token adalah urusan partner:
@@ -168,7 +173,7 @@ kelihatan bahwa token adalah urusan partner:
 Tombol Generate mensimulasikan **backend partner** (server kita yang memegang
 `client_secret`). Di produksi tombol itu tidak ada — token datang dari server partner.
 
-### Endpoint
+#### Endpoint
 
 | Endpoint | Fungsi |
 |---|---|
@@ -181,7 +186,7 @@ Env server: `KEYCLOAK_REALM_URL`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET`
 (`.env` gitignored). JWKS di-cache 10 menit per instance — **Keycloak mati tidak
 mematikan widget**, key lama masih bisa memverifikasi.
 
-### Kegagalan yang sering (sudah diuji)
+#### Kegagalan yang sering (sudah diuji)
 
 | Gejala | Penyebab |
 |---|---|
@@ -192,7 +197,7 @@ mematikan widget**, key lama masih bisa memverifikasi.
 | Widget kosong, **tanpa** pesan | `embed.js` lama masih tertempel → ganti ke `bmkg-embed.js` |
 | `403` dari `/api/embed-token` | dipanggil dari origin lain — memang dilarang (keran token) |
 
-### Shortcut yang disengaja (dan kapan harus diganti)
+#### Shortcut yang disengaja (dan kapan harus diganti)
 
 | Shortcut | Batasannya | Kapan diganti |
 |---|---|---|
@@ -204,13 +209,13 @@ mematikan widget**, key lama masih bisa memverifikasi.
 
 Pencabutan akses masih manual: rotasi `client_secret` di Keycloak → semua token baru gagal.
 
-## Tema widget
+### Tema widget
 
 `?theme=dark|light|auto` (default `dark`). Komponen sudah punya varian `dark:`, jadi
 EmbedApp cukup toggle class `dark` di `<html>`. `auto` mengikuti `prefers-color-scheme`.
 Halaman `/widgets` meneruskan tema aktifnya ke setiap preview.
 
-## Format kode di dokumentasi
+### Format kode di dokumentasi
 
 Blok kode bergaya shell supaya bisa langsung dipakai:
 
@@ -223,7 +228,7 @@ curl -s "https://DOMAIN/embed.html?widget=satellite" > widget-satellite.html
 <script async src="https://DOMAIN/embed.js"></script>
 ```
 
-## Token & auto-refresh
+### Token & auto-refresh
 
 `/widgets` meminta token saat tombol **Generate token** ditekan — bukan saat
 halaman dibuka. Setelah itu token diperbarui sendiri **60 detik sebelum habis**
@@ -241,7 +246,7 @@ Ini hanya untuk halaman dokumentasi (simulasi sisi partner). Loader
 backend partner. `BmkgWidget.init()` mengembalikan `Promise<boolean>`; `false`
 berarti token ditolak dan partner perlu minta token baru.
 
-## Widget yang tersedia (25)
+### Widget yang tersedia (25)
 
 Urutan tabel = urutan render `src/pages/MainDashboard.vue`, supaya membandingkan
 `/widgets` dengan `/dashboard` gampang. `search` ditaruh paling atas karena di
@@ -291,7 +296,7 @@ Tinggi kartu tidak lagi ditulis di tabel ini: sejak auto-resize, iframe
 menyesuaikan tinggi isinya (`bmkg-widget-height`). `data-height` hanya dipakai
 di `/widgets` sebagai tinggi awal preview.
 
-### Section aktivitas dipecah per kartu
+#### Section aktivitas dipecah per kartu
 
 Di dashboard, `WeatherActivity` adalah **satu kolom berisi 6 kartu**. Semua
 kartu itu kini jadi widget sendiri — **tidak ada lagi widget paketan**:
@@ -317,7 +322,7 @@ Kartu-kartu ini didesain untuk kolom sidebar dashboard (~380 px), jadi di embed
 lebarnya dibatasi `max-w-[400px]` dan ditengahkan. Kalau dibiarkan selebar
 iframe, ilustrasi latarnya menumpuk teks dan terlihat terpotong.
 
-### Event dari widget ke halaman pemasang
+#### Event dari widget ke halaman pemasang
 
 Selain mengatur widget, iframe bisa memberi tahu pemasang apa yang diklik
 pengguna. Semua lewat `window.addEventListener('message', …)`:
@@ -362,7 +367,7 @@ Judul section `Panduan Aktivitas & Analisis Cuaca` **tidak** ikut dikirim: widge
 berisi kartunya saja. Judul itu hanya muncul di dashboard, tempat ia berfungsi
 sebagai pemisah antar kolom.
 
-### Kartu yang butuh pilihan pengunjung → pakai default
+#### Kartu yang butuh pilihan pengunjung → pakai default
 
 `maritime-shipping`, `maritime-coastal`, `aviation-advisor`, `land-activity`, `around` dan `report` di
 dashboard hanya terbuka setelah pengunjung mengklik sesuatu (pilih sektor, pilih
@@ -394,7 +399,7 @@ Penasihat Penerbangan, Penasihat Maritim, Pencarian Lokasi — semuanya drawer i
 atau bergantung input pengunjung, sehingga tidak masuk akal dibekukan di iframe.
 Widget tak dikenal → placeholder "Widget belum tersedia", bukan error.
 
-### Kebijakan data MOCK (penting untuk transparansi)
+#### Kebijakan data MOCK (penting untuk transparansi)
 
 Tiga widget memakai data MOCK, dengan alasan berbeda:
 
@@ -420,7 +425,7 @@ Widget lain **tidak** memakai mock: gagal = pesan jujur ("Prakiraan tidak tersed
 "Tidak ada peringatan dini aktif", "Data pasut tidak tersedia"). Ini disengaja — lebih baik kosong dengan penjelasan
 daripada menampilkan angka karangan di website pihak lain.
 
-## Status & batasan
+### Status & batasan
 
 Angka ini juga tampil di halaman `/widgets` supaya bisa dipakai sebagai bahan diskusi.
 
@@ -431,7 +436,7 @@ Angka ini juga tampil di halaman `/widgets` supaya bisa dipakai sebagai bahan di
 | Butuh klik pengunjung (tidak mungkin jadi widget) | 4 |
 | Widget yang selalu MOCK (data utama) | 8 (lihat `/widgets` → tab Sumber data) |
 
-### Asal data — seberapa resmi isinya
+#### Asal data — seberapa resmi isinya
 
 | Jalur | Host | Konsekuensi | Dipakai widget |
 |---|---|---|---|
@@ -446,7 +451,7 @@ Angka ini juga tampil di halaman `/widgets` supaya bisa dipakai sebagai bahan di
 Konsekuensi: perubahan kecil di sisi BMKG (header, struktur halaman, CORS) bisa mematikan
 widget tanpa peringatan.
 
-### Bisa dibuat, belum dikerjakan (3)
+#### Bisa dibuat, belum dikerjakan (3)
 
 | Kartu | Alasan belum |
 |---|---|
@@ -454,7 +459,7 @@ widget tanpa peringatan.
 | Aktivitas & Rekomendasi | Narasi dihitung dari `cityAnalysisMap` (mock) → harus berlabel MOCK |
 | Peta Angin | Sama: medan angin adalah animasi hasil hitungan, bukan observasi |
 
-### Butuh klik pengunjung — tidak akan pernah jadi widget (4)
+#### Butuh klik pengunjung — tidak akan pernah jadi widget (4)
 
 Semuanya drawer/modal dengan prop `isOpen`. Dibekukan di iframe hasilnya kotak kosong
 tanpa jalan masuk:
@@ -466,7 +471,7 @@ tanpa jalan masuk:
 | `AviationAdvisorDrawer` | Drawer: butuh input bandara/sektor |
 | `LocationSearch` | Sudah tercakup parameter `?city=` pada widget lain |
 
-### Yang dibutuhkan sebelum naik ke produksi
+#### Yang dibutuhkan sebelum naik ke produksi
 
 1. **Akses API resmi + dokumentasi + sample data** — sekarang semuanya diakali lewat proxy
    dan scraping, tanpa kontrak tertulis.
@@ -477,13 +482,13 @@ tanpa jalan masuk:
 5. **Pemantauan kegagalan upstream** — tanpa ini widget yang mati tidak ketahuan.
 6. **Kejelasan soal data MOCK** — pemasang perlu tahu ISPU/transportasi bukan data resmi BMKG.
 
-## Integrasi framework
+### Integrasi framework
 
 Widget = HTML biasa, jalan di semua stack. Halaman `/widgets` memuat contoh Vue, React,
 Angular, dan WordPress/HTML statis. Untuk konten dinamis (SPA): panggil
 `window.BMKGWidgets.scan()` setelah render.
 
-## Uji yang sudah dilakukan
+### Uji yang sudah dilakukan
 
 - Halaman host tiruan (`file://`, CSS putih, font beda): 2 iframe terpasang,
   tinggi auto (420/888 px), **CSS host tidak terpengaruh**, 0 error.
@@ -523,7 +528,7 @@ Angular, dan WordPress/HTML statis. Untuk konten dinamis (SPA): panggil
 - Tema dark/light di `/widgets` persist via `localStorage` (`bmkg-widget-theme`).
 - `vue-tsc --noEmit` bersih.
 
-## Catatan / risiko
+### Catatan / risiko
 
 - Beban server: tiap iframe = request API kita + 1 verifikasi tanda tangan (murah, key
   di-cache). Yang mahal hanya cold start JSKS (sekali per instance).
@@ -547,7 +552,7 @@ Angular, dan WordPress/HTML statis. Untuk konten dinamis (SPA): panggil
 
 ---
 
-## Loader publik `embed-panel.js` (khusus demo)
+### Loader publik `embed-panel.js` (khusus demo)
 
 `/api/embed-panel.js` adalah **satu file publik** yang menggabungkan "minta token" +
 "muat script inti" + "tampilkan status token". Dipakai halaman contoh di
@@ -562,3 +567,245 @@ Angular, dan WordPress/HTML statis. Untuk konten dinamis (SPA): panggil
 **Untuk produksi:** partner mengambil token dari backend mereka sendiri dan memakai
 `/api/embed-js` + `eval` (lihat bagian autentikasi di atas). `/api/embed-token` dihapus,
 dan `embed-panel.js` tidak perlu dipakai.
+
+
+## Konsumsi widget untuk membangun dashboard (agen AI)
+
+
+Dokumen ini untuk **agen AI / developer** yang akan membangun halaman mirip dashboard BMKG
+memakai widget embed kami. Semua isi halaman ini juga tersedia sebagai JSON:
+
+- `/ai/widgets.json` - daftar 25 widget: id, judul, status data, sumber, ukuran default, interaksi
+- `/ai/dashboard-blueprint.json` - layout & urutan region
+- `/ai-docs.md` - dokumen ini (teks biasa)
+
+Host: ganti `<host>` dengan alamat layanan (mis. `https://<host>/ai-docs.md`).
+
+### 1. Prasyarat: autentikasi sudah diurus embed.js
+
+Anggap Keycloak + kredensial **sudah** ada di sisi Anda. Anda **tidak perlu** meminta token,
+menyimpan token, atau menulis logika refresh - `embed.js` yang membuat, memakai, dan
+memperbarui token, lalu memanggil proxy kami. Jangan menaruh client secret / API key di halaman.
+
+Yang Anda pakai hanya dua hal:
+
+```html
+<script src="https://<host>/embed.js" defer></script>
+<div data-bmkg-widget="forecast" data-city="DKI Jakarta" data-theme="dark"></div>
+```
+
+Atribut: `data-bmkg-widget` (id dari `widgets.json`), `data-city` (wajib bila
+`needsCity: true`), `data-theme` (`dark`/`light`), opsional `data-height`.
+
+### 2. Layout
+
+Ikuti `dashboard-blueprint.json`. Ringkasnya:
+
+- Kontainer `max-width: 80rem`, padding 1rem / 1.5rem / 2rem (base/sm/lg).
+- Grid: 1 kolom di bawah 1024px, 3 kolom di atasnya, gap 2rem.
+- Region `top` (span 3) -> `main` (span 2) -> `sidebar` (span 1, `position: sticky; top: 6rem`).
+- Urutan di dalam tiap region **persis** seperti kolom `order` pada blueprint.
+
+Bagian dashboard yang **tidak** punya versi embed (jangan dibuat): hero cuaca besar,
+tombol unduh aplikasi, berita, dan peta radar (dinonaktifkan).
+
+### 3. Ukuran default (diukur dari dashboard, bukan dari halaman preview)
+
+Pakai ukuran ini apa adanya; jangan memakai tinggi default halaman `/widgets`.
+
+| id | judul | region | desktop (wxh) | mobile (wxh) | status | sumber |
+|---|---|---|---|---|---|---|
+| `search` | Pencarian Lokasi | extra | 384x105 | 358x120 | live | BMKG |
+| `major-cities` | Kota-Kota Besar | main | 800x479 | 358x482 | mixed | MOCOMM |
+| `nearby-places` | Aktivitas Sekitar (Tempat & Peta) | extra | 800x294 | 358x280 | live | MOCOMM + BMKG |
+| `alerts` | Peringatan Dini Cuaca | top | 1216x173 | 358x173 | live | BMKG |
+| `current` | Kondisi Cuaca Saat Ini | main | 800x558 | 358x1023 | live | BMKG |
+| `current-detail` | Rincian Kondisi Cuaca | extra | 800x575 | 358x700 | live | BMKG |
+| `forecast` | Prakiraan Cuaca Per Jam | main | 800x540 | 358x563 | live | BMKG |
+| `satellite` | Citra Satelit Himawari-9 | main | 800x390 | 358x420 | live | BMKG |
+| `marine` | Peta Meteorologi Maritim | main | 800x694 | 358x610 | live | BMKG |
+| `earthquake` | Gempa Bumi Terkini | main | 800x929 | 358x1456 | mixed | BMKG |
+| `earthquake-params` | Laporan Parameter Gempa | extra | 384x434 | 358x443 | live | BMKG |
+| `activity-comfort` | Indeks Kenyamanan | sidebar | 384x259 | 358x259 | mixed | BMKG |
+| `activity-air` | Kualitas Udara (ringkasan) | sidebar | 384x295 | 358x295 | mock | BMKG |
+| `activity-land` | Aktivitas Darat | sidebar | 384x234 | 358x234 | mixed | BMKG |
+| `activity-coastal` | Aktivitas Pesisir & Laut | sidebar | 384x254 | 358x273 | mixed | BMKG |
+| `activity-shipping` | Aktivitas Pelayaran | sidebar | 384x254 | 358x254 | mixed | BMKG |
+| `activity-aviation` | Aktivitas Penerbangan | sidebar | 384x234 | 358x254 | mixed | BMKG Web Aviation + BMKG |
+| `transport` | Transportasi & Rute | sidebar | 384x444 | 358x459 | mock | BMKG |
+| `port-tide` | Pasang Surut Pelabuhan | sidebar | 384x173 | 358x173 | live | BMKG |
+| `wave` | Radar Tinggi Gelombang | extra | 800x504 | 358x536 | live | BMKG |
+| `maritime-shipping` | Saran Pelayaran | overlay | 900x997 | 390x1056 | mixed | BMKG |
+| `maritime-coastal` | Saran Pesisir & Laut | overlay | 900x997 | 390x1056 | mixed | BMKG |
+| `aviation-advisor` | Saran Penerbangan | overlay | 900x1029 | 390x1083 | mixed | BMKG Web Aviation |
+| `land-activity` | Aktivitas Darat & Rute | overlay | 900x674 | 390x674 | mixed | BMKG |
+| `around` | Detail Aktivitas Sekitar | overlay | 900x674 | 390x674 | mixed | MOCOMM + BMKG |
+| `report` | Lapor Cuaca | overlay | 900x1234 | 390x1267 | mock | BMKG |
+
+`region: extra` = bukan kartu dashboard; dipakai di dalam bagian lain
+(`placement` di `widgets.json`), sementara `region: overlay` = tampil sebagai
+lapisan penuh (drawer/panel).
+
+### 4. Interaksi: overlay sudah ada di dalam iframe
+
+Penting: setiap drawer, modal, dan panel penuh **dirender di dalam iframe widget**.
+Jangan membuat modal/drawer sendiri di halaman induk - hasilnya dobel.
+
+| id | butuh klik user? | yang muncul | alur |
+|---|---|---|---|
+| `nearby-places` | ya - kartu tempat | AroundActivityDrawer (inline di dalam kartu) | klik tempat -> drawer detail tempat |
+| `earthquake` | ya - item gempa / tombol peta | modal detail kejadian atau peta full-screen | klik item gempa -> detail kejadian |
+| `activity-land` | ya - kartu Aktivitas Darat | LandBasedActivities (full-screen) | klik kartu -> overview -> cari tempat -> pilih tempat -> rute |
+| `activity-coastal` | ya - kartu Aktivitas Pesisir & Laut | MaritimeAdvisorDrawer | klik kartu -> drawer sektor maritim |
+| `activity-shipping` | ya - kartu Aktivitas Pelayaran | MaritimeAdvisorDrawer | klik kartu -> drawer sektor pelayaran |
+| `activity-aviation` | ya - kartu Aktivitas Penerbangan | AviationAdvisorDrawer | klik kartu -> drawer bandara |
+| `maritime-shipping` | tidak | drawer penuh (widget ini sendiri overlay) | render langsung |
+| `maritime-coastal` | tidak | drawer penuh (widget ini sendiri overlay) | render langsung |
+| `aviation-advisor` | tidak | drawer penuh (widget ini sendiri overlay) | render langsung |
+| `land-activity` | tidak | panel penuh (widget ini sendiri overlay) | render langsung |
+| `around` | tidak | drawer detail tempat (langsung terbuka) | render langsung |
+| `report` | tidak | drawer form laporan (langsung terbuka) | render langsung |
+
+Contoh rantai bertingkat: kartu **Kondisi Cuaca Saat Ini** memuat panel tempat;
+klik salah satu tempat -> **Detail Aktivitas Sekitar** muncul sebagai drawer
+**di dalam** widget `nearby-places`, bukan di halaman induk.
+
+### 5. Status data
+
+- `live` - nilai dari API BMKG (lewat proxy kami).
+- `mixed` - sebagian API BMKG, sebagian hasil olahan aplikasi/statis.
+- `mock` - data contoh di frontend. **Wajib** diberi label "data contoh" di UI Anda.
+
+Field `mockPart` di `widgets.json` menyebut bagian mana yang masih contoh.
+Widget dengan `sumber: MOCOMM` berarti datanya akan datang dari layanan internal
+(kota/tempat) yang belum tersedia; sampai saat itu nilainya masih statis.
+
+### 6. Checklist verifikasi
+
+1. 25 widget termuat, tidak ada yang kosong/gagal.
+2. Urutan region sama dengan blueprint; sidebar tetap menempel saat scroll.
+3. Setiap widget yang `parentGesture: true` bisa membuka overlay-nya tanpa error.
+4. Tidak ada dialog/modal ganda (satu dari iframe, satu dari halaman Anda).
+5. Tinggi widget sesuai tabel di atas; jika konten terpotong, tambahkan tinggi iframe.
+6. Widget `mock` diberi label data contoh.
+
+
+## Contoh dashboard per framework
+
+
+Empat repo contoh di `../bmkg-embed-examples/`, **masing-masing berdiri sendiri** — tidak ada
+file yang dipakai bersama. Kalau partner meminta sample React, kirim folder
+`react-dashboard/` saja; mereka `npm install`, isi `.env`, `npm run dev`.
+
+| Repo | Stack | Port web | Port backend stub |
+|---|---|---|---|
+| `vanilla-dashboard/` | HTML + TypeScript | 8101 | 8201 |
+| `vue-dashboard/` | Vue 3 + Vite | 8102 | 8202 |
+| `react-dashboard/` | React 18 + Vite | 8103 | 8203 |
+| `angular-dashboard/` | Angular 22 | 8104 | 8204 |
+
+### Kenapa tiap repo punya backend sendiri
+
+Token Keycloak butuh `client_credentials` + `client_secret`. Itu **tidak boleh** ada di
+browser. Jadi tiap repo membawa `server.mjs` kecil yang berperan sebagai "backend partner":
+
+```
+browser → GET /api/token                     backend partner (client_secret di .env)
+browser → GET <server>/api/embed-js          Bearer token → script widget
+        → eval(script)                       membuat iframe di tiap [data-bmkg-widget]
+        → postMessage                        token ke iframe (bukan URL)
+```
+
+Penting: sample **tidak memakai** `/api/embed-token` milik kita. Itu keran khusus POC
+internal, dan tidak akan ada di produksi. Yang dipakai hanya `/api/embed-js`,
+`/api/widget-catalog`, `/api/widget-search` — semuanya dijaga Bearer dan `CORS: *`.
+
+Konsekuensi: `EMBED_ALLOWED_ORIGINS` tidak lagi relevan untuk sample (hanya untuk
+`/api/embed-token`). Sample boleh jalan di port berapa pun.
+
+### Satu kontrak, empat framework
+
+```html
+<div data-bmkg-widget="current" data-city="Bandung"></div>
+```
+
+Loader (`bmkg-embed.ts`, disalin di tiap repo) mengurus token, `eval`, refresh, dan
+penerusan pesan. Framework hanya perlu memanggil `rescan()` setelah render:
+
+| Stack | Pemicu | Lokasi |
+|---|---|---|
+| Vanilla | langsung (DOM sudah ada) | `src/main.ts` |
+| Vue 3 | `onMounted` | `src/App.vue` |
+| React 18 | `useEffect` | `src/App.tsx` |
+| Angular 22 | `ngAfterViewInit` | `src/app/bmkg-widget.component.ts` |
+
+### Struktur repo Angular (bukan satu file raksasa)
+
+`angular-dashboard/` sengaja dipecah seperti project Angular biasa:
+
+```
+src/app/
+├── app.component.ts/.html        kerangka halaman: header + search + grid
+├── core/bmkg.service.ts          token, katalog, pencarian, pindah lokasi (signal)
+├── components/
+│   ├── site-header.component.*   brand + status token
+│   ├── place-search.component.*  input + chip kota (output placePicked)
+│   └── widget-card.component.*   satu kartu: judul + [data-bmkg-widget]
+└── bmkg-embed.ts                 loader (salinan, lihat catatan di bawah)
+```
+
+Tanpa `ChangeDetectorRef` manual: status memakai signal, jadi OnPush tetap otomatis
+render ulang. `app.component.ts` tidak menyentuh token maupun `fetch` — hanya menyusun
+halaman.
+
+**Jebakan yang sempat terjadi:** `styles` dihapus dari `angular.json` (untuk membuang
+peringatan stylesheet) sehingga seluruh CSS tidak dimuat — halaman tampil tanpa gaya,
+tanpa error di console. Kalau tampilan Angular tiba-tiba "polos", periksa
+`architect.build.options.styles` dan pastikan `src/styles.css` terdaftar.
+
+### Query widget yang tersedia
+
+| Endpoint | Isi |
+|---|---|
+| `GET /api/widget-catalog` | 25 widget (id, `needsCity`, `live`, catatan MOCK) + 10 kota |
+| `GET /api/widget-search?q=…` | kota kita + kelurahan via OpenStreetMap |
+
+Pilihan lokasi diteruskan dengan satu pesan:
+
+```js
+window.postMessage({ type: 'bmkg-widget-place', label, lat, lon }, '*')
+```
+
+Widget menerima `?city=Nama` **atau** `?lat=&lon=` (hasil pencarian), jadi kelurahan juga
+bisa ditampilkan.
+
+### Biaya yang disengaja
+
+`src/bmkg-embed.ts` (±170 baris) **disalin ke empat repo**. Itu harga standalone: tiap repo
+harus bisa dikirim dan dijalankan tanpa folder lain. Perbaikan loader harus dilakukan di
+keempatnya — dicatat di README masing-masing.
+
+Yang **tidak** diduplikasi: daftar widget dan daftar kota. Keduanya diambil dari server,
+supaya tidak pernah basi.
+
+### Bug nyata yang ditemukan saat membangun ini
+
+1. **`window.BMKG_EMBED_TOKEN` lupa di-set** sebelum `eval` → script jalan tapi tidak
+   membuat iframe (0 iframe, tanpa error). Token harus diserahkan lewat variabel global
+   karena script hasil `eval` tidak punya `document.currentScript`.
+2. **`data-height` mematikan auto-resize** → kartu tinggi kosong. Cukup hilangkan atribut
+   itu; loader mengukur sendiri dari isi iframe.
+3. **Kelas Tailwind di repo tanpa Tailwind** (React) → layout berantakan tanpa error. Repo
+   contoh memakai CSS biasa.
+4. **`style="..."` berupa string di React** → React error #62, halaman kosong. Di React
+   `style` harus objek.
+5. **Angular tanpa `import.meta.env`** → build gagal. Di repo Angular alamat server jadi
+   konstanta `BMKG_ORIGIN`.
+6. **Vanilla: tombol kota tanpa `class="chip"`** → tampil tanpa gaya.
+
+Semua di atas lolos `tsc`/build; hanya ketahuan dengan menjalankan halamannya.
+
+### Status
+
+Sudah diuji: keempat repo hidup bersamaan, masing-masing 6 iframe terisi, 10 chip kota,
+pencarian "cibiru" memindahkan semua widget ke `-6.9145, 107.7230`, badge `Token OK`.

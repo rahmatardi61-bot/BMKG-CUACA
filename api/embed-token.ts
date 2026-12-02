@@ -11,7 +11,7 @@
 // POC: token dipakai untuk membuktikan alur, bukan gerbang keamanan keras.
 // Kalau ada penyalahgunaan → blok manual (rotasi client_secret / hapus izin).
 // upgrade: kalau sudah produksi, ganti ke validasi JWT per-request + allowlist
-// IP/domain per partner (lihat docs/widget-embed.md).
+// IP/domain per partner (lihat docs/penjelas/widget.md).
 // ═══════════════════════════════════════════════════════════════════════════
 export const config = { runtime: 'nodejs' };
 
@@ -85,7 +85,7 @@ function sameOrigin(req: Request): boolean {
 // Hanya untuk halaman contoh: perkakas demo memanggil endpoint ini dari
 // localhost:<port lain>. Tanpa ini sample embed di port berbeda kena 403.
 // upgrade: produksi → hapus default & isi lewat env EMBED_ALLOWED_ORIGINS,
-//          satu domain per partner (lihat docs/widget-embed.md).
+//          satu domain per partner (lihat docs/penjelas/widget.md).
 const ALLOWED_ORIGINS = new Set(
   (process.env.EMBED_ALLOWED_ORIGINS ??
     'http://localhost:8099,http://127.0.0.1:8099,http://localhost:8098,http://127.0.0.1:8098')

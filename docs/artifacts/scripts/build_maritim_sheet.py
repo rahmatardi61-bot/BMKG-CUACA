@@ -6,7 +6,7 @@
 # dan nilai turunan — untuk basis resmi dataweb.bmkg.go.id/maritim/fisp.
 #
 # Regenerate: python3 docs/artifacts/scripts/build_maritim_sheet.py
-# Sumber kebenaran: docs/maritim-api.md (hasil uji 1 Des 2026) + lib/marine.js
+# Sumber kebenaran: docs/penjelas/maritim.md (hasil uji 1 Des 2026) + lib/marine.js
 # ═══════════════════════════════════════════════════════════════════════════
 import os
 import openpyxl

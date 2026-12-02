@@ -1,6 +1,10 @@
-# Rencana: refactor UI `current-weather` jadi satu kartu
+# Keputusan: refactor UI `current-weather` jadi satu kartu
 
-**Status: OPSI A dan OPSI B sudah dikerjakan (2 Des 2026) — menunggu pilihan final.**
+> **SELESAI (2 Des 2026).** Dokumen ini disimpan sebagai catatan: sebab keramaian diukur,
+> susunan akhir, dan aturan yang dipegang. Bukan lagi daftar tugas — untuk itu lihat
+> `../rencana/`.
+
+**OPSI A dan OPSI B sudah dikerjakan — menunggu pilihan final.**
 A = satu kartu tanpa ilustrasi. B = A + satu latar atmosfer yang warnanya ikut
 kondisi cuaca. Bedanya hanya lapisan latar; struktur & data identik, jadi memilih
 salah satu = membuang/menyimpan satu blok kecil di template.
@@ -331,7 +335,7 @@ yang berarti — keduanya 0 keyframes.
 - [x] Dashboard dan embed sama-sama benar (komponen yang sama).
 - [ ] Regenerate `docs/screenshots/widgets/` + sheet — **tertahan**: skrip capture masih
       mengunci `WIDGETS.length !== 25` padahal katalog sudah 26 (§TODO Tahap 0 di
-      `docs/api-view-plan.md`).")
+      `docs/rencana/api-view.md`).")
 
 ## 9. Pertanyaan yang masih terbuka
 

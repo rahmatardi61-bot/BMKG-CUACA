@@ -7,7 +7,7 @@ setelah diskusi usulan awal: *"refactor api proxy jadi per widget — misal
 Keputusan yang **sudah** diambil: arahnya **per kebutuhan (view model), bukan per widget**.
 Sisanya masih tugas terbuka (§5).
 
-Bekal: `docs/api-contract.md` (kontrak yang berlaku sekarang), `docs/widget-embed.md`
+Bekal: `docs/api-contract.md` (kontrak yang berlaku sekarang), `docs/penjelas/widget.md`
 (26 widget), `docs/scrapping_cuaca-bmkg-go-id/upstream-url.mjs` (peta route → upstream).
 
 ---
@@ -86,13 +86,13 @@ Migrasi bertahap, satu view per commit, widget lama tetap jalan selama migrasi.
 
 ## 5. TODO
 
-### Tahap 0 — bereskan yang menghalangi (kecil, wajib dulu)
-- [ ] `capture_widget_screenshots.js:29` — `WIDGETS.length !== 25` **gagal** karena katalog
-      sekarang 26 (`d74c277` pecah `maritime-advisor` → `maritime-shipping` + `maritime-coastal`).
-      Ganti jadi "cocokkan dengan `api/widget-catalog.js`", jangan tulis 26.
-- [ ] `build_card_audit_sheet.py:94` — `assert len(ids) == 25` sama, ikut gagal.
-- [ ] `build_card_audit_sheet.py` docstring + A2 masih menulis "25 widget" → ikut jumlah katalog.
-- [ ] Regenerate `docs/screenshots/widgets/` + sheet setelah dua hal di atas (26 baris).
+### Tahap 0 — bereskan yang menghalangi ✅ (2 Des 2026)
+- [x] `capture_widget_screenshots.js` tidak lagi mengunci `WIDGETS.length`; membaca
+      `api/widget-catalog.js` (katalog sekarang 26).
+- [x] `build_card_audit_sheet.py` — jumlah dibandingkan dengan katalog, bukan angka 25.
+- [x] Docstring & label "25 widget" diganti mengikuti katalog.
+- [x] `docs/screenshots/widgets/` + sheet sudah diregenerasi (26 baris).
+
 
 ### Tahap 1 — ukur dulu, jangan tebak
 - [ ] Buat `lib/view.check.js`: untuk 5 kota, bandingkan `view/now` vs
@@ -119,8 +119,8 @@ Migrasi bertahap, satu view per commit, widget lama tetap jalan selama migrasi.
 - [ ] `api/index.js`: daftar `view/*` (katalog `/api`).
 - [ ] `api/v3/api-docs.js`: schema OpenAPI untuk 4 route baru.
 - [ ] `docs/api-contract.md`: tabel endpoint + bagian *Riwayat*.
-- [ ] `docs/widget-embed.md`: kolom "Sumber data" 26 widget → sebut `view/*` bila sudah migrasi.
-- [ ] Regenerate `public/ai/*` + `docs/ai-consume.md` (`node docs/artifacts/scripts/build_ai_docs.mjs`).
+- [ ] `docs/penjelas/widget.md`: kolom "Sumber data" 26 widget → sebut `view/*` bila sudah migrasi.
+- [ ] Regenerate `public/ai/*` + `docs/penjelas/widget.md` (`node docs/artifacts/scripts/build_ai_docs.mjs`).
 - [ ] Regenerate sheet: `capture_widget_screenshots.js` → `build_card_audit_sheet.py`
       (peta route baru wajib masuk `upstream-url.mjs`, kalau tidak kolom "URL asli BMKG"
       jadi `⚠ belum dipetakan`).

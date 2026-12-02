@@ -6,7 +6,7 @@
 //
 // Hemat kuota: 22 kode ICAO dikirim dalam SATU permintaan ke
 // `metar-speci/{icao1,icao2,…}` (upstream mendukung daftar dipisah koma), jadi
-// biayanya 1 kuota, bukan 22. Lihat docs/aviation-api.md.
+// biayanya 1 kuota, bukan 22. Lihat docs/penjelas/penerbangan.md.
 import { defineEndpoint } from '../../lib/endpoint.js';
 import { upstreamFail } from '../../lib/http.js';
 import { STATIONS } from '../../lib/aviation-stations.js';

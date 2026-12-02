@@ -1,7 +1,7 @@
 # Team Notes — Keputusan Penyesuaian UI & Smoke Test
 
 > Bahan diskusi tim untuk hasil integrasi API BMKG ke redesign.
-> Pasangan dokumen: `api-comparison.md` & `API-MAPPING.md`.
+> Pasangan dokumen: `penjelas/api-sumber.md` & `bmkg-api-mapping.xlsx` (sheet `API Mapping`).
 
 ## Status implementasi (8–9 Sep 2026)
 

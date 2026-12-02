@@ -10,8 +10,8 @@ Redesign website BMKG sebagai **Single Page Application (SPA)**. Stack: **Vue 3 
 > Catatan lama di bawah ("semua data MOCK") sudah **tidak berlaku**.
 >
 > **Penerbangan sudah live** (1 Des 2026): METAR, SPECI, TAF, dan SIGMET resmi dari
-> `web-aviation.bmkg.go.id` — sumber, aturan, dan hasil uji di `aviation-api.md`;
-> urutan pengerjaan di `aviation-plan.md`. Ada juga halaman `/penerbangan` (22 bandara).
+> `web-aviation.bmkg.go.id` — sumber, aturan, dan hasil uji di `../penjelas/penerbangan.md`;
+> urutan pengerjaan di `../keputusan/penerbangan.md`. Ada juga halaman `/penerbangan` (22 bandara).
 > **PIREP dihapus** (1 Des 2026): BMKG tidak menerbitkan laporan pilot lewat API.
 > Sektor yang tersisa: Komersial & SIGMET; satu-satunya bagian statis adalah SOP
 > checklist & kontak darurat (`src/data/aviationGuidance.ts`, panduan bukan data cuaca).
@@ -19,7 +19,7 @@ Redesign website BMKG sebagai **Single Page Application (SPA)**. Stack: **Vue 3 
 > **Maritim** memakai basis resmi `dataweb.bmkg.go.id/maritim/fisp` (9 endpoint GET,
 > tanpa CORS → wajib lewat gateway `/api/marine/*`). Basis lama
 > `maritim.bmkg.go.id/public_api` sudah 302 ke `/apidoc`; yang masih hidup hanya
-> `maritime-weather/nearest`. Detail: `maritim-api.md`.
+> `maritime-weather/nearest`. Detail: `../penjelas/maritim.md`.
 >
 > **Sheet audit per widget** (`Audit Card + Screenshot`) acuannya halaman `/widgets`:
 > satu baris = satu widget, **25 baris**, urutan sama; sumbernya
@@ -252,5 +252,5 @@ Semua data statis ada di `src/data/`:
 | Katalog endpoint | `GET /api` — dibaca dari daftar di `api/index.js`, jadi tidak bisa basi. |
 | Uji normalizer | `node lib/normalize.check.js` — hasil `lib/normalize.js` harus identik dengan `src/services/bmkg/adapters.ts` pada `lib/fixtures/`. Penjaga saat sumber data dipindah. |
 | Uji OpenAPI | `curl -s localhost:5173/v3/api-docs > /tmp/o.json && npx @redocly/cli lint /tmp/o.json` |
-| Regenerate dokumen AI | `node docs/artifacts/scripts/build_ai_docs.mjs` → `public/ai/*.json`, `public/ai-docs.md`, `docs/ai-consume.md` |
+| Regenerate dokumen AI | `node docs/artifacts/scripts/build_ai_docs.mjs` → `public/ai/*.json`, `public/ai-docs.md`, `docs/penjelas/widget.md` |
 | Token untuk coba endpoint | `curl -s localhost:5173/api/embed-token` (POC; produksi: mint di backend partner) |

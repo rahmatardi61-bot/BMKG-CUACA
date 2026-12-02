@@ -57,7 +57,7 @@
       })
       .then(function (code) {
         // eval manual: disengaja (permintaan partner). Catatan: CSP ketat
-        // (tanpa 'unsafe-eval') akan memblokir ini — lihat docs/widget-embed.md
+        // (tanpa 'unsafe-eval') akan memblokir ini — lihat docs/penjelas/widget.md
         (0, eval)(code);
         return true;
       })

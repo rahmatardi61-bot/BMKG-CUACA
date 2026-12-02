@@ -1,6 +1,9 @@
-# Rencana & catatan implementasi: maritim di basis baru (dataweb)
+# Keputusan: maritim pindah ke basis baru (dataweb)
 
-Bekal faktualnya di `docs/maritim-api.md` (9 endpoint, bentuk per jam, 4 klaim
+> **SELESAI (1 Des 2026).** Disimpan sebagai catatan: apa yang diambil dari `dataweb`, bentuk
+> gateway, dan yang sengaja tidak dibuat.
+
+Bekal faktualnya di `docs/penjelas/maritim.md` (9 endpoint, bentuk per jam, 4 klaim
 dokumentasi BMKG yang keliru, hasil uji). Dokumen ini isinya **keputusan + apa yang
 dikerjakan**, bukan spesifikasi API.
 

@@ -66,7 +66,7 @@ const handleClickOutside = (event: MouseEvent) => {
 };
 
 // ── Tile API satellite.bmkg.go.id (CORS *, 18 frame, interval 10 menit) ──
-// docs: docs/satellite-himawari.md — tms:true wajib, maxZoom 8, 204 = di luar cakupan (skip)
+// docs: docs/penjelas/satelit.md — tms:true wajib, maxZoom 8, 204 = di luar cakupan (skip)
 const SATELLITE = 'https://satellite.bmkg.go.id';
 const PARAM_BY_TAB: Record<string, string> =
   { suhu: 'EH', awan: 'NC', hujan: 'RP', angin: 'WV', sandwich: 'SW', asap: 'SM', abu: 'VA', visible: 'VS' };
@@ -219,7 +219,7 @@ onMounted(async () => {
   map = L.map('satellite-leaflet', {
     center: [-2.5, 118],
     zoom: 5,
-    maxZoom: 8, // data Himawari habis ~z=8 (docs/satellite-himawari.md)
+    maxZoom: 8, // data Himawari habis ~z=8 (docs/penjelas/satelit.md)
     attributionControl: false
   });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: '' }).addTo(map);

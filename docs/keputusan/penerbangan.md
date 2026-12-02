@@ -1,7 +1,10 @@
-# Rencana implementasi: data penerbangan live
+# Keputusan: data penerbangan live
 
-Bekal faktualnya di `docs/aviation-api.md` (endpoint, parameter, hasil uji token, kuota).
-Dokumen ini isinya **analisis + urutan pekerjaan**, belum ada kode.
+> **SELESAI (1 Des 2026).** Disimpan sebagai catatan: kenapa tiap sektor diberi/tidak diberi
+> data nyata, peta ICAO, dan keputusan produk yang diambil.
+
+Bekal faktualnya di `docs/penjelas/penerbangan.md` (endpoint, parameter, hasil uji token, kuota).
+Dokumen ini isinya **analisis + urutan pekerjaan** saat dikerjakan.
 
 ## 1. Analisis: mana yang bisa live, mana yang tidak
 
@@ -266,12 +269,12 @@ sebelum datanya benar hanya memindahkan masalah.
 
 | Berkas | Perubahan |
 |---|---|
-| `aviation-api.md` | Spesifikasi + hasil uji + status per bagian |
-| `aviation-plan.md` | Dokumen ini: analisis, 6 tahap, keputusan produk, turunan & ambang |
+| `../penjelas/penerbangan.md` | Spesifikasi + hasil uji + status per bagian |
+| `../keputusan/penerbangan.md` | Dokumen ini: analisis, 6 tahap, keputusan produk, turunan & ambang |
 | `api-contract.md` | §Penerbangan: 4 endpoint, bentuk respons, aturan per field, riwayat |
-| `PROJECT.md` | Status data, peta berkas (`lib/`, `AviationPage.vue`), halaman `/penerbangan` |
-| `api-comparison.md` | Aviation advisor keluar dari daftar mock |
-| `widget-embed.md` | `activity-aviation` & `aviation-advisor` → live, baris sumber "Penerbangan (token server)" |
+| `../penjelas/project.md` | Status data, peta berkas (`lib/`, `AviationPage.vue`), halaman `/penerbangan` |
+| `../penjelas/api-sumber.md` | Aviation advisor keluar dari daftar mock |
+| `../penjelas/widget.md` | `activity-aviation` & `aviation-advisor` → live, baris sumber "Penerbangan (token server)" |
 | `README.md` (root) | Halaman `/penerbangan`, katalog 21 endpoint |
 | `ai-docs.md` + `public/ai/*.json` | Dibangun ulang: `aviation-advisor` mock → mixed, sumber "BMKG Web Aviation" |
 | `bmkg-api-mapping.xlsx` | Sheet baru **`API Penerbangan`** (60 baris); `Temuan API Resmi` No 17 diisi (dulu "menyusul"); `Audit Content Card` 2 baris → LIVE; `API Mapping` +4 endpoint; `Sample Full` +4 sample; `Official Open Data` +1 layanan |

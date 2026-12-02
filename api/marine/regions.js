@@ -3,7 +3,7 @@
 //
 // Sumber: dataweb.bmkg.go.id/maritim/fisp/multi-api/wipro_id-en.json (+ geojson
 // untuk mode koordinat). Kode wilayah TIDAK sama dengan basis lama
-// (F.09 → P.J.03); lihat docs/maritim-api.md.
+// (F.09 → P.J.03); lihat docs/penjelas/maritim.md.
 import { defineEndpoint } from '../../lib/endpoint.js';
 import { getPerairanList, perairanAt } from '../../lib/marine.js';
 

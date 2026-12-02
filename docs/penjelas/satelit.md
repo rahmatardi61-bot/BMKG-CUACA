@@ -1,15 +1,22 @@
-# Scraping Data Citra Satelit BMKG — Dokumentasi Endpoint
+# Satelit Himawari dan Signature DWT
+
+Dua sumber BMKG yang datanya diambil tanpa API resmi.
+
+> Catatan: DWT (`signature.bmkg.go.id`) kini diakses sebagai peta dalam halaman `/traffic`, dan layanannya membatasi akses (403 Cloudflare). Isi bagian DWT di bawah tetap disimpan sebagai catatan pengamatan, bukan panduan integrasi.
+
+## Citra satelit — Himawari
+
 
 Hasil investigasi live (terverifikasi 22 Sep 2026). Semua endpoint di bawah sudah dites dan mengembalikan data.
 **Re-verifikasi sendiri (capture script, 22 Sep 2026)**: `modelrun` hidup (gk2a stale 15 Sep ✓), tile `6/52/31 EH` → 200 PNG 6,7KB ✓, `inderaja` tanpa header CORS ✓, `satellite` → `ACAO: *` ✓.
 
 ---
 
-## 1. Tile API — `satellite.bmkg.go.id` ⭐ (paling fleksibel)
+### 1. Tile API — `satellite.bmkg.go.id` ⭐ (paling fleksibel)
 
 API tile peta (XYZ/TMS) yang dipakai peta interaktif Himawari BMKG.
 
-### 1a. Daftar frame terbaru
+#### 1a. Daftar frame terbaru
 ```
 GET https://satellite.bmkg.go.id/api22/modelrun
 ```
@@ -27,7 +34,7 @@ Response JSON berisi daftar timestamp per model (ISO 8601 UTC):
 }
 ```
 
-### 1b. Ambil tile PNG 256×256
+#### 1b. Ambil tile PNG 256×256
 ```
 GET https://satellite.bmkg.go.id/api22/tile/{z}/{x}/{y}.png
     ?tiletype={tiletype}&modelname={model}&param={param}&baserun={timestamp_dari_modelrun}
@@ -59,24 +66,24 @@ https://satellite.bmkg.go.id/api22/tile/6/52/31.png?tiletype=himawari9&modelname
 Catatan: skema `tms:true` → konversi XYZ standar: `y_xyz = 2^z - 1 - y_tms` (tidak selalu persis — pakai `tms:true` di Leaflet/MapLibre, jangan hitung manual).
 Zoom yang melayani data: z=0–2 overview, detail maks z=7–8 (z≥9 blur, z≥11 kosong) → set `maxZoom: 8`.
 
-### 1c. Titik data per koordinat — MATI
+#### 1c. Titik data per koordinat — MATI
 ```
 GET /point/onedate/{param}/{lng}/{lat}/{timestamp}   → ❌ 404 (bug server BMKG)
 GET /point/rangedate/{model}/{lng}/{lat}/{ISO8601}   → ❌ 404
 ```
 UI BMKG tetap memanggilnya, tapi endpoint mati. Butuh nilai per koordinat → pakai `cuaca.bmkg.go.id/api/df/v1/forecast/coord`.
 
-### 1d. Overlay GeoJSON hotspot asap — MATI
+#### 1d. Overlay GeoJSON hotspot asap — MATI
 ```
 GET https://satellite.bmkg.go.id/apistatic/geohotspot/OGH_{YYYYMMDDHHMM}.geojson   → ❌ 404
 ```
 
-### 1e. Daftar titik lightning/overshooting
+#### 1e. Daftar titik lightning/overshooting
 ```
 GET https://satellite.bmkg.go.id/apipoints   → 200 tapi isinya path MBTiles lokal, tidak berguna
 ```
 
-### 1f. Proxy CORS mereka — MATI
+#### 1f. Proxy CORS mereka — MATI
 ```
 POST https://satellite.bmkg.go.id/api/forward   → ❌ 404
 ```
@@ -84,12 +91,12 @@ Alternatif langsung: `https://inderaja.bmkg.go.id/IMAGE/HIMA/H08_SCC_Indonesia.t
 
 ---
 
-## 2. Gambar statis — `inderaja.bmkg.go.id` ⭐ (paling simpel)
+### 2. Gambar statis — `inderaja.bmkg.go.id` ⭐ (paling simpel)
 
 PNG resolusi tinggi (1674×1118), update ~10 menit, `cache-control: max-age=300`, **tanpa parameter**.
 **❌ TANPA CORS — hanya bisa via `<img>`/`background-image`, TIDAK bisa `fetch()`** (inilah kenapa patch fetch capture script tidak melihat request satelit → refill binary marker).
 
-### 2a. Citra Himawari (dipakai app kita — SatelliteMap.vue)
+#### 2a. Citra Himawari (dipakai app kita — SatelliteMap.vue)
 ```
 https://inderaja.bmkg.go.id/IMAGE/HIMA/H08_EH_Indonesia.png   # Infrared Enhanced (suhu awan)
 https://inderaja.bmkg.go.id/IMAGE/HIMA/H08_NC_Indonesia.png   # Natural Color (awan)
@@ -102,7 +109,7 @@ https://inderaja.bmkg.go.id/IMAGE/HIMA/H08_SCC_Indonesia.png  # peta awan konvek
 ```
 PARAM: `EH` `NC` `WE`/`WV` `RP` `RD` `VS`. AREA: 45 pilihan — `Indonesia`, `Jakarta`, `Aceh`, … `Region1`–`Region5`.
 
-### 2b–2f. Produk lain
+#### 2b–2f. Produk lain
 ```
 /IMAGE/MTS/VS/MTS_VS_Indonesia.png            # Visible
 /IMAGE/MTS/IW/MTS_IW_Indonesia.png            # vektor angin
@@ -116,7 +123,7 @@ PARAM: `EH` `NC` `WE`/`WV` `RP` `RD` `VS`. AREA: 45 pilihan — `Indonesia`, `Ja
 /Trajektori/{Semeru,Ibu,Dukono,Lewotobi,Anak_Krakatau}.png
 ```
 
-### 2g. Animasi GIF 18 frame ⭐
+#### 2g. Animasi GIF 18 frame ⭐
 ```
 /IMAGE/ANIMASI/H08_EH_Indonesia_m18.gif       # IR Enhanced (7,4 MB)
 /IMAGE/ANIMASI/H08_WE_Indonesia_m18.gif       # Water Vapor (19,8 MB!)
@@ -128,7 +135,7 @@ Pola `{PRODUK}_{AREA}_m18.gif`. Tidak ada: `NC`, `RP`, `MTS_VS`, `GSMaP`. Pakai 
 
 ---
 
-## 3. CORS Matrix (hasil tes origin ketiga)
+### 3. CORS Matrix (hasil tes origin ketiga)
 
 | Host | `Access-Control-Allow-Origin` | `fetch()` | `<img>` | Canvas `getImageData()` |
 |---|---|---|---|---|
@@ -140,7 +147,7 @@ Leaflet default TIDAK set `crossOrigin` → canvas tainted meski tile 200. Butuh
 
 ---
 
-## 4. Integrasi peta (kalau upgrade SatelliteMap jadi interaktif)
+### 4. Integrasi peta (kalau upgrade SatelliteMap jadi interaktif)
 
 ```ts
 // 1. fetch frame (CORS *) — jangan hardcode baserun
@@ -160,7 +167,7 @@ Polling `modelrun` tiap 30 s (meniru situs BMKG); handle 204=skip, 400=param sal
 
 ---
 
-## 5. Catatan teknis
+### 5. Catatan teknis
 
 1. **Timestamp**: `modelrun` ISO 8601 UTC; format `YYYYMMDDHHMM` (geohotspot) = hapus `-:TZ`.
 2. **Cache**: Cloudflare, `max-age=300` — refresh tiap 10 menit cukup.
@@ -176,7 +183,7 @@ Polling `modelrun` tiap 30 s (meniru situs BMKG); handle 204=skip, 400=param sal
 
 ---
 
-## 6. Hasil scrape UI resmi satellite.bmkg.go.id (Playwright, 22 Sep 2026)
+### 6. Hasil scrape UI resmi satellite.bmkg.go.id (Playwright, 22 Sep 2026)
 
 Artefak mentah: `docs/scrapping_satellite-bmkg-go-id/` (network.json, ui.json, ui-panels.json, page.png, panel-layers.png).
 
@@ -196,7 +203,7 @@ Artefak mentah: `docs/scrapping_satellite-bmkg-go-id/` (network.json, ui.json, u
 - **Colorbar suhu IR**: −100…60 °C (20 tick) untuk param EH
 - Tile yang diminta UI asli: `z=6, x=48–56, y=29–34` — TMS, baserun dari `modelrun` (konfirmasi pola §1b)
 
-### Komparasi dengan kartu 'Citra Satelit Himawari-9' (bmkg-redesign)
+#### Komparasi dengan kartu 'Citra Satelit Himawari-9' (bmkg-redesign)
 
 | Aspek | UI resmi BMKG | Kartu kita | Penilaian |
 |---|---|---|---|
@@ -218,3 +225,55 @@ Artefak mentah: `docs/scrapping_satellite-bmkg-go-id/` (network.json, ui.json, u
 - Ganti param/frames → rebuild layer (tile lama ter-cache browser → murah)
 - Label tab jujur per channel; channel visible (`NC`/`VS`) memang gelap saat malam — dijelaskan badge, bukan bug
 - Fallback: modelrun gagal → gambar statis inderaja via `<img>` + badge MODE STATIS
+
+
+## Signature DWT — Digital Weather for Traffic
+
+
+Sumber: probe live 2026-02 (curl + Playwright) + hasil crawl search engine. Situs:
+`https://signature.bmkg.go.id/dwt/` — aplikasi **CesiumJS 3D** "Rencanakan Perjalanan"
+(rute kereta/pesawat/kapal + cuaca sepanjang rute).
+
+### 1. Cloudflare — scraping otomatis GAGAL total
+
+Host `signature.bmkg.go.id` memakai Cloudflare challenge di **semua path** (termasuk
+`/api/*` dan `robots.txt` → 403 "Just a moment…"). Sudah dicoba & gagal:
+
+- Playwright headless Chromium → 403
+- Playwright **headed** + `--disable-blink-features=AutomationControlled` → 403
+- **Chrome asli** (`channel: 'chrome'`) + persistent profile + spoof `navigator.webdriver` → tetap di interstisial "Tunggu sebentar…"
+- Klik checkbox Turnstile via iframe → tidak tersedia/otomatis
+
+Deteksinya level CDP (automation) — bukan sekadar UA. Satu-satunya jalur andal:
+**session browser asli user** (buka situs normal, DevTools → Network → export HAR /
+copy URL request yang merah) atau attach CDP ke Chrome yang dilaunch user sendiri.
+
+### 2. Backend ArcGIS — TERBUKA tanpa Cloudflare (temuan crawl)
+
+Dua host ArcGIS Enterprise melayani data-nya, keduanya jelas dari metadata publik:
+
+#### dashboard-signature.bmkg.go.id/server/rest/services (v11.4)
+Folder: `GPTOOL`, `Hosted`, `IBF-NOWCASTING`, `MEWS`, `NWP`, `Utilities`.
+- `IBF-NOWCASTING`: IBF, NOWCASTING, STATUS, ADMIN — endpoint dalam **sering timeout/000**
+- `MEWS`: nowcasting banjir Jakarta (Area_Jalan, AWS_ARG, Nowcasting_MEWS, TMA, dll) —
+  untuk portal signature MEWS, bukan DWT
+
+#### datacuaca.bmkg.go.id/arcgis/rest/services/production (v10.91) ✅ query jalan
+| Service | Layer | Status probe |
+|---|---|---|
+| `signature_bmkg_forecast/FeatureServer` | 0 "Signature Forecast" | **count = 0 (kosong)** |
+| `nowcasting_public/MapServer` | 0 Provinsi, 1 Kota Kab, 2 "Nowcasting aktif" | layer 2 **count = 0** |
+| `prakiraan_cuaca/FeatureServer` | 0 Titik Kecamatan | schema OK |
+| `rdca`, `rdca_geohotspot`, `geohotspot`, `saoffg`, `spartan_gsmmap` | — | terdaftar |
+
+Deskripsi `signature_bmkg_forecast` membocorkan API aplikasinya:
+`https://signature.bmkg.go.id/api/signature/impact/public/list/{ISO-UTC}` (cth
+`2022-08-18T00:00:00Z`) — **Cloudflare'd, tak bisa diprobe**.
+
+### 3. Interpretasi toast "Data terkini tidak tersedia. Menampilkan prediksi."
+
+Saat memilih mode **kereta** di DWT, app mencoba data realtime (nowcast/IBF sepanjang
+rute) → kosong → jatuh ke prediksi. Probe pendukung: layer "Nowcasting aktif" DAN
+"Signature Forecast" sama-sama **0 feature** saat pengetesan → data kosong adalah
+**kondisi sisi server/pipeline**, bukan error di sisi user. Toast = fallback by design.
+Endpoint spesifik kereta (rute KAI, dsb.) tidak terverifikasi — ada di balik Cloudflare.

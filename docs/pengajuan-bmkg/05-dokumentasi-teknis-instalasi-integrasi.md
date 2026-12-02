@@ -63,7 +63,7 @@ embed.html  Titik masuk terpisah untuk halaman widget.
 server.mjs  Server produksi: menyajikan hasil build + menjalankan seluruh endpoint.
 ```
 
-Peran tiap direktori dapat dibaca lebih rinci di `../PROJECT.md` (dokumen internal).
+Peran tiap direktori dapat dibaca lebih rinci di `../penjelas/project.md` (dokumen internal).
 
 ### 1.2 Modul bersama (`lib/`)
 

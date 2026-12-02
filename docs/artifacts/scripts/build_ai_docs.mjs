@@ -5,7 +5,7 @@
 //   public/ai/dashboard-blueprint.json  layout + urutan region
 //   public/ai-docs.md              dokumen teks (yang dibaca AI)
 //   public/ai/index.html           pembungkus manusiawi untuk /ai/
-//   docs/ai-consume.md             salinan file-side
+//   docs/penjelas/widget.md             salinan file-side
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -256,7 +256,7 @@ function emit(base) {
   writeFileSync(join(base, 'public/ai-docs.md'), ascii(md));
   writeFileSync(join(base, 'public/ai/index.html'), html);
   mkdirSync(join(base, 'docs'), { recursive: true });
-  writeFileSync(join(base, 'docs/ai-consume.md'), ascii(md));
+  writeFileSync(join(base, 'docs/penjelas/widget.md'), ascii(md));
 }
 emit(UI); emit(SVC);
 console.log(`OK: ${widgets.length} widget → bmkg_cuaca + bmkg-service-isdp`);

@@ -275,7 +275,7 @@ Semua ke `cuaca.bmkg.go.id`, `www.bmkg.go.id`, `publik.bmkg.go.id`, dan
 |---|---|---|
 | `presentwx`, `forecast`, `adm`, `warning`, `weekly-temperature`, `sunset`, `cyclone`, `video-latest` | 200 | normal |
 | `alerts/nowcast/id` (RSS) | 200 | normal |
-| `maritim.bmkg.go.id/public_api/*` | **302 → /apidoc** | sudah tidak dipakai; diganti `dataweb.bmkg.go.id/maritim/fisp` (lihat `maritim-api.md`) |
+| `maritim.bmkg.go.id/public_api/*` | **302 → /apidoc** | sudah tidak dipakai; diganti `dataweb.bmkg.go.id/maritim/fisp` (lihat `penjelas/maritim.md`) |
 | `publik.bmkg.go.id/event/source/dwt/…/manifest_times.json` | **404** | `geo/district-weather` → 502 |
 | `blog/wp-json/wp/v2/posts` | **502** | `news.posts` kosong + `warnings` |
 
@@ -326,7 +326,7 @@ diubah memakai `normalize*`.
 Sumber: `web-aviation.bmkg.go.id` — host **terpisah** dari `cuaca.bmkg.go.id`,
 auth sendiri (`Authorization: Bearer $AVIATION_TOKEN`, token barrier dari
 Direktorat Meteorologi Penerbangan). Rincian sumber & hasil uji:
-`docs/aviation-api.md`.
+`docs/penjelas/penerbangan.md`.
 
 ### `GET /api/aviation/metar`
 
@@ -367,7 +367,7 @@ Yang perlu diketahui saat memakai:
 | `ceilingFt` | dasar awan **terendah** dari `BKN`/`OVC`/`VV`. `FEW`/`SCT` bukan ceiling → `null` |
 | `weather[]` / `recentWeather[]` | kode OPMET apa adanya (`-RA`, `TSRA`, `FU`), `recentWeather` dari `RETS`-style. Tidak diterjemahkan |
 | `trend` | `NOSIG`/`BECMG`/`TEMPO`. **Sisa teks setelah trend diabaikan** — itu prakiraan, bukan kondisi sekarang |
-| `category` | **turunan kita**, bukan kiriman BMKG. **`null`** bila stasiun tidak melaporkan visibilitas maupun awan (`////` pada laporan otomatis) — jangan dianggap VFR. Ambang ICAO/FAA: VFR vis >8 km & ceiling >3.000 ft; MVFR 4,8–8 km atau 1.000–3.000 ft; IFR 1,6–4,8 km atau 500–1.000 ft; LIFR di bawah itu. `docs/aviation-api.md` mencatat bahwa ambang BMKG belum kita punya |
+| `category` | **turunan kita**, bukan kiriman BMKG. **`null`** bila stasiun tidak melaporkan visibilitas maupun awan (`////` pada laporan otomatis) — jangan dianggap VFR. Ambang ICAO/FAA: VFR vis >8 km & ceiling >3.000 ft; MVFR 4,8–8 km atau 1.000–3.000 ft; IFR 1,6–4,8 km atau 500–1.000 ft; LIFR di bawah itu. `docs/penjelas/penerbangan.md` mencatat bahwa ambang BMKG belum kita punya |
 | `metar: null` | stasiun tidak mengirim laporan. **Bukan error** — tidak ada `error`/`code`, ada `note` |
 | `corrected` | `true` bila teks diawali `METAR COR` / `SPECI COR` (koreksi). Bila laporan asli & koreksi punya waktu sama, yang **koreksi** dipakai |
 | `speci` | Laporan khusus (`type_code: SP`) yang terbit saat kondisi berubah cepat. `null` = tidak ada. Diambil dari endpoint yang sama (`metar-speci`), jadi **tidak menambah permintaan**. Di UI hanya ditampilkan bila umurnya ≤ 120 menit |

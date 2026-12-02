@@ -8,7 +8,7 @@ import { api } from './api';
 
 // Maritim: SELURUH data lewat gateway (/api/marine/*). Basis lama
 // maritim.bmkg.go.id/public_api hanya menjawab 302 ke /apidoc sejak 1 Des 2026;
-// basis resminya sekarang dataweb.bmkg.go.id/maritim/fisp (lihat docs/maritim-api.md).
+// basis resminya sekarang dataweb.bmkg.go.id/maritim/fisp (lihat docs/penjelas/maritim.md).
 // Cache 30 menit di memori browser DIPERTAHANKAN hanya untuk dok prakiraan
 // (data, bukan kredensial) — tapi TTL-nya pendek supaya perubahan upstream cepat
 // terlihat, dan dok yang sama tidak diambil ulang saat halaman berpindah tab.

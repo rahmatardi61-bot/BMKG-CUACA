@@ -25,7 +25,6 @@ async function getPubTok(): Promise<string> {
   }
   return pubTok.value;
 }
-getPubTok(); // warm saat dev server start
 
 // path proxy = PERSIS path upstream (tanpa alias) — devtools menampilkan /api/df/... seperti API aslinya.
 // Header khusus (Referer/Origin/X-API-KEY/x-public-token) di-inject di sini, transparan bagi client.
@@ -149,7 +148,10 @@ const apiRoutes: Plugin = {
 };
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => {
+  // Token hanya dipakai proxy saat `vite dev`; build produksi tidak perlu akses BMKG.
+  if (command === 'serve') void getPubTok();
+  return {
   plugins: [vue(), apiRoutes],
   server: {
     // Port dipin jauh dari 5173 supaya tidak tertukar dengan proyek lain
@@ -177,5 +179,6 @@ export default defineConfig({
         }
       }
     }
+  }
   }
 })

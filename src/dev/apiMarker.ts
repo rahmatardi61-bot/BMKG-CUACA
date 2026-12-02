@@ -282,11 +282,15 @@ async function copyText(t: string): Promise<boolean> {
   }
 }
 
-function copyBtn(getText: () => string): HTMLElement {
-  const b = el('button', {
+function miniBtn(label: string): HTMLElement {
+  return el('button', {
     background: '#334155', color: '#e2e8f0', border: 'none', borderRadius: '4px',
     padding: '1px 7px', fontSize: '10px', cursor: 'pointer', fontWeight: '700', flexShrink: '0',
-  }, '\u{1F4CB} salin');
+  }, label);
+}
+
+function copyBtn(getText: () => string): HTMLElement {
+  const b = miniBtn('\u{1F4CB} salin');
   b.addEventListener('click', async (e) => {
     e.stopPropagation();
     const ok = await copyText(getText());
@@ -297,9 +301,10 @@ function copyBtn(getText: () => string): HTMLElement {
 }
 
 function tRow(label: string, value: string, color = '#94a3b8', copyValue?: string): HTMLElement {
-  const row = el('div', { margin: '2px 0' });
-  row.appendChild(el('span', { color, fontWeight: '700', marginRight: '6px' }, label));
-  row.appendChild(el('span', { color: '#e2e8f0', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }, value));
+  const row = el('div', { margin: '2px 0', display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: '6px' });
+  row.appendChild(el('span', { color, fontWeight: '700' }, label));
+  // minWidth 0: tanpa ini teks panjang menolak menyusut dan tombol salin terlempar ke baris bawah
+  row.appendChild(el('span', { color: '#e2e8f0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', flex: '1 1 0', minWidth: '0' }, value));
   if (copyValue !== undefined) row.appendChild(copyBtn(() => copyValue));
   return row;
 }
@@ -329,17 +334,28 @@ function renderTooltip(marker: CardMarker, cardId: string): void {
       const pretty = prettyJson(last.sample);
       const LIMIT = 4000;
       const shown = pretty.slice(0, LIMIT);
-      const sh = el('div', { color: '#64748b', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' });
-      sh.appendChild(el('span', {}, `sample (status ${last.status}, ${last.sample.length} ch${pretty.length > LIMIT ? `, tampil ${LIMIT}` : ''}):`));
+      const pre = el('pre', {
+        // scroll ADA DI SINI, bukan di kartu API BOX: satu area kode = satu scroll,
+        // supaya tooltip-nya tidak ikut memanjang dan kartu lain tidak terdorong
+        whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', tabSize: '2',
+        maxHeight: '360px', overflow: 'auto',
+        background: '#1e293b', borderRadius: '4px', padding: '6px 8px', fontSize: '10px', color: '#a5f3fc', margin: '2px 0 6px',
+      }, shown);
+      // default terbuka; tombol kecil untuk melipat kalau tooltip-nya sudah terlalu panjang
+      const fold = miniBtn('\u25be lipat');
+      fold.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = pre.style.display !== 'none';
+        pre.style.display = open ? 'none' : '';
+        fold.textContent = open ? '\u25b8 buka' : '\u25be lipat';
+      });
+
+      const sh = el('div', { color: '#64748b', marginTop: '4px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' });
+      sh.appendChild(el('span', { flex: '1 1 auto', minWidth: '0' }, `sample (status ${last.status}, ${last.sample.length} ch${pretty.length > LIMIT ? `, tampil ${LIMIT}` : ''}):`));
       // tombol salin tetap memberi respons MENTAH (yang bisa dipakai ulang), bukan hasil indentasi
       sh.appendChild(copyBtn(() => last.sample));
+      sh.appendChild(fold);
       tooltip.appendChild(sh);
-      const pre = el('pre', {
-        // tanpa maxHeight sendiri: biar SATU scroll saja (tooltip 70vh), bukan
-        // kotak-kotak kecil berscroll sendiri di dalam tooltip yang ikut scroll
-        whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', tabSize: '2',
-        background: '#1e293b', borderRadius: '4px', padding: '4px 6px', fontSize: '10px', color: '#a5f3fc', margin: '2px 0 4px',
-      }, shown);
       tooltip.appendChild(pre);
     } else {
       tooltip.appendChild(tRow('sample', 'belum ada call terekam (klik/setel ulang halaman bila seharusnya ada)', '#64748b'));

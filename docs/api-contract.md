@@ -152,6 +152,26 @@ bisa berbeda beberapa ratus meter dari yang dikirim.
 Upstream mengirim `cuaca` sebagai **array bersarang** (satu array per hari).
 Di sini sudah diratakan jadi `hours[]` dan diurutkan naik menurut `date`+`time`.
 
+### `venues[]`
+
+```json
+{
+  "id": "01a23141-7eda-7023-a31f-bcb86643b567",
+  "name": "RTHP Surokarsan",
+  "address": "Kampung Surokarsan, Wirogunan, Mergangsan, Kota Yogyakarta",
+  "lat": -7.808, "lng": 110.374,
+  "activities": ["BADMINTON", "PLAYGROUND", "WALKING"],
+  "images": [],
+  "distanceKm": 0.8
+}
+```
+
+- `id` = UUID dari BE (bukan angka seperti data contoh lama, jadi jangan dipakai sebagai indeks).
+- `activities` = array **string** (BE mengirim `[{name}]`).
+- `images` **boleh kosong** — untuk semua venue yang ada sekarang memang kosong. UI wajib punya gambar cadangan (`src/data/placeImage.ts`); jangan sembunyikan blok foto.
+- `distanceKm` = **turunan kita** dari titik pencarian, bukan kiriman BE.
+- `lat`/`lng` = bentuk kita. BE mengirim `coordinates: [bujur, lintang]` (urutan GeoJSON — mudah tertukar), dan itu dibalik di `api/venues/nearby.js`, tidak pernah sampai ke pemanggil.
+
 ### Sumber upstream per endpoint
 
 | Endpoint | Upstream |

@@ -1,6 +1,7 @@
 # Rencana: refactor UI `current-weather` jadi satu kartu
 
-**Status: BELUM DIKERJAKAN.** Rencana + daftar tugas, ditulis 2 Des 2026.
+**Status: OPSI A SUDAH DIKERJAKAN (2 Des 2026) — menunggu review.**
+Opsi B (satu gradien atmosfer) belum, menunggu keputusan setelah review.
 
 Sasaran: `src/components/CurrentWeather.vue` — widget `current-detail` di katalog
 (api-marker-nya bernama `current-weather`). Isinya 8 kartu terpisah yang sekarang
@@ -26,7 +27,25 @@ nilai karena "sudah ada di hero".
 
 ---
 
-## 1. Isi sekarang (angka, bukan kesan)
+## 1. Sebelum vs sesudah (opsi A)
+
+| Ukuran | Sebelum | Sesudah |
+|---|---|---|
+| Baris `CurrentWeather.vue` | 1166 | **224** |
+| Kartu | 8 | **1** |
+| Blok `<svg>` ilustrasi adegan | 12 | **0** (hanya ikon Lucide) |
+| `@keyframes` | 14 | **0** |
+| Kelas animasi berulang | 28 | **0** (dua transisi CSS biasa: titik busur & jarum arah) |
+| Hue aksen tile ikon | 6 | **0** tile; warna hanya status UV (5 tingkat) |
+| Tinggi kartu di 360–480 px | ± 900 px halaman | **329 px** |
+| Tinggi kartu di 768 px | 4 baris kartu | **255 px** |
+| Scroll horizontal 360–768 px | — | tidak ada |
+| Animasi berjalan tanpa interaksi | 28 | **0** |
+
+Yang tetap ada: kedelapan nilai (suhu, angin, arah angin, kelembapan, visibilitas,
+UV, fase bulan, matahari), label BMKG, indikator arah angin, dan busur matahari.
+
+## 2. Isi sebelum refactor (angka, bukan kesan)
 
 | Hal | Jumlah |
 |---|---|
@@ -39,7 +58,7 @@ nilai karena "sudah ada di hero".
 | Grid | `grid-cols-2 md:grid-cols-3 lg:grid-cols-5`, dua kartu `col-span-2` |
 | Tinggi widget di lebar 420 px | **± 900 px** (4 baris kartu) |
 
-## 2. Kenapa terlihat ramai — enam sebab
+## 3. Kenapa terlihat ramai — enam sebab
 
 Diukur dari tangkapan `/tmp/cd-before-420.png` (embed 420 px, tema gelap):
 
@@ -62,7 +81,7 @@ Diukur dari tangkapan `/tmp/cd-before-420.png` (embed 420 px, tema gelap):
 Tambahan: nilai besar menyatu dengan satuannya (`8.6km/jam`) sehingga di lebar
 sempit jadi satu blok tebal yang sulit dibaca.
 
-## 3. Arah desain: satu kartu, satu fokus
+## 4. Arah desain: satu kartu, satu fokus
 
 **Satu kartu** dengan garis pemisah tipis (hairline), bukan 8 kartu berilustrasi.
 Kedelapan nilai tetap ada; hanya wadahnya jadi satu, dan hanya satu angka yang
@@ -113,7 +132,7 @@ Aturan yang mengikat bentuk ini:
 **Rekomendasi: B**, karena dashboard ini memang ingin terasa hidup, dan satu latar
 gradien tidak menambah titik fokus seperti delapan adegan.
 
-## 4. Apa yang dihapus
+## 5. Apa yang dihapus
 
 - 12 blok `<svg>` adegan → **1 ikon cuaca + 1 kompas + 1 busur** (opsi B: + 1 gradien).
 - 14 `@keyframes` → **≤ 3**.
@@ -122,7 +141,7 @@ gradien tidak menambah titik fokus seperti delapan adegan.
 - Label deskriptif panjang ("Hembusan angin rata-rata", "Suhu udara saat ini") →
   dihapus atau jadi `title`/tooltip, karena nama metrik sudah cukup.
 
-## 5. Temuan data yang ikut terlihat (bukan soal desain, tapi kelihatan di UI)
+## 6. Temuan data yang ikut terlihat (bukan soal desain, tapi kelihatan di UI)
 
 1. **`visibility` `null` tampil sebagai `0 km`.** `src/services/bmkg/adapters.ts:71`
    memakai `o.visibility ?? 0`. Kontrak (`docs/api-contract.md`) menyebut `null`
@@ -135,7 +154,7 @@ gradien tidak menambah titik fokus seperti delapan adegan.
    jam matahari) → mudah disalahpahami. Beri label eksplisit: "Bulan terbit",
    "Matahari terbit".
 
-## 6. Risiko & penjaga
+## 7. Risiko & penjaga
 
 | Risiko | Penjaga |
 |---|---|
@@ -146,45 +165,50 @@ gradien tidak menambah titik fokus seperti delapan adegan.
 | Kehilangan info yang dipakai kartu lain | daftar nilai yang dipakai sekarang dicatat di §1; jangan ada yang hilang tanpa disebut |
 | Dashboard & embed memakai komponen yang sama | satu perubahan, dua tempat — uji keduanya, bukan hanya embed |
 
-## 7. TODO
+## 8. TODO
 
-### Tahap 0 — baseline (jangan langsung desain)
-- [ ] Simpan tangkapan **sebelum**: 360/420/768/1280 px × tema terang & gelap ke
-      `docs/artifacts/screenshots/current-weather/before-*.png`.
-- [ ] Catat tinggi aktual tiap breakpoint di dokumen ini.
-- [ ] Daftar final nilai yang wajib tetap ada (8 metrik + turunannya).
+### Tahap 0 — baseline
+- [x] Tangkapan **sebelum** (embed 420 px, tema gelap) disimpan di
+      `docs/artifacts/screenshots/current-weather/before-420-dark.png`. Breakpoint lain
+      tidak diambil sebelum refactor — dicatat sebagai kurang lengkap, bukan diklaim ada.
+- [x] Tinggi sebelum: ± 900 px di 420 px (8 kartu). Sesudah: 329 px.
+- [x] Daftar nilai wajib tetap ada: 8 metrik di §0, semuanya ada di komponen baru.
 
-### Tahap 1 — kerangka satu kartu (hanya `CurrentWeather.vue`)
-- [ ] Tulis ulang template `CurrentWeather.vue`: 1 kartu, 4 baris (§3), garis hairline.
-- [ ] Grid internal: 2 kolom ≤ 480 px, 4 kolom ≥ 768 px; tanpa `col-span`.
-- [ ] Hapus 12 `<svg>` adegan; sisipkan ikon cuaca + kompas + busur matahari.
-- [ ] (kalau opsi B) satu gradien latar + panel solid untuk teks.
+### Tahap 1 — kerangka satu kartu (hanya `CurrentWeather.vue`) ✅
+- [x] Tulis ulang template: 1 kartu, 4 baris (§4), pemisah garis 1 px dari `gap-px`.
+- [x] Grid internal: 2 kolom < 640 px, 4 kolom ≥ 640 px; tanpa `col-span`.
+- [x] Hapus 12 `<svg>` adegan; tinggal ikon cuaca + ikon sel + busur matahari (garis CSS).
+- [ ] (opsi B, belum) satu gradien latar + panel solid untuk teks.
 
-### Tahap 2 — ikon & tipografi
-- [ ] Satu set ikon Lucide, 16 px, `stroke-1.75`, monokrom; hapus tile berwarna.
-- [ ] Skala tipografi: angka hero 40–48 px, angka sel 20 px, label 10 px uppercase;
-      satuan dipisah, lebih pudar.
-- [ ] Hapus label deskriptif panjang.
+### Tahap 2 — ikon & tipografi ✅
+- [x] Satu set ikon Lucide, 14–24 px, `stroke-1.75`, monokrom; tile berwarna dihapus.
+- [x] Skala: angka suhu 38 px, angka sel 20 px, label 10 px uppercase; satuan dipisah & pudar.
+- [x] Label deskriptif panjang ('Suhu udara saat ini', 'Hembusan angin rata-rata') dihapus.
 
-### Tahap 3 — animasi
-- [ ] Hapus 14 keyframes, sisakan ≤ 3; hapus 28 kelas animasi.
-- [ ] Jarum angin: `transform` transition, dipicu perubahan nilai — bukan loop.
-- [ ] Hormati `prefers-reduced-motion` (matikan loop yang tersisa).
+### Tahap 3 — animasi ✅
+- [x] 14 keyframes → 0; 28 kelas animasi → 0.
+- [x] Jarum arah angin: `transform` transition 400 ms pada ikon, bukan loop.
+- [x] Titik busur matahari: `transition-[left]` 700 ms, bergerak tiap menit.
+- [ ] `prefers-reduced-motion` — belum perlu selama tidak ada animasi berulang;
+      tinjau lagi kalau opsi B menambah gerakan.
 
-### Tahap 4 — data & label
-- [ ] `visibility ?? 0` → `—` saat `null` (dan cek apakah ada konsumen lain yang
-      bergantung pada `0`).
-- [ ] Skala UV 5 tingkat.
-- [ ] Label "Bulan terbit/terbenam" vs "Matahari terbit/terbenam".
+### Tahap 4 — data & label ✅ (khusus komponen ini)
+- [x] `visibility` 0/`null` → `—` pudar (bukan `0 km`). Dilakukan di komponen, bukan di
+      `adapters.ts` — supaya widget lain tidak ikut berubah.
+- [x] Skala UV 5 tingkat (Rendah/Sedang/Tinggi/Sangat Tinggi/Ekstrem).
+- [x] Label bulan tidak lagi memakai kata 'Terbit/Terbenam' yang sama dengan matahari;
+      baris bulan jadi 'fase + iluminasi', baris terakhir khusus matahari.
 
 ### Tahap 5 — verifikasi
-- [ ] Tangkapan **sesudah** di breakpoint & tema yang sama, taruh berdampingan.
-- [ ] Cek: tinggi ≤ 560 px di 420 px, tanpa scroll horizontal, tidak ada teks di
-      atas ilustrasi, jumlah animasi berjalan ≤ 3.
-- [ ] Dashboard (`lg`) dan embed (`420`) sama-sama benar.
-- [ ] Regenerate `docs/screenshots/widgets/` + sheet (26 baris).
+- [x] Tangkapan sesudah di 360/420/480/768 px + dashboard 800 px, tema terang & gelap.
+- [x] Tinggi kartu 329 px (360–480 px) dan 255 px (768 px) — jauh di bawah target 560 px.
+- [x] Tanpa scroll horizontal; tidak ada teks di atas ilustrasi; animasi berjalan 0.
+- [x] Dashboard dan embed sama-sama benar (komponen yang sama).
+- [ ] Regenerate `docs/screenshots/widgets/` + sheet — **tertahan**: skrip capture masih
+      mengunci `WIDGETS.length !== 25` padahal katalog sudah 26 (§TODO Tahap 0 di
+      `docs/api-view-plan.md`).")
 
-## 8. Pertanyaan yang masih terbuka
+## 9. Pertanyaan yang masih terbuka
 
 1. **Ilustrasi: A (tanpa), B (satu gradien atmosfer), atau C (tetap per kartu)?**
    Rekomendasi **B**. Ini satu-satunya keputusan yang masih menahan Tahap 1.

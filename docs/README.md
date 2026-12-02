@@ -111,7 +111,10 @@ untuk **memisahkan maksud**, bukan memecah topik jadi banyak file.
      `npm run build && PORT=8080 node server.mjs`) — `/api/embed-token` hanya ada di server,
      bukan di bundle browser
   2. `node docs/scrapping-api-bmkg/cuaca-bmkg-go-id/capture_widget_screenshots.js` →
-     `docs/screenshots/widgets/*.png` (26 widget) + `dump.json`
+     `docs/screenshots/widgets/*.png` (26 widget) + `dump.json`. Bentuk gambar: widget
+     yang isinya muat dipotong **4:3** (420×560 @2x = 840×1120); yang isinya lebih
+     tinggi (drawer/ringkasan banyak baris) dibiarkan **memanjang** supaya tidak ada
+     yang terpotong. Bentuknya dicatat di `dump.json` (`shape`), bukan diterka sheet.
   3. `python3 docs/artifacts/scripts/build_card_audit_sheet.py` → sheet `Audit Card +
      Screenshot` + `Sample Full`
   4. `python3 docs/artifacts/scripts/build_maritim_sheet.py` → sheet `API Maritim`

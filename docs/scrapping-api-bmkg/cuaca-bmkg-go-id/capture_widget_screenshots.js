@@ -15,6 +15,11 @@
 // dicatat di dump.replayFrom dan disebut di sheet.
 // Jalankan dari root repo: node docs/scrapping-api-bmkg/cuaca-bmkg-go-id/capture_widget_screenshots.js
 // Output: docs/screenshots/widgets/<judul>-<id>.png + dump.json
+//
+// Bentuk gambar (biar rapi di sel Excel):
+//   - isi widget <= SHOT_H  -> dipotong 4:3 (420x560), sisa latar di bawahnya
+//   - isi lebih tinggi      -> apa adanya (memanjang), supaya tidak ada yang hilang
+// Isi yang memanjang = ringkasan berisi banyak baris (drawer/sidebar).
 // ═══════════════════════════════════════════════════════════════════════════
 import { chromium } from 'playwright';
 import { upstreamUrl } from './upstream-url.mjs';
@@ -60,8 +65,11 @@ if (process.env.REPLAY) {
 }
 
 const b = await chromium.launch({ channel: 'chrome' });
-// 420px = lebar maksimum widget (max-w-[400px] + padding); 2x supaya tajam di sel
-const ctx = await b.newContext({ viewport: { width: 420, height: 700 }, deviceScaleFactor: 2 });
+// 420px = lebar maksimum widget (max-w-[400px] + padding); 2x supaya tajam di sel.
+// Tinggi 560 = 4:3 dari 420 - dipakai memotong widget yang isinya pendek.
+const SHOT_W = 420;
+const SHOT_H = 560;
+const ctx = await b.newContext({ viewport: { width: SHOT_W, height: SHOT_H }, deviceScaleFactor: 2 });
 // rekam fetch tanpa v-api-marker: embed.html sengaja tidak memuat alat dev,
 // jadi window.fetch di-patch dari sini (URL + status + body per request).
 await ctx.addInitScript(() => {
@@ -121,13 +129,25 @@ for (const w of WIDGETS) {
       await p.waitForTimeout(2500);
     }
     await p.waitForTimeout(1200); // biarkan peta/animasi tenang
-    const h = await p.evaluate(() => document.documentElement.scrollHeight);
-    await p.screenshot({ path: join(OUT, fileOf(w)), fullPage: true, animations: 'disabled' });
+    // tinggi ISI (#app), bukan tinggi halaman - viewport tidak boleh ikut terukur
+    const h = await p.evaluate(() => {
+      const el = document.getElementById('app') || document.body;
+      return Math.ceil(el.getBoundingClientRect().height);
+    });
+    const fits = h <= SHOT_H;
+    await p.screenshot({
+      path: join(OUT, fileOf(w)),
+      animations: 'disabled',
+      ...(fits
+        ? { clip: { x: 0, y: 0, width: SHOT_W, height: SHOT_H } }   // 4:3
+        : { fullPage: true }),                                     // memanjang
+    });
     // tunggu semua body selesai dibaca (maks 6 dtk) — kalau tidak, sample kosong
     await p.waitForFunction(() => (window.__calls || []).every((c) => c.done), null, { timeout: 6000 }).catch(() => {});
     const calls = await p.evaluate(() => window.__calls || []);
     dump.widgets[w.id] = {
       name: w.name, city: w.city, height: h,
+      shape: fits ? '4:3' : 'panjang',
       png: fileOf(w),
       calls: calls
         .filter((c) => !/\/api\/embed-token|\/api\/embed-verify/.test(c.url)) // token = gerbang, bukan data widget

@@ -90,6 +90,33 @@ Dua jebakan yang ketemu saat mengerjakan:
 Tinggi kartu: 372 px di 420 (dari 329), 298 px di dashboard 800 (dari 255) —
 tambahan datang dari busur + label jamnya. Tanpa scroll horizontal di 360/420/768.
 
+## 1d. Struktur ulang: panel bersarang (lanjutan masukan "masih polos")
+
+Masukan: selain ikon metrik belum ber-border, blok matahari terlalu kecil untuk
+porsinya, dan kartu masih terasa kosong walau ada isinya. Penyebabnya bukan
+warna, tapi **tidak ada panel**: semua isi duduk langsung di atas latar, jadi
+mata tidak melihat blok.
+
+Yang dipakai sekarang (pola yang sama dengan `AirQualityCard`/`PortTideCard`):
+
+| Bagian | Sebelum | Sekarang |
+|---|---|---|
+| Tepi atas kartu | tidak ada | garis aksen 1,5 px bergradien sesuai tone |
+| Baris suhu | satu baris teks abu | tiga **chip** ber-border (Terasa / Maks / Min) |
+| 4 sel metrik | ikon telanjang + angka | tiap sel jadi **panel** `rounded-[4px]` ber-border, ikon di **chip ber-border & berwarna**, ditutup **batang progres** |
+| Arah angin | angka "N" | "N" + keterangan `dari utara` (batang tidak masuk akal untuk arah) |
+| UV & bulan | satu baris teks kecil | **dua panel**: UV dengan 5 pip tingkat, bulan dengan batang iluminasi |
+| Matahari | garis 1 px + titik 7 px | **blok utuh**: judul + "Panjang hari 12j 29m", busur 56 px, penanda **ikon matahari/bulan 24 px**, chip jam terbit/terbenam, keterangan "Siang tersisa 6j 20m" |
+| Latar panel | 95% opak | 85% — tone cuaca masih terasa di seluruh kartu, kontras tetap |
+
+Tinggi kartu: 593 px di 420, 484 px di 800. Tanpa scroll horizontal di 360.
+
+Angka keterangan dihitung dari jam kota, bukan dikarang: `Panjang hari` =
+terbenam − terbit, `Siang tersisa` = terbenam − sekarang, dan setelah lewat
+terbenam berubah jadi `Sudah terbenam 4j 34m lalu` (diverifikasi dengan jam
+dipaksa 22.30). Nilai yang tidak ada tetap `—` + keterangan `tidak terukur`,
+bukan batang kosong.
+
 ## 1b. Sebelum vs sesudah (opsi A — struktur & data)
 
 | Ukuran | Sebelum | Sesudah |

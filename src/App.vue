@@ -15,9 +15,7 @@ const MainDashboard = defineAsyncComponent({
 });
 const Footer = defineAsyncComponent(() => import('./components/Footer.vue'));
 const LoginView = defineAsyncComponent(() => import('./pages/LoginView.vue'));
-const UnderMaintenance = defineAsyncComponent(() => import('./pages/UnderMaintenance.vue'));
-const MaritimPage = defineAsyncComponent(() => import('./pages/MaritimPage.vue'));
-const AviationPage = defineAsyncComponent(() => import('./pages/AviationPage.vue'));
+const BmkgFrame = defineAsyncComponent(() => import('./components/BmkgFrame.vue'));
 
 
 // Import Mock Data
@@ -40,11 +38,47 @@ const localClockTime = ref(new Date());
 // Active selected location state
 const selectedCity = ref('Mencari lokasi...');
 
-// Active selected tab state
-// Deep link: /penerbangan langsung membuka tab Penerbangan (App.vue tetap
-// memegang header, pencarian, dan tema).
-const DEEP_LINK: Record<string, string> = { '/penerbangan': 'Penerbangan', '/maritim': 'Maritim' };
-const activeTab = ref(DEEP_LINK[window.location.pathname] ?? 'Beranda');
+// Peta resmi BMKG per tab. `embeddable: false` = situsnya mengirim
+// X-Frame-Options: SAMEORIGIN / 403 Cloudflare (diperiksa 2 Des 2026) → iframe
+// hanya menampilkan kotak rusak, jadi tombol "buka di tab baru" yang dipakai.
+const FRAME_SRC: Record<string, { src: string; title: string; embeddable: boolean }> = {
+  'Weather for Traffic': { src: 'https://signature.bmkg.go.id/dwt', title: 'Weather for Traffic', embeddable: false },
+  'Penerbangan': { src: 'https://inasiam.bmkg.go.id/', title: 'Penerbangan', embeddable: false },
+  'Maritim': { src: 'https://maritim.bmkg.go.id/inawis', title: 'Maritim', embeddable: true },
+};
+
+// Active selected tab state — tab = URL, supaya refresh tetap di halaman sama.
+// Beranda = '/', sisanya slug di TAB_PATH. Tanpa vue-router: satu halaman SPA,
+// cuma perlu path yang bisa di-bookmark (server.mjs & vercel.json sudah
+// mem-fallback semua path ke index.html).
+const TAB_PATH = {
+  'Beranda': '/',
+  'Weather for Traffic': '/traffic',
+  'Penerbangan': '/penerbangan',
+  'Maritim': '/maritim',
+} as const;
+type Tab = keyof typeof TAB_PATH;
+const PATH_TAB = Object.fromEntries(
+  (Object.entries(TAB_PATH) as [Tab, string][]).map(([tab, path]) => [path, tab]),
+) as Record<string, Tab>;
+const tabFromPath = (p: string): Tab => PATH_TAB[p.replace(/\/+$/, '') || '/'] ?? 'Beranda';
+
+const activeTab = ref<Tab>(tabFromPath(window.location.pathname));
+
+/** Pindah tab + tulis URL. `replace` dipakai saat memperbaiki URL lama. */
+function setTab(tab: Tab, mode: 'push' | 'replace' = 'push') {
+  activeTab.value = tab;
+  const path = TAB_PATH[tab];
+  if (window.location.pathname.replace(/\/+$/, '') === path) return;
+  window.history[mode === 'push' ? 'pushState' : 'replaceState']({ tab }, '', path);
+}
+
+// Tab awal tidak dikenal (mis. /penerbangan/ dengan garis miring) → rapikan URL
+if (!(window.location.pathname.replace(/\/+$/, '') in PATH_TAB)) {
+  setTab(activeTab.value, 'replace');
+} else if (window.location.pathname !== TAB_PATH[activeTab.value]) {
+  setTab(activeTab.value, 'replace');
+}
 
 // Reactive list of cities for navigation tabs
 const cities = ref(['Mencari lokasi...', ...citiesList.slice(1)]);
@@ -622,7 +656,13 @@ const handleLogout = () => {
   showLogin.value = false; // Bypass redirecting to login page on logout
 };
 
+// Tombol back/forward browser → ikut pindah tab.
+function onPopState() {
+  activeTab.value = tabFromPath(window.location.pathname);
+}
+
 onMounted(() => {
+  window.addEventListener('popstate', onPopState);
   // DWT angin REAL utk peta (WindMap/WeatherRadarMap) — fire & forget, fallback sintetis
   void initDwtWindStations();
   // Token Keycloak: gerbang /api/bmkg → minta sekali saat halaman dibuka
@@ -746,7 +786,7 @@ onMounted(() => {
       <!-- Main Header -->
       <Header 
         :active-tab="activeTab"
-        @change-tab="activeTab = $event"
+        @change-tab="setTab($event as Tab)"
         :theme-mode="themeMode" 
         :selected-city="selectedCity"
         :cities="cities"
@@ -784,15 +824,16 @@ onMounted(() => {
         @detect-location="detectRealtimeLocation"
       />
 
-      <AviationPage v-else-if="activeTab === 'Penerbangan'" />
-
-      <MaritimPage v-else-if="activeTab === 'Maritim'" :selected-city="selectedCity" :user-lat="userLat" :user-lng="userLng" />
-
-      <UnderMaintenance
+      <!-- 
+        Tab selain Beranda = peta resmi BMKG dalam iframe. Konten lama
+        (AviationPage, MaritimPage) sengaja DISEMBUNYIKAN, bukan dihapus —
+        filenya masih utuh kalau nanti mau dipakai lagi.
+      -->
+      <BmkgFrame
         v-else
-        :menu-name="activeTab"
-        @back-to-home="activeTab = 'Beranda'"
-        class="flex-grow"
+        :src="FRAME_SRC[activeTab].src"
+        :title="FRAME_SRC[activeTab].title"
+        :embeddable="FRAME_SRC[activeTab].embeddable"
       />
 
 
